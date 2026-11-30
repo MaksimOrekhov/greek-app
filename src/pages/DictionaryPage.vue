@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { studyThemes } from '../composables/studyCollectionState'
 import VocabularyDictionary from '../components/VocabularyDictionary.vue'
 import { useSpacedRepetition } from '../composables/useSpacedRepetition'
 import { words } from '../data/words'
 
-defineProps<{ canStudy: () => boolean; syncWordPreferences: () => void }>()
+defineProps<{ syncStudyCollections: () => void; canStudy: () => boolean; syncWordPreferences: () => void }>()
 const { getWordLearningStatus, introductions, now, progress } = useSpacedRepetition()
+const route = useRoute()
+const preferredTarget = computed(() => studyThemes.value.find(theme => theme.kind === 'collection' && theme.id === route.query.addTo))
 const hasIntroduced = (id: string) => introductions.value[id] !== undefined
 </script>
 
@@ -22,6 +27,8 @@ const hasIntroduced = (id: string) => introductions.value[id] !== undefined
       :progress="progress"
       :now="now"
       :can-manage="canStudy"
+      :preferred-target="preferredTarget"
+      @collections-changed="syncStudyCollections"
       @preferences-changed="syncWordPreferences"
     />
   </section>

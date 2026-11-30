@@ -18,6 +18,7 @@ const {
   syncIntroducedWord,
   syncStudySettings,
   syncWordPreferences,
+  syncStudyCollections,
 } = useCloudProgressSync()
 const accountEmail = computed(() => cloudUser.value?.email ?? null)
 const route = useRoute()
@@ -66,9 +67,12 @@ const route = useRoute()
       />
       <component
         :is="Component"
-        v-else-if="route.name === 'dictionary'"
+        v-else-if="route.name === 'dictionary' || route.name === 'topics' || route.name === 'topic' || route.name === 'topic-practice'"
         :can-study="canStudy"
-        :sync-word-preferences="syncWordPreferences"
+        v-bind="{
+          ...(route.name !== 'topics' && { syncWordPreferences }),
+          ...(route.name !== 'topic-practice' && { syncStudyCollections }),
+        }"
       />
       <component :is="Component" v-else />
     </RouterView>

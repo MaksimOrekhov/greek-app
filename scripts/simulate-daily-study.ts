@@ -1,4 +1,8 @@
+import assert from 'node:assert/strict'
 import { DAY_MS, dailyAvailability, defaultStudySettings, planWordIds } from '../src/lib/dailyStudy.ts'
+import { defaultDictionaryFilters, matchingDictionaryEntries } from '../src/lib/dictionaryFilters.ts'
+import { buildStudyThemes, effectiveThemePriorities, emptyCollections, mergeCollections, type CollectionSnapshot } from '../src/lib/studyCollections.ts'
+import { pendingCollectionRows, synchronizeCollections } from '../src/lib/studyCollectionSync.ts'
 import { nextInterval, selectSessionWords, type IntroductionsByWord, type ProgressByWord, type ReviewRating } from '../src/lib/studyRules.ts'
 import { effectiveSchedule, wordFrequency, type WordFrequency, type WordPreferences } from '../src/lib/wordPreferences.ts'
 
@@ -23,7 +27,8 @@ function sample(seed: number, n: number) {
   return ((value ^ (value >>> 13)) >>> 0) / 2 ** 32
 }
 
-function simulate(size: number, days: number, scenario: Scenario, model: Model, preferences: WordPreferences = {}) {
+function simulate(size: number, days: number, scenario: Scenario, model: Model, preferences: WordPreferences = {},
+  themePriorities?: ReturnType<typeof effectiveThemePriorities>) {
   const ids = Array.from({ length: size }, (_, index) => String(index))
   const progress: ProgressByWord = {}
   const introductions: IntroductionsByWord = {}
@@ -47,6 +52,7 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model, 
   const dueByFrequency = { often: 0, normal: 0, rare: 0, paused: 0 }
   const onTimeByFrequency = { ...dueByFrequency }
   let introducedFromPriority = 0
+  let introducedFromFocus = 0
   const dueAt = (id: string) => progress[id] && effectiveSchedule(progress[id], wordFrequency(preferences, id))?.dueAt
   const waiting = new Set<string>()
   for (let day = 0; day < days; day++) {
@@ -75,6 +81,7 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model, 
         introductions[id] = at
         fresh++
         if (preferences[id]?.priority?.value != null) introducedFromPriority++
+        if (themePriorities?.get(id) === 'focus') introducedFromFocus++
       }
       const attempt = attempts.get(id) ?? 0
       attempts.set(id, attempt + 1)
@@ -92,7 +99,7 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model, 
         .sort((a, b) => sample(Number(a), day + 1000) - sample(Number(b), day + 1000))
       for (const id of [...due, ...selected.filter((id) => !progress[id])]) rate(id, now)
     } else {
-      const plan = () => dailyAvailability(ids, progress, introductions, seenToday, settings, 0, now, preferences)
+      const plan = () => dailyAvailability(ids, progress, introductions, seenToday, settings, 0, now, preferences, { priorities: themePriorities })
       for (const id of planWordIds('review', plan(), progress, now, preferences)) {
         if (work >= scenario.capacity) break
         rate(id, now)
@@ -112,11 +119,61 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model, 
   const age = Math.floor(Math.max(0, ...overdue.map(date => (end - date) / DAY_MS)))
   const percentage = (rated: number, due: number) => due ? (100 * rated / due).toFixed(1) : '—'
   const metrics = [reviews, (total / days).toFixed(1), peak, overdue.length, fresh, age, percentage(onTime, dueEpisodes)]
+  const deferredNew = ids.filter(id => !introductions[id] && themePriorities?.get(id) === 'later'
+    && !['often', 'paused'].includes(wordFrequency(preferences, id)) && preferences[id]?.priority?.value == null).length
   return { metrics, onTimeOften: percentage(onTimeByFrequency.often, dueByFrequency.often),
-    onTimeNormal: percentage(onTimeByFrequency.normal, dueByFrequency.normal), introducedFromPriority }
+    onTimeNormal: percentage(onTimeByFrequency.normal, dueByFrequency.normal), introducedFromPriority, introducedFromFocus, deferredNew }
 }
 
-if (process.argv.includes('--preferences')) {
+if (process.argv.includes('--themes')) {
+  const version = <T>(value: T, n: number) => ({
+    value, at: FIRST_DAY + n, revision: '20000000-0000-4000-8000-' + String(n).padStart(12, '0'),
+  })
+  console.log('| Словарь | Дни | Профиль | Повторы | Оценок/день | Пик | Осталось | Новых | Возраст, д | Вовремя, % | Из focus | Отложено новых |')
+  console.log('|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
+  for (const size of [587, 1000, 2000]) {
+    const vocabulary = Array.from({ length: size }, (_, id) => ({ greek: String(id), category: 'Категория ' + (id % 8) }))
+    const snapshot = Array.from({ length: 24 }, (_, n) => version(n, n)).reduce<CollectionSnapshot>((data, { revision: id, value: n }) => {
+      data.collections[id] = { name: version('Подборка ' + n, n), priority: version(n < 4 ? 'focus' : 'later', n) }
+      data.words[id] = Object.fromEntries(vocabulary.filter(({ greek }) => Number(greek) % (n % 7 + 2) === n % (n % 7 + 2))
+        .map(({ greek }) => [greek, version(true, n)]))
+      return data
+    }, emptyCollections())
+    const themes = buildStudyThemes(vocabulary, snapshot)
+    const bulkId = version('Весь словарь', 100).revision
+    const bulk: CollectionSnapshot = { ...snapshot, collections: { ...snapshot.collections, [bulkId]: { name: version('Весь словарь', 100) } },
+      words: { ...snapshot.words, [bulkId]: Object.fromEntries(vocabulary.map(({ greek }) => [greek, version(true, 100)])) } }
+    const batches: number[] = []
+    await synchronizeCollections({
+      read: async () => pendingCollectionRows(snapshot, emptyCollections()), reconcile: remote => mergeCollections(bulk, remote),
+      onLoaded: () => {}, isActive: () => true,
+      send: async (kind, rows) => { if (kind === 'words') batches.push(rows.length) },
+    })
+    assert.equal(batches.length, Math.ceil(size / 100))
+    assert.equal(batches.reduce((sum, count) => sum + count, 0), size)
+    const priorities = effectiveThemePriorities(themes)
+    const mixedPrefs: WordPreferences = Object.fromEntries(vocabulary.filter(({ category }) => category === 'Категория 0')
+      .map(({ greek }) => [greek, { frequency: version('paused', 101) }]))
+    const entries = vocabulary.map(word => ({ ...word, russian: '', transliteration: '', examples: [], partOfSpeech: [],
+      status: 'new' as const, frequency: wordFrequency(mixedPrefs, word.greek), prioritized: false }))
+    for (let turn = 0; turn < 200; turn++) {
+      const theme = themes[turn % themes.length]
+      const matches = matchingDictionaryEntries(entries, { ...defaultDictionaryFilters(), theme: theme.key }, '', theme.ids)
+      assert.equal(matches.length, theme.ids.size)
+    }
+    const delayed = new Map(vocabulary.map(({ greek }) => [greek, 'later'] as const))
+    for (const days of [30, 90]) {
+      for (const [profile, map, prefs] of [
+        ['normal', undefined, {}], ['overlap', priorities, {}], ['mixed', priorities, mixedPrefs], ['later', delayed, {}],
+      ] as const) {
+        const { metrics, introducedFromFocus, deferredNew } = simulate(size, days, scenarios[0], 'adaptive', prefs, map)
+        if (profile === 'later') assert.equal(metrics[4], 0)
+        console.log(`| ${[size, days, profile, ...metrics, introducedFromFocus, deferredNew].join(' | ')} |`)
+      }
+    }
+    console.error(`${size} слов · ${themes.length} тем · 200 смен фильтров · ${batches.length} пакетов членства · ${Object.keys(mixedPrefs).length} исключённых слов`)
+  }
+} else if (process.argv.includes('--preferences')) {
   const profiles = [
     { name: 'normal', often: 0, rare: 0, paused: 0 },
     { name: 'often', often: .25, rare: 0, paused: 0 },

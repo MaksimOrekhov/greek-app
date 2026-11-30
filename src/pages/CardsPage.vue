@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import Flashcard from '../components/Flashcard.vue'
 import ReviewRatings from '../components/ReviewRatings.vue'
 import StudyPlanSummary from '../components/study/StudyPlanSummary.vue'
@@ -9,6 +10,7 @@ import WordExamples from '../components/WordExamples.vue'
 import type { StudyProfileStatus } from '../composables/studyPlanState'
 import { wordPreferenceSyncMessage } from '../composables/wordPreferenceState'
 import { useDailyStudy } from '../composables/useDailyStudy'
+import { collectionSyncMessage, studyThemes } from '../composables/studyCollectionState'
 import { words } from '../data/words'
 import type { PlanMode } from '../lib/dailyStudy'
 
@@ -23,6 +25,9 @@ const props = defineProps<{
 }>()
 
 const wordsById = new Map(words.map((word) => [word.greek, word]))
+const route = useRoute()
+const currentTheme = computed(() => route.query.theme === undefined ? undefined
+  : studyThemes.value.find((theme) => theme.key === route.query.theme) ?? null)
 const modes: { id: PlanMode; label: string }[] = [
   { id: 'today', label: 'На сегодня' },
   { id: 'review', label: 'Повторение' },
@@ -39,6 +44,7 @@ const {
   plan: props.syncStudySettings,
   preferences: props.syncWordPreferences,
   canStudy: props.canStudy,
+  theme: () => currentTheme.value,
 })
 const card = computed(() => activeId.value ? wordsById.get(activeId.value) : undefined)
 const panel = useTemplateRef<HTMLElement>('study-panel')
@@ -72,10 +78,16 @@ async function act(action: () => void, moveFocus = false) {
         @save="saveLimits"
       />
     </header>
+    <nav class="study-topic-links" aria-label="Темы обучения">
+      <RouterLink v-if="currentTheme" :to="{ name: 'topic', params: { theme: currentTheme.key } }">{{ currentTheme.name }}</RouterLink>
+      <RouterLink :to="{ name: 'topics' }">Темы</RouterLink>
+      <RouterLink v-if="currentTheme !== undefined" :to="{ name: 'cards' }">Общий план</RouterLink>
+    </nav>
     <div v-if="profileStatus !== 'ready'" class="study-panel daily-profile-state">
       <p role="status">{{ profileStatus === 'loading' ? 'Загружаем прогресс' : 'Не удалось загрузить прогресс' }}</p>
       <button v-if="profileStatus === 'error'" type="button" class="secondary-action" @click="retryStudyProfile">Повторить загрузку</button>
     </div>
+    <div v-else-if="currentTheme === null" class="study-panel daily-profile-state" role="status">Тема недоступна. Можно вернуться к общему плану.</div>
     <template v-else>
       <div class="daily-metrics" aria-live="polite">
         <span>Повторения <strong>{{ completed.size }} / {{ available.goal }}</strong></span>
@@ -84,6 +96,7 @@ async function act(action: () => void, moveFocus = false) {
       </div>
       <p v-if="planSyncPending" class="daily-sync-note" role="status">План сохранён на устройстве. Синхронизация ожидается.</p>
       <p v-if="wordPreferenceSyncMessage" class="daily-sync-note" role="status">{{ wordPreferenceSyncMessage }}</p>
+      <p v-if="collectionSyncMessage" class="daily-sync-note" role="status">{{ collectionSyncMessage }}</p>
       <WordPreferenceDialog
         :key="scope"
         ref="word-preference-dialog"
@@ -150,6 +163,8 @@ async function act(action: () => void, moveFocus = false) {
           @extra="act(addExtra, true)"
           @finish="act(finish, true)"
         />
+        <RouterLink v-if="!card && !canContinue && currentTheme" class="study-link-button secondary-action"
+          :to="{ name: 'topic-practice', params: { theme: currentTheme.key } }">Свободная практика</RouterLink>
       </div>
       <WordExamples v-if="card" :examples="card.examples" :front-language="frontLanguage" :revealed="flipped" />
     </template>

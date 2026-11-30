@@ -101,3 +101,57 @@ export function pendingPreferenceChanges(local: WordPreferences, remote: WordPre
     return frequency || priority ? [[id, { frequency, priority }]] : []
   })
 }
+
+export type WordPreferenceEdit = { frequency: WordFrequency } | { priority: boolean }
+export interface WordPreferenceUndo {
+  id: string
+  field: 'frequency' | 'priority'
+  changed: PreferenceField<WordFrequency | number | null>
+  previous: WordFrequency | number | null
+}
+
+export function batchWordPreferenceChanges(current: WordPreferences, ids: Iterable<string>, edit: WordPreferenceEdit,
+  now: number, revision: () => string) {
+  const patches: [string, WordPreference][] = []
+  const undo: WordPreferenceUndo[] = []
+  for (const id of new Set(ids)) {
+    if ('frequency' in edit) {
+      const previous = current[id]?.frequency
+      if ((previous?.value ?? 'normal') === edit.frequency) continue
+      const changed = nextPreferenceField(edit.frequency, previous, now, revision())
+      patches.push([id, { frequency: changed }])
+      undo.push({ id, field: 'frequency', changed, previous: previous?.value ?? 'normal' })
+    } else {
+      const previous = current[id]?.priority
+      if ((previous?.value != null) === edit.priority) continue
+      const changed = nextPreferenceField(edit.priority ? now : null, previous, now, revision())
+      patches.push([id, { priority: changed }])
+      undo.push({ id, field: 'priority', changed, previous: previous?.value ?? null })
+    }
+  }
+  return { patches: Object.fromEntries(patches), undo }
+}
+
+function nextRevision(revision: string) {
+  const next = (BigInt('0x' + revision.replaceAll('-', '')) + 1n).toString(16).padStart(32, '0')
+  if (next.length !== 32) return null
+  return [next.slice(0, 8), next.slice(8, 12), next.slice(12, 16), next.slice(16, 20), next.slice(20)].join('-')
+}
+
+export function undoWordPreferenceChanges(current: WordPreferences, undo: readonly WordPreferenceUndo[],
+  canRestorePriority: (id: string) => boolean) {
+  return Object.fromEntries(undo.flatMap(({ id, field, changed, previous }): [string, WordPreference][] => {
+    const currentField = current[id]?.[field]
+    if (!currentField || comparePreferenceVersion(currentField, changed) !== 0 || currentField.value !== changed.value) return []
+    const revision = nextRevision(changed.revision)
+    if (!revision) return []
+    // An undo only succeeds directly after its own revision. Subsequent edits
+    // still win on reconnect even if the undo happened offline.
+    const version = { at: changed.at, revision }
+    if (field === 'frequency' && isWordFrequency(previous)) return [[id, { frequency: { ...version, value: previous } }]]
+    if (field === 'priority' && (previous === null || typeof previous === 'number' && canRestorePriority(id))) {
+      return [[id, { priority: { ...version, value: previous } }]]
+    }
+    return []
+  }))
+}

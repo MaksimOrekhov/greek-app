@@ -11,6 +11,8 @@ import {
 } from './studyPlanState'
 import { refreshLocalProgress, useSpacedRepetition, type ReviewRating } from './useSpacedRepetition'
 import { mergeWordPreferences, setWordFrequency, wordPreferences } from './wordPreferenceState'
+import { reconcileCollections, themePriorities } from './studyCollectionState'
+import type { StudyTheme } from '../lib/studyCollections'
 
 export function useDailyStudy(wordIds: readonly string[], sync: {
   review: (id: string) => Promise<void>
@@ -18,13 +20,20 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   plan: () => void
   preferences: () => void
   canStudy: () => boolean
+  theme?: () => StudyTheme | null | undefined
 }) {
   const { progress, introductions, now, refreshNow, rateWord, markWordIntroduced, getNextIntervalDays, nextDueDate } = useSpacedRepetition()
   const day = computed(() => studyDay(now.value, studySettings.value.timeZone))
   const extra = computed(() => extraBudget.value?.day === day.value ? extraBudget.value.value : 0)
   const completed = computed(() => completedReviews(studyReviews.value.values(), day.value, studySettings.value.timeZone, introductions.value))
   const available = computed(() => dailyAvailability(wordIds, progress.value, introductions.value,
-    completed.value, studySettings.value, extra.value, now.value, wordPreferences.value))
+    completed.value, studySettings.value, extra.value, now.value, wordPreferences.value,
+    { priorities: themePriorities.value, ids: sync.theme?.()?.ids }))
+  const portionScope = computed(() => {
+    const theme = sync.theme?.()
+    if (theme === null) return null
+    return planStorageScope.value + (theme ? `theme:${theme.key}:` : '')
+  })
   const portion = shallowRef<DailyPortion | null>(null)
   const mode = computed(() => portion.value?.mode ?? 'today')
   const activeId = computed(() => portion.value?.ids[portion.value.position])
@@ -45,7 +54,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const canAddExtra = computed(() => available.value.remainingReviews === 0 && available.value.primary.length > 0)
 
   function canAct() {
-    return sync.canStudy() && restoredScope === planStorageScope.value
+    return sync.canStudy() && restoredScope !== null && restoredScope === portionScope.value
   }
 
   function refresh() {
@@ -53,10 +62,19 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     refreshNow()
     refreshLocalProgress(now.value)
     mergeWordPreferences()
+    reconcileCollections()
+  }
+
+  function blockedByTheme(id: string) {
+    const theme = sync.theme?.()
+    if (theme) return !theme.ids.has(id)
+    return !progress.value[id] && introductions.value[id] === undefined
+      && themePriorities.value.get(id) === 'later' && wordFrequency(wordPreferences.value, id) !== 'often'
+      && wordPreferences.value[id]?.priority?.value == null
   }
 
   function eligible(id: string, selectedMode: PlanMode) {
-    if (!validIds.has(id) || wordFrequency(wordPreferences.value, id) === 'paused') return false
+    if (!validIds.has(id) || blockedByTheme(id) || wordFrequency(wordPreferences.value, id) === 'paused') return false
     const plan = available.value
     if (selectedMode === 'retry') return plan.retries.includes(id)
     if (selectedMode !== 'new' && plan.remainingReviews > 0 && plan.primary.includes(id)) return true
@@ -72,7 +90,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     notice.value = ''
     pauseUndo.value = null
     inspectedProgress.value = progress.value
-    writeLocalValue(getBrowserStorage(), planStorageScope.value + 'portion', next)
+    writeLocalValue(getBrowserStorage(), portionScope.value + 'portion', next)
   }
 
   function positionFrom(current: DailyPortion, start: number, step: 1 | -1) {
@@ -89,7 +107,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
 
   function restorePortion() {
     refresh()
-    const restored = readPortion(getBrowserStorage(), planStorageScope.value)
+    const restored = readPortion(getBrowserStorage(), portionScope.value!)
     if (!restored || restored.day !== day.value) {
       setPortion(null)
       return
@@ -229,9 +247,9 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     if (next === 'paused' && undo?.id === id) pauseUndo.value = undo
     notice.value = next === 'paused' ? 'Слово исключено из повторения' : 'Следующий повтор ещё не наступил'
   })
-  watch([sync.canStudy, planStorageScope], ([ready, scope]) => {
+  watch([sync.canStudy, portionScope], ([ready, scope]) => {
     restoredScope = ready ? scope : null
-    if (ready) restorePortion()
+    if (restoredScope !== null) restorePortion()
     else {
       portion.value = null
       flipped.value = false
@@ -239,6 +257,11 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
       pauseUndo.value = null
     }
   }, { immediate: true })
+  watch(() => !!activeId.value && blockedByTheme(activeId.value), (blocked) => {
+    if (!canAct() || !blocked) return
+    move(1)
+    notice.value = 'Состав занятия обновился'
+  })
   watch(day, () => {
     if (!canAct()) return
     const current = portion.value
@@ -246,7 +269,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     // Preserve the card on screen across midnight. Eligibility is checked again
     // before revealing or rating, and the next portion uses the new day's budget.
     portion.value = { ...current, day: day.value }
-    writeLocalValue(getBrowserStorage(), planStorageScope.value + 'portion', portion.value)
+    writeLocalValue(getBrowserStorage(), portionScope.value + 'portion', portion.value)
   })
 
   function handleStorage(event: StorageEvent) {
@@ -272,7 +295,11 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
     notice, planSyncPending, portion, scope: planStorageScope, settings: studySettings,
     frequency, canUndoPause, changeFrequency, undoPause,
-    getNextIntervalDays, nextDueDate, start, move, flip, rate, shuffle, addExtra, saveLimits,
+    getNextIntervalDays, nextDueDate: () => {
+      const theme = sync.theme?.()
+      return nextDueDate(theme ? [...theme.ids] : undefined)
+    },
+    start, move, flip, rate, shuffle, addExtra, saveLimits,
     finish: () => { if (canAct()) setPortion(null) },
   }
 }
