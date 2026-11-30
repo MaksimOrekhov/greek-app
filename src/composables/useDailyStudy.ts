@@ -14,6 +14,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   review: (id: string) => Promise<void>
   introduction: (id: string) => Promise<void>
   plan: () => void
+  canStudy: () => boolean
 }) {
   const { progress, introductions, now, refreshNow, rateWord, markWordIntroduced, getNextIntervalDays, nextDueDate } = useSpacedRepetition()
   const day = computed(() => studyDay(now.value, studySettings.value.timeZone))
@@ -29,12 +30,18 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const frontLanguage = shallowRef<StudyLanguage>('greek')
   const inspectedProgress = shallowRef(progress.value)
   const validIds = new Set(wordIds)
+  let restoredScope: string | null = null
 
   const canContinue = computed(() => available.value.primary.length > 0 && available.value.remainingReviews > 0
     || available.value.unfinished.length > 0 || available.value.fresh.length > 0)
   const canAddExtra = computed(() => available.value.remainingReviews === 0 && available.value.primary.length > 0)
 
+  function canAct() {
+    return sync.canStudy() && restoredScope === planStorageScope.value
+  }
+
   function refresh() {
+    if (!canAct()) return
     refreshNow()
     refreshLocalProgress(now.value)
   }
@@ -81,6 +88,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function start(selectedMode: PlanMode) {
+    if (!canAct()) return
     refresh()
     const ids = planWordIds(selectedMode, available.value, progress.value, now.value)
     const previous = portion.value
@@ -101,6 +109,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function move(step: 1 | -1) {
+    if (!canAct()) return
     refresh()
     const current = portion.value
     if (!current) return
@@ -109,6 +118,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function shuffle() {
+    if (!canAct()) return
     refresh()
     const current = portion.value
     if (!current) return
@@ -132,6 +142,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function flip() {
+    if (!canAct()) return
     const id = activeId.value
     if (!id) return
     if (flipped.value) {
@@ -147,6 +158,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function rate(rating: ReviewRating) {
+    if (!canAct()) return
     const id = activeId.value
     if (!id || !flipped.value || !requireEligible(id)) return
     const at = now.value
@@ -158,6 +170,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function addExtra() {
+    if (!canAct()) return
     refresh()
     if (!canAddExtra.value) return
     updateExtraBudget(day.value, nextExtraBudget(studySettings.value.reviewLimit, extra.value, completed.value.size))
@@ -166,6 +179,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   function saveLimits(limits: StudyLimits) {
+    if (!canAct()) return
     refresh()
     const current = studySettings.value
     const next = { ...current, ...limits, updatedAt: Math.max(now.value, current.updatedAt + 1), revision: crypto.randomUUID() }
@@ -175,8 +189,17 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   watch(frontLanguage, () => { flipped.value = false })
-  watch(planStorageScope, restorePortion)
+  watch([sync.canStudy, planStorageScope], ([ready, scope]) => {
+    restoredScope = ready ? scope : null
+    if (ready) restorePortion()
+    else {
+      portion.value = null
+      flipped.value = false
+      notice.value = ''
+    }
+  }, { immediate: true })
   watch(day, () => {
+    if (!canAct()) return
     const current = portion.value
     if (!current || current.day === day.value) return
     // Preserve the card on screen across midnight. Eligibility is checked again
@@ -190,7 +213,6 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   }
 
   onMounted(() => {
-    restorePortion()
     window.addEventListener('pageshow', refresh)
     window.addEventListener('focus', refresh)
     window.addEventListener('online', refresh)
@@ -207,8 +229,8 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
 
   return {
     activeId, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
-    notice, planSyncPending, portion, settings: studySettings,
+    notice, planSyncPending, portion, scope: planStorageScope, settings: studySettings,
     getNextIntervalDays, nextDueDate, start, move, flip, rate, shuffle, addExtra, saveLimits,
-    finish: () => setPortion(null),
+    finish: () => { if (canAct()) setPortion(null) },
   }
 }

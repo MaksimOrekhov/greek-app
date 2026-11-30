@@ -3,6 +3,7 @@ import { canImportAnonymousProgress, formatInterval, mergeProgressSnapshots, nex
 
 import { activateStudyPlan, confirmStudyReviews, recordStudyReview, refreshStudyStorage, studyReviews, volatileReviewIds } from './studyPlanState'
 import { DAY_MS, type StudyReview } from '../lib/dailyStudy'
+import { getBrowserStorage, readLocalValue, studyScopeKey, writeLocalValue } from '../lib/studyPlanStorage'
 
 export { formatInterval, nextInterval }
 export type { ProgressByWord, ReviewRating, WordProgress }
@@ -12,6 +13,8 @@ const STORAGE_KEY = 'greek-flashcards:spaced-repetition:v1'
 const ANONYMOUS_IMPORT_KEY = 'greek-flashcards:spaced-repetition:anonymous-imported'
 const INTRODUCTIONS_KEY = 'greek-flashcards:word-introductions:v1'
 const MINUTE = 60_000
+const accountKey = (key: string, userId: string) => `${key}:user:${userId}`
+const profileCacheKey = (userId: string) => studyScopeKey(userId) + 'profile-loaded'
 
 function isWordProgress(value: unknown): value is WordProgress {
   if (!value || typeof value !== 'object') return false
@@ -103,6 +106,30 @@ export function getProgressSnapshot(): ProgressByWord {
   return { ...progress.value }
 }
 
+export function checkAccountProfileCache(userId: string) {
+  const storage = getBrowserStorage()
+  const key = profileCacheKey(userId)
+  const loaded = readLocalValue(storage, key)
+  if (loaded === false) return false
+  const progressKey = accountKey(STORAGE_KEY, userId)
+  const introductionsKey = accountKey(INTRODUCTIONS_KEY, userId)
+  if (loaded === true && [progressKey, introductionsKey].every((key) => {
+    const snapshot = readLocalValue(storage, key)
+    return snapshot !== null && typeof snapshot === 'object' && !Array.isArray(snapshot)
+  })) return true
+
+  // Earlier versions already cached account data. Check it before importing
+  // guest work so an attempted first sign-in never creates its own cache proof.
+  const legacyCache = loaded !== true
+    && (Object.keys(readProgress(progressKey)).length > 0 || Object.keys(readIntroductions(introductionsKey)).length > 0)
+  writeLocalValue(storage, key, legacyCache)
+  return legacyCache
+}
+
+export function rememberLoadedAccountProfile(userId: string) {
+  writeLocalValue(getBrowserStorage(), profileCacheKey(userId), true)
+}
+
 export function activateProgressScope(userId: string | null): ProgressByWord {
   activateStudyPlan(userId)
   scopedUserId = userId
@@ -115,8 +142,8 @@ export function activateProgressScope(userId: string | null): ProgressByWord {
     return getProgressSnapshot()
   }
 
-  const accountStorageKey = `${STORAGE_KEY}:user:${userId}`
-  const accountIntroductionsKey = `${INTRODUCTIONS_KEY}:user:${userId}`
+  const accountStorageKey = accountKey(STORAGE_KEY, userId)
+  const accountIntroductionsKey = accountKey(INTRODUCTIONS_KEY, userId)
   let accountProgress = readProgress(accountStorageKey)
   let accountIntroductions = readIntroductions(accountIntroductionsKey)
   accountIntroductions = mergeIntroductionMaps(accountIntroductions, introductionsFromProgress(accountProgress))

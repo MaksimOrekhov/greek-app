@@ -416,6 +416,8 @@ h1 span { color: var(--green); font-family: Georgia, 'Noto Sans Greek', serif; f
 .daily-sync-note, .daily-notice, .daily-retries { margin: 0 0 10px; color: #52654a; font-size: 13px; }
 .daily-retries { margin: 7px 0 0; text-align: center; }
 .daily-study .study-panel { padding: 9px; }
+.daily-study .daily-profile-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 13px; padding: 10px 12px; }
+.daily-profile-state p { margin: 0; color: #555e50; font-size: 14px; }
 .daily-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

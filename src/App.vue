@@ -9,6 +9,9 @@ const {
   user: cloudUser,
   status: cloudStatus,
   errorMessage: cloudMessage,
+  profileStatus,
+  canStudy,
+  retryStudyProfile,
   sendSignInLink,
   signOut,
   syncRatedWord,
@@ -52,6 +55,9 @@ const route = useRoute()
       <component
         :is="Component"
         v-if="route.name === 'cards'"
+        :profile-status="profileStatus"
+        :can-study="canStudy"
+        :retry-study-profile="retryStudyProfile"
         :sync-study-settings="syncStudySettings"
         :sync-rated-word="syncRatedWord"
         :sync-introduced-word="syncIntroducedWord"

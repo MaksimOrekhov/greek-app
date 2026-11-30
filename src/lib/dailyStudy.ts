@@ -79,14 +79,16 @@ export function isStudyReview(value: unknown): value is StudyReview {
     && (item.kind === 'primary' || item.kind === 'retry' || item.kind === 'initial')
 }
 
-export function isRetry(progress: WordProgress) {
-  return progress.intervalDays === 0 && progress.lapses > 0
+export function isRetry(progress: WordProgress, day: string, timeZone: string) {
+  return studyDay(progress.lastReviewedAt, timeZone) === day
 }
 
 export function classifyReview(previous: WordProgress | undefined, introducedAt: number | undefined,
   day: string, timeZone: string, alreadyCounted: boolean): StudyReview['kind'] {
   if (!previous) return 'initial'
-  if (isRetry(previous) || alreadyCounted || (introducedAt !== undefined && studyDay(introducedAt, timeZone) === day)) return 'retry'
+  const introduction = introducedAt ?? previous.introducedAt
+  if (alreadyCounted || isRetry(previous, day, timeZone)
+    || (introduction !== undefined && studyDay(introduction, timeZone) === day)) return 'retry'
   return 'primary'
 }
 
@@ -129,7 +131,7 @@ export function dailyAvailability(wordIds: readonly string[], progress: Progress
       if (introduced !== undefined) unfinished.push(id)
       else unseen.push(id)
     } else if (item.dueAt <= now) {
-      if (isRetry(item) || completed.has(id) || introducedToday) retries.push(id)
+      if (completed.has(id) || introducedToday || isRetry(item, day, settings.timeZone)) retries.push(id)
       else primary.push(id)
     }
   }

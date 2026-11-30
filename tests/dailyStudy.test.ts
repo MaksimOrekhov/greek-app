@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import {
-  DAY_MS, classifyReview, completedReviews, dailyAvailability, defaultStudySettings, isStudySettings,
+  DAY_MS, classifyReview, completedReviews, dailyAvailability, defaultStudySettings, isRetry, isStudySettings,
   latestStudySettings, mergeExtraBudget, nextExtraBudget, planWordIds, prioritizeReviews, shuffleRemaining,
   studyDay, type StudyReviewRecord, type StudySettings,
 } from '../src/lib/dailyStudy.ts'
@@ -150,6 +150,58 @@ test('Study 2.1 uses the account calendar at midnight, during DST and when devic
   assert.equal(completedReviews([act], '2026-11-30', 'Asia/Nicosia', {}).size, 0)
   assert.equal(studyDay(Date.parse('2026-03-29T21:00:00Z'), settings.timeZone), '2026-03-30')
   assert.equal(studyDay(Date.parse('2026-10-25T21:00:00Z'), settings.timeZone), '2026-10-25')
+})
+
+test('Study 2.1 retries new and reviewed words on the same day without spending the main budget twice', () => {
+  const introducedEarlier = now - DAY_MS
+  const afterAgain = { intervalDays: 0, dueAt: now + 600_000, lastReviewedAt: now, repetitions: 0, lapses: 1 }
+  const progress = { 'new-word': afterAgain, familiar: afterAgain }
+  const introductions = { 'new-word': now, familiar: introducedEarlier }
+  const firstReview = classifyReview(due(1)['word-0'], introducedEarlier, day, settings.timeZone, false)
+  assert.equal(firstReview, 'primary')
+  assert.equal(classifyReview(undefined, now, day, settings.timeZone, false), 'initial')
+  assert.equal(classifyReview(afterAgain, now, day, settings.timeZone, false), 'retry')
+  assert.equal(classifyReview(afterAgain, introducedEarlier, day, settings.timeZone, true), 'retry')
+  const reviews = [action(1, 'familiar', firstReview), action(2, 'familiar', 'retry'), action(3, 'new-word', 'initial')]
+  const counted = completedReviews(reviews, day, settings.timeZone, introductions)
+  assert.deepEqual([...counted], ['familiar'])
+  const available = (at: number) => dailyAvailability(Object.keys(progress), progress, introductions, counted, settings, 0, at)
+  assert.deepEqual(available(now + 599_999).retries, [])
+  assert.deepEqual(available(now + 600_000).retries, ['new-word', 'familiar'])
+  assert.equal(available(now + 600_000).remainingReviews, 29)
+})
+
+test('Study 2.1 puts yesterday’s forgotten words back in the main plan after account midnight', () => {
+  const ratedAt = Date.parse('2026-11-30T21:45:00Z')
+  const midnight = Date.parse('2026-11-30T22:00:00Z')
+  const afterAgain = { intervalDays: 0, dueAt: ratedAt + 600_000, lastReviewedAt: ratedAt, repetitions: 0, lapses: 1 }
+  const progress = { 'word-0': afterAgain }
+  const introductions = { 'word-0': ratedAt - DAY_MS }
+  const cachedDeviceZone = 'America/Los_Angeles'
+  assert.equal(studyDay(ratedAt, cachedDeviceZone), studyDay(midnight, cachedDeviceZone))
+  const beforeDay = studyDay(midnight - 1, settings.timeZone)
+  const afterDay = studyDay(midnight, settings.timeZone)
+  assert.equal(isRetry(afterAgain, beforeDay, settings.timeZone), true)
+  assert.equal(isRetry(afterAgain, afterDay, settings.timeZone), false)
+  assert.equal(classifyReview(afterAgain, introductions['word-0'], afterDay, settings.timeZone, false), 'primary')
+  const availability = (at: number) => dailyAvailability(['word-0'], progress, introductions, new Set(), settings, 0, at)
+  assert.deepEqual(planWordIds('retry', availability(midnight - 1), progress, midnight - 1), ['word-0'])
+  assert.deepEqual(planWordIds('retry', availability(midnight), progress, midnight), [])
+  assert.deepEqual(planWordIds('review', availability(midnight), progress, midnight), ['word-0'])
+})
+
+test('Study 2.1 applies the review limit and adaptation to a backlog of previously forgotten words', () => {
+  const progress = Object.fromEntries(Object.entries(due(100)).map(([id, item]) => [id, {
+    ...item, intervalDays: 0, lapses: 1, repetitions: 0,
+  }]))
+  const availability = dailyAvailability([...Object.keys(progress), 'unseen'], progress, {}, new Set(), settings, 0, now)
+  assert.equal(availability.primary.length, 100)
+  assert.equal(availability.retries.length, 0)
+  assert.equal(availability.newPaused, true)
+  assert.deepEqual(availability.fresh, [])
+  const portion = planWordIds('today', availability, progress, now)
+  assert.equal(portion.length, 30)
+  assert.ok(portion.every((id) => id in progress))
 })
 
 test('Study 2.1 reserves old cards and prioritizes vulnerable cards deterministically, including zero intervals', () => {

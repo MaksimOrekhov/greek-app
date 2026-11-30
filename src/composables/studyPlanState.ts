@@ -8,6 +8,8 @@ import {
   saveStudySettings, studyScopeKey, writeLocalValue,
 } from '../lib/studyPlanStorage'
 
+export type StudyProfileStatus = 'loading' | 'ready' | 'error'
+
 export const planUserId = shallowRef<string | null>(null)
 export const planStorageScope = shallowRef(studyScopeKey(null))
 export const studySettings = shallowRef(readStudySettings(getBrowserStorage(), planStorageScope.value))
