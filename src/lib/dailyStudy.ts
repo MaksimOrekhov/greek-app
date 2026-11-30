@@ -1,4 +1,5 @@
 import { canonicalWordId, type IntroductionsByWord, type ProgressByWord, type WordProgress } from './studyRules.ts'
+import { effectiveSchedule, wordFrequency, type WordPreferences } from './wordPreferences.ts'
 
 export const DAY_MS = 86_400_000
 export const EXTRA_REVIEWS = 10
@@ -113,30 +114,37 @@ export function mergeExtraBudget(local: number, remote: number) {
 }
 
 export function dailyAvailability(wordIds: readonly string[], progress: ProgressByWord, introductions: IntroductionsByWord,
-  completed: ReadonlySet<string>, settings: StudySettings, extra: number, now: number) {
+  completed: ReadonlySet<string>, settings: StudySettings, extra: number, now: number, preferences: WordPreferences = {}) {
   const day = studyDay(now, settings.timeZone)
   const goal = settings.reviewLimit + extra
   const remainingReviews = Math.max(0, goal - completed.size)
   const primary = []
   const retries = []
   const unfinished = []
-  const unseen = []
+  const unseen: { id: string; tier: number; queuedAt: number }[] = []
   let newCount = 0
-  for (const id of wordIds) {
+  for (const id of new Set(wordIds)) {
     const item = progress[id]
     const introduced = introductions[id] ?? item?.introducedAt
     const introducedToday = introduced !== undefined && studyDay(introduced, settings.timeZone) === day
     if (introducedToday) newCount++
+    const frequency = wordFrequency(preferences, id)
+    if (frequency === 'paused') continue
     if (!item) {
       if (introduced !== undefined) unfinished.push(id)
-      else unseen.push(id)
-    } else if (item.dueAt <= now) {
+      else {
+        const queuedAt = preferences[id]?.priority?.value
+        const tier = queuedAt != null ? 0 : { often: 1, normal: 2, rare: 3 }[frequency]
+        unseen.push({ id, tier, queuedAt: queuedAt ?? 0 })
+      }
+    } else if (effectiveSchedule(item, frequency)!.dueAt <= now) {
       if (completed.has(id) || introducedToday || isRetry(item, day, settings.timeZone)) retries.push(id)
       else primary.push(id)
     }
   }
   const newPaused = settings.adaptive && primary.length > remainingReviews && unseen.length > 0 && newCount < settings.newLimit
-  const fresh = newPaused ? [] : unseen.slice(0, Math.max(0, settings.newLimit - newCount))
+  const fresh = newPaused ? [] : unseen.sort((a, b) => a.tier - b.tier || a.queuedAt - b.queuedAt)
+    .slice(0, Math.max(0, settings.newLimit - newCount)).map(({ id }) => id)
   return { goal, remainingReviews, primary, retries, unfinished, fresh, newPaused, newCount, due: primary.length + retries.length }
 }
 
@@ -146,17 +154,19 @@ function compareId(left: string, right: string) {
   return left < right ? -1 : Number(left > right)
 }
 
-export function prioritizeReviews(ids: readonly string[], progress: ProgressByWord, limit: number, now: number) {
+export function prioritizeReviews(ids: readonly string[], progress: ProgressByWord, limit: number, now: number, preferences: WordPreferences = {}) {
   const ranked = [...new Set(ids)].flatMap((id) => {
     const item = progress[id]
-    if (!item || item.dueAt > now) return []
-    const overdue = (now - item.dueAt) / DAY_MS
-    const interval = Math.max(1, item.intervalDays)
+    const frequency = wordFrequency(preferences, id)
+    const schedule = item && effectiveSchedule(item, frequency)
+    if (!schedule || schedule.dueAt > now) return []
+    const overdue = (now - schedule.dueAt) / DAY_MS
+    const interval = Math.max(1, schedule.intervalDays)
     const sinceReview = Math.max(0, now - item.lastReviewedAt) / DAY_MS
     const recentLapse = item.lapses > 0 && item.repetitions <= 1 ? Math.exp(-sinceReview / 14) : 0
     const score = 2 * Math.log1p(overdue / interval) + 3 / Math.sqrt(interval)
-      + 0.5 * Math.log1p(overdue) + recentLapse
-    return [{ id, dueAt: item.dueAt, score }]
+      + 0.5 * Math.log1p(overdue) + recentLapse + (frequency === 'often' ? 0.25 : 0)
+    return [{ id, dueAt: schedule.dueAt, score }]
   })
   const size = Math.min(limit, ranked.length)
   const oldestFirst = (left: typeof ranked[number], right: typeof ranked[number]) =>
@@ -169,9 +179,12 @@ export function prioritizeReviews(ids: readonly string[], progress: ProgressByWo
   return [...reserved, ...prioritized].map(({ id }) => id)
 }
 
-export function planWordIds(mode: PlanMode, available: Availability, progress: ProgressByWord, now: number) {
-  const reviews = () => prioritizeReviews(available.primary, progress, available.remainingReviews, now)
-  if (mode === 'retry') return [...available.retries].sort((a, b) => progress[a].dueAt - progress[b].dueAt || compareId(a, b))
+export function planWordIds(mode: PlanMode, available: Availability, progress: ProgressByWord, now: number, preferences: WordPreferences = {}) {
+  const reviews = () => prioritizeReviews(available.primary, progress, available.remainingReviews, now, preferences)
+  if (mode === 'retry') {
+    const dueAt = (id: string) => effectiveSchedule(progress[id], wordFrequency(preferences, id))!.dueAt
+    return [...available.retries].sort((a, b) => dueAt(a) - dueAt(b) || compareId(a, b))
+  }
   if (mode === 'review') return reviews()
   const newWords = [...available.unfinished, ...available.fresh]
   return mode === 'new' ? newWords : [...reviews(), ...newWords]

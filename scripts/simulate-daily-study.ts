@@ -1,5 +1,6 @@
 import { DAY_MS, dailyAvailability, defaultStudySettings, planWordIds } from '../src/lib/dailyStudy.ts'
 import { nextInterval, selectSessionWords, type IntroductionsByWord, type ProgressByWord, type ReviewRating } from '../src/lib/studyRules.ts'
+import { effectiveSchedule, wordFrequency, type WordFrequency, type WordPreferences } from '../src/lib/wordPreferences.ts'
 
 const FIRST_DAY = Date.UTC(2026, 0, 1, 8)
 const scenarios = [
@@ -22,7 +23,7 @@ function sample(seed: number, n: number) {
   return ((value ^ (value >>> 13)) >>> 0) / 2 ** 32
 }
 
-function simulate(size: number, days: number, scenario: Scenario, model: Model) {
+function simulate(size: number, days: number, scenario: Scenario, model: Model, preferences: WordPreferences = {}) {
   const ids = Array.from({ length: size }, (_, index) => String(index))
   const progress: ProgressByWord = {}
   const introductions: IntroductionsByWord = {}
@@ -43,12 +44,19 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model) 
   let fresh = 0
   let dueEpisodes = 0
   let onTime = 0
+  const dueByFrequency = { often: 0, normal: 0, rare: 0, paused: 0 }
+  const onTimeByFrequency = { ...dueByFrequency }
+  let introducedFromPriority = 0
+  const dueAt = (id: string) => progress[id] && effectiveSchedule(progress[id], wordFrequency(preferences, id))?.dueAt
   const waiting = new Set<string>()
   for (let day = 0; day < days; day++) {
     const now = FIRST_DAY + day * DAY_MS
-    const newDue = new Set(ids.filter((id) => progress[id]?.dueAt <= now && !waiting.has(id)))
+    const newDue = new Set(ids.filter((id) => (dueAt(id) ?? Infinity) <= now && !waiting.has(id)))
     dueEpisodes += newDue.size
-    for (const id of newDue) waiting.add(id)
+    for (const id of newDue) {
+      waiting.add(id)
+      dueByFrequency[wordFrequency(preferences, id)]++
+    }
     // Day 1 is observed in every scenario. Breaks begin on the second day.
     if (day > 0 && day <= scenario.breakDays) continue
     const seenToday = new Set<string>()
@@ -58,11 +66,15 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model) 
       const old = progress[id]
       if (old) {
         reviews++
-        if (newDue.has(id) && waiting.has(id)) onTime++
+        if (newDue.has(id) && waiting.has(id)) {
+          onTime++
+          onTimeByFrequency[wordFrequency(preferences, id)]++
+        }
         waiting.delete(id)
       } else {
         introductions[id] = at
         fresh++
+        if (preferences[id]?.priority?.value != null) introducedFromPriority++
       }
       const attempt = attempts.get(id) ?? 0
       attempts.set(id, attempt + 1)
@@ -80,32 +92,68 @@ function simulate(size: number, days: number, scenario: Scenario, model: Model) 
         .sort((a, b) => sample(Number(a), day + 1000) - sample(Number(b), day + 1000))
       for (const id of [...due, ...selected.filter((id) => !progress[id])]) rate(id, now)
     } else {
-      const plan = () => dailyAvailability(ids, progress, introductions, seenToday, settings, 0, now)
-      for (const id of planWordIds('review', plan(), progress, now)) {
+      const plan = () => dailyAvailability(ids, progress, introductions, seenToday, settings, 0, now, preferences)
+      for (const id of planWordIds('review', plan(), progress, now, preferences)) {
         if (work >= scenario.capacity) break
         rate(id, now)
         seenToday.add(id)
       }
-      for (const id of planWordIds('new', plan(), progress, now)) rate(id, now)
-      for (const id of planWordIds('retry', plan(), progress, now)) rate(id, now)
+      for (const id of planWordIds('new', plan(), progress, now, preferences)) rate(id, now)
+      for (const id of planWordIds('retry', plan(), progress, now, preferences)) rate(id, now)
     }
     total += work
     peak = Math.max(peak, work)
   }
   const end = FIRST_DAY + (days - 1) * DAY_MS
-  const overdue = Object.values(progress).filter((item) => item.dueAt <= end)
-  const age = Math.floor(Math.max(0, ...overdue.map((item) => (end - item.dueAt) / DAY_MS)))
-  return [reviews, (total / days).toFixed(1), peak, overdue.length, fresh, age,
-    dueEpisodes ? (100 * onTime / dueEpisodes).toFixed(1) : '—']
+  const overdue = ids.flatMap(id => {
+    const date = dueAt(id)
+    return date !== undefined && date <= end ? [date] : []
+  })
+  const age = Math.floor(Math.max(0, ...overdue.map(date => (end - date) / DAY_MS)))
+  const percentage = (rated: number, due: number) => due ? (100 * rated / due).toFixed(1) : '—'
+  const metrics = [reviews, (total / days).toFixed(1), peak, overdue.length, fresh, age, percentage(onTime, dueEpisodes)]
+  return { metrics, onTimeOften: percentage(onTimeByFrequency.often, dueByFrequency.often),
+    onTimeNormal: percentage(onTimeByFrequency.normal, dueByFrequency.normal), introducedFromPriority }
 }
 
-console.log('| Словарь | Дни | Сценарий | Модель | Повторы | Оценок/день | Пик | Осталось | Новых | Возраст, д | Вовремя, % |')
-console.log('|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|')
-for (const size of [200, 587, 1000, 2000]) {
-  for (const days of [7, 30, 90]) {
-    for (const scenario of scenarios) {
-      for (const model of ['previous', 'adaptive', 'fixed'] as const) {
-        console.log(`| ${[size, days, scenario.name, model, ...simulate(size, days, scenario, model)].join(' | ')} |`)
+if (process.argv.includes('--preferences')) {
+  const profiles = [
+    { name: 'normal', often: 0, rare: 0, paused: 0 },
+    { name: 'often', often: .25, rare: 0, paused: 0 },
+    { name: 'rare', often: 0, rare: .25, paused: 0 },
+    { name: 'paused', often: 0, rare: 0, paused: .5 },
+    { name: 'mixed', often: .2, rare: .2, paused: .25 },
+  ]
+  console.log('| Словарь | Дни | Профиль | Повторы | Оценок/день | Пик | Осталось | Новых | Возраст, д | Вовремя, % | Чаще вовремя, % | Обычно вовремя, % | Из очереди новых |')
+  console.log('|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
+  for (const size of [587, 1000, 2000]) {
+    for (const days of [30, 90]) {
+      for (const profile of profiles) {
+        const preferences: WordPreferences = Object.fromEntries(Array.from({ length: size }, (_, id) => {
+          const score = sample(id, 42)
+          const value: WordFrequency = score < profile.often ? 'often' : score < profile.often + profile.rare ? 'rare'
+            : score < profile.often + profile.rare + profile.paused ? 'paused' : 'normal'
+          const at = FIRST_DAY - 600_000 + id
+          const revision = '20000000-0000-4000-8000-' + String(id).padStart(12, '0')
+          // The same first ten unseen words are explicitly selected in each profile.
+          const priority = id >= Math.floor(size * scenarios[0].seen) && id < Math.floor(size * scenarios[0].seen) + 10
+            ? { value: at, at, revision } : undefined
+          return [String(id), { frequency: { value, at, revision }, priority }]
+        }))
+        const { metrics, onTimeOften, onTimeNormal, introducedFromPriority } = simulate(size, days, scenarios[0], 'adaptive', preferences)
+        console.log(`| ${[size, days, profile.name, ...metrics, onTimeOften, onTimeNormal, introducedFromPriority].join(' | ')} |`)
+      }
+    }
+  }
+} else {
+  console.log('| Словарь | Дни | Сценарий | Модель | Повторы | Оценок/день | Пик | Осталось | Новых | Возраст, д | Вовремя, % |')
+  console.log('|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|')
+  for (const size of [200, 587, 1000, 2000]) {
+    for (const days of [7, 30, 90]) {
+      for (const scenario of scenarios) {
+        for (const model of ['previous', 'adaptive', 'fixed'] as const) {
+          console.log(`| ${[size, days, scenario.name, model, ...simulate(size, days, scenario, model).metrics].join(' | ')} |`)
+        }
       }
     }
   }

@@ -3,6 +3,9 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { readOfflineCloudUser, supabase, type CloudUser } from '../lib/supabase'
 import { progressRow, syncDailyStudy } from '../lib/studyPlanSync'
 import { getBrowserStorage, readExtraBudget } from '../lib/studyPlanStorage'
+import { wordPreferenceStorageKey } from '../lib/wordPreferenceStorage'
+import { synchronizePreferences, type WordPreferenceRow } from '../lib/wordPreferenceSync'
+import { activateWordPreferences, clearIntroducedPriorities, mergeWordPreferences, wordPreferenceSyncStatus } from './wordPreferenceState'
 import {
   confirmStudyReviews, extraBudget, planStorageScope, planSyncPending, studyReviews,
   studySettings, updateExtraBudget, updateStudySettings, volatileReviewIds, type StudyProfileStatus,
@@ -127,6 +130,7 @@ interface CloudStudyReview {
 }
 
 let planQueue = Promise.resolve()
+let preferenceQueue = Promise.resolve()
 let planRetryTimer: number | undefined
 let planRetryCount = 0
 
@@ -221,6 +225,48 @@ function introductionsToCloud(userId: string) {
   }))
 }
 
+function syncPreferences(userId: string, revision: number): Promise<PlanLoadResult> {
+  const client = supabase
+  if (!client) return Promise.resolve('stale')
+  const isActive = () => isActiveAccount(userId, revision)
+  const run = async (): Promise<PlanLoadResult> => {
+    if (!isActive()) return 'stale'
+    try {
+      await synchronizePreferences({
+        isActive,
+        async read() {
+          const { data, error, status } = await readCloudRows<WordPreferenceRow>('word_preferences',
+            'word_id, frequency, frequency_updated_ms, frequency_revision, priority_queued_ms, priority_updated_ms, priority_revision', userId, 'word_id')
+          assertCloudResponse(error, status)
+          return data ?? []
+        },
+        async send(rows) {
+          const { data, error, status } = await client.rpc('merge_word_preferences', { p_user_id: userId, p_rows: rows })
+          assertCloudResponse(error, status)
+          return (data ?? []) as WordPreferenceRow[]
+        },
+        reconcile(incoming) {
+          mergeWordPreferences(incoming)
+          clearIntroducedPriorities(getIntroductionsSnapshot(), getUploadableProgress())
+          return mergeWordPreferences()
+        },
+      })
+      if (!isActive()) return 'stale'
+      wordPreferenceSyncStatus.value = 'synced'
+      return 'loaded'
+    } catch (error) {
+      if (!isActive()) return 'stale'
+      const result = planLoadFailure(error)
+      wordPreferenceSyncStatus.value = result === 'legacy' ? 'legacy' : 'local'
+      if (result !== 'legacy' && canStudy()) scheduleRetry(userId, revision)
+      return result
+    }
+  }
+  const queued = preferenceQueue.then(run, run)
+  preferenceQueue = queued.then(() => undefined, () => undefined)
+  return queued
+}
+
 function hasPendingCloudChanges(local: ProgressByWord, remote: ProgressByWord, localIntroductions: Record<string, number>, remoteIntroductions: Record<string, number>) {
   const hasNewerProgress = Object.entries(local).some(([wordId, item]) => {
     const cloud = remote[wordId]
@@ -243,10 +289,11 @@ function showProfileLoadError(userId: string, offline: boolean) {
 }
 
 async function loadAccount(userId: string, revision: number) {
-  const [progressResult, introductionsResult, planResult] = await Promise.all([
+  const [progressResult, introductionsResult, planResult, preferencesResult] = await Promise.all([
     readCloudProgress(userId),
     readCloudIntroductions(userId),
     syncPlan(userId, revision),
+    syncPreferences(userId, revision),
   ])
 
   if (!isActiveAccount(userId, revision)) return
@@ -265,16 +312,19 @@ async function loadAccount(userId: string, revision: number) {
   }))
   mergeProgress(remoteProgress)
   mergeIntroductions(remoteIntroductions)
+  const obsoletePriorities = clearIntroducedPriorities(getIntroductionsSnapshot(), getUploadableProgress())
 
-  if (planResult === 'loaded' || planResult === 'legacy') {
+  const results = [planResult, preferencesResult]
+  if (results.every((result) => result === 'loaded' || result === 'legacy')) {
     rememberLoadedAccountProfile(userId)
     hasProfileCache = true
     profileStatus.value = 'ready'
   } else if (!canStudy()) {
-    showProfileLoadError(userId, planResult === 'offline')
+    showProfileLoadError(userId, results.includes('offline') && !results.includes('error'))
     scheduleRetry(userId, revision)
     return
   }
+  if (obsoletePriorities && preferencesResult === 'loaded') void syncPreferences(userId, revision)
 
   if (hasPendingCloudChanges(getUploadableProgress(), remoteProgress, getIntroductionsSnapshot(), remoteIntroductions)) await uploadProgress(userId, revision)
   else status.value = 'synced'
@@ -284,6 +334,7 @@ function syncAccount(userId: string, revision = sessionRevision) {
   if (!supabase || !isActiveAccount(userId, revision)) return
   if (!navigator.onLine) {
     planSyncPending.value = true
+    wordPreferenceSyncStatus.value = 'local'
     showProfileLoadError(userId, true)
     return
   }
@@ -375,6 +426,7 @@ function activateSession(nextUser: CloudUser | null, offline = false) {
   // A slow request from a previous account must not hold up the active one.
   uploadQueue = Promise.resolve()
   planQueue = Promise.resolve()
+  preferenceQueue = Promise.resolve()
   if (retryTimer !== undefined) window.clearTimeout(retryTimer)
   retryTimer = undefined
   retryCount = 0
@@ -384,10 +436,12 @@ function activateSession(nextUser: CloudUser | null, offline = false) {
   errorMessage.value = ''
   activeUserId = nextUserId
   hasProfileCache = nextUserId !== null && checkAccountProfileCache(nextUserId)
+  activateWordPreferences(nextUserId)
   activateProgressScope(nextUserId)
 
   if (nextUserId && offline) {
     planSyncPending.value = true
+    wordPreferenceSyncStatus.value = 'local'
     showProfileLoadError(nextUserId, true)
     if (navigator.onLine) scheduleRetry(nextUserId, sessionRevision)
   } else if (nextUserId) {
@@ -445,7 +499,13 @@ export function useCloudProgressSync() {
     if (activeUserId) void syncAccount(activeUserId)
   }
 
+  function refreshPreferences(event: StorageEvent) {
+    if (supabase && activeUserId === undefined) return
+    if (event.key === null || event.key === wordPreferenceStorageKey(activeUserId ?? null)) mergeWordPreferences()
+  }
+
   onMounted(() => {
+    window.addEventListener('storage', refreshPreferences)
     if (!supabase) return
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -475,6 +535,7 @@ export function useCloudProgressSync() {
     profileStatus.value = supabase ? 'loading' : 'ready'
     window.removeEventListener('online', retryStudyProfile)
     window.removeEventListener('offline', onOffline)
+    window.removeEventListener('storage', refreshPreferences)
     if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
     if (retryTimer !== undefined) window.clearTimeout(retryTimer)
     retryTimer = undefined
@@ -518,7 +579,10 @@ export function useCloudProgressSync() {
 
   async function syncIntroducedWord(_wordId: string) {
     const userId = user.value?.id
-    if (userId && canStudy() && navigator.onLine) await uploadProgress(userId, sessionRevision)
+    if (!userId || !canStudy() || !navigator.onLine) return
+    const revision = sessionRevision
+    await uploadProgress(userId, revision)
+    if (isActiveAccount(userId, revision)) void syncPreferences(userId, revision)
   }
 
   function syncStudySettings() {
@@ -526,8 +590,13 @@ export function useCloudProgressSync() {
     if (userId && canStudy() && navigator.onLine) void syncPlan(userId, sessionRevision)
   }
 
+  function syncWordPreferences() {
+    if (activeUserId && canStudy() && navigator.onLine) void syncPreferences(activeUserId, sessionRevision)
+  }
+
   return {
     syncStudySettings,
+    syncWordPreferences,
     configured: Boolean(supabase),
     user,
     profileStatus,

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import Flashcard from '../components/Flashcard.vue'
 import ReviewRatings from '../components/ReviewRatings.vue'
 import StudyPlanSummary from '../components/study/StudyPlanSummary.vue'
+import WordPreferenceDialog from '../components/study/WordPreferenceDialog.vue'
 import StudySettings from '../components/study/StudySettings.vue'
 import WordExamples from '../components/WordExamples.vue'
 import type { StudyProfileStatus } from '../composables/studyPlanState'
+import { wordPreferenceSyncMessage } from '../composables/wordPreferenceState'
 import { useDailyStudy } from '../composables/useDailyStudy'
 import { words } from '../data/words'
 import type { PlanMode } from '../lib/dailyStudy'
@@ -17,6 +19,7 @@ const props = defineProps<{
   syncRatedWord: (id: string) => Promise<void>
   syncIntroducedWord: (id: string) => Promise<void>
   syncStudySettings: () => void
+  syncWordPreferences: () => void
 }>()
 
 const wordsById = new Map(words.map((word) => [word.greek, word]))
@@ -26,17 +29,21 @@ const modes: { id: PlanMode; label: string }[] = [
   { id: 'new', label: 'Новые слова' },
 ]
 const {
-  activeId, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious,
+  activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious,
   mode, notice, planSyncPending, portion, scope, settings, getNextIntervalDays, nextDueDate, start,
   move, flip, rate, shuffle, addExtra, saveLimits, finish,
+  frequency, canUndoPause, changeFrequency, undoPause,
 } = useDailyStudy([...wordsById.keys()], {
   review: props.syncRatedWord,
   introduction: props.syncIntroducedWord,
   plan: props.syncStudySettings,
+  preferences: props.syncWordPreferences,
   canStudy: props.canStudy,
 })
 const card = computed(() => activeId.value ? wordsById.get(activeId.value) : undefined)
 const panel = useTemplateRef<HTMLElement>('study-panel')
+const preferenceDialog = useTemplateRef('word-preference-dialog')
+watch(activeId, () => preferenceDialog.value?.close())
 const nextReview = computed(() => {
   const date = nextDueDate()
   return date ? new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(date) : null
@@ -76,6 +83,16 @@ async function act(action: () => void, moveFocus = false) {
         <span>В очереди <strong>{{ available.due }}</strong></span>
       </div>
       <p v-if="planSyncPending" class="daily-sync-note" role="status">План сохранён на устройстве. Синхронизация ожидается.</p>
+      <p v-if="wordPreferenceSyncMessage" class="daily-sync-note" role="status">{{ wordPreferenceSyncMessage }}</p>
+      <WordPreferenceDialog
+        :key="scope"
+        ref="word-preference-dialog"
+        :word="card?.greek ?? ''"
+        :frequency="frequency"
+        :progress="activeProgress"
+        :now="now"
+        @frequency="(value) => act(() => changeFrequency(value))"
+      />
       <div ref="study-panel" class="study-panel">
         <div class="daily-modes" role="group" aria-label="Режим занятий">
           <button
@@ -86,15 +103,27 @@ async function act(action: () => void, moveFocus = false) {
             @click="act(() => mode !== item.id || !card ? start(item.id) : undefined)"
           >{{ item.label }}</button>
         </div>
-        <p v-if="notice" class="daily-notice" role="status">{{ notice }}</p>
+        <div v-if="notice" class="daily-notice">
+          <span role="status">{{ notice }}</span>
+          <button v-if="canUndoPause" type="button" class="secondary-action" @click="undoPause">Отменить</button>
+        </div>
         <template v-if="card">
-          <Flashcard
-            :key="card.greek"
-            :word="card"
-            :front-language="frontLanguage"
-            :flipped="flipped"
-            @flip="act(flip)"
-          />
+          <div :key="card.greek" class="study-card-frame">
+            <Flashcard
+              :key="card.greek"
+              :word="card"
+              :front-language="frontLanguage"
+              :flipped="flipped"
+              @flip="act(flip)"
+            />
+            <button
+              type="button"
+              class="word-menu-trigger card-word-menu"
+              aria-haspopup="dialog"
+              aria-label="Настройки слова"
+              @click="preferenceDialog?.open()"
+            ><span aria-hidden="true">⋯</span></button>
+          </div>
           <ReviewRatings
             v-if="flipped"
             :word-id="card.greek"
