@@ -7,13 +7,13 @@ import { useCloudProgressSync } from './composables/useCloudProgressSync'
 const {
   configured: cloudConfigured,
   user: cloudUser,
-  readyUserId: cloudReadyUserId,
   status: cloudStatus,
   errorMessage: cloudMessage,
   sendSignInLink,
   signOut,
   syncRatedWord,
   syncIntroducedWord,
+  syncStudySettings,
 } = useCloudProgressSync()
 const accountEmail = computed(() => cloudUser.value?.email ?? null)
 const route = useRoute()
@@ -52,7 +52,7 @@ const route = useRoute()
       <component
         :is="Component"
         v-if="route.name === 'cards'"
-        :ready-user-id="cloudReadyUserId"
+        :sync-study-settings="syncStudySettings"
         :sync-rated-word="syncRatedWord"
         :sync-introduced-word="syncIntroducedWord"
       />

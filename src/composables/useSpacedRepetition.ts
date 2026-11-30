@@ -1,17 +1,17 @@
-import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
-import { canImportAnonymousProgress, formatInterval, introducedTodayCount, mergeProgressSnapshots, nextInterval, normalizeIntroductionIds, normalizeProgressIds, selectSessionWords, type IntroductionsByWord, type ProgressByWord, type ReviewRating, type StudyMode, type WordProgress } from '../lib/studyRules'
+import { onMounted, onUnmounted, shallowRef } from 'vue'
+import { canImportAnonymousProgress, formatInterval, mergeProgressSnapshots, nextInterval, normalizeIntroductionIds, normalizeProgressIds, type IntroductionsByWord, type ProgressByWord, type ReviewRating, type WordProgress } from '../lib/studyRules'
+
+import { activateStudyPlan, confirmStudyReviews, recordStudyReview, refreshStudyStorage, studyReviews, volatileReviewIds } from './studyPlanState'
+import { DAY_MS, type StudyReview } from '../lib/dailyStudy'
 
 export { formatInterval, nextInterval }
 export type { ProgressByWord, ReviewRating, WordProgress }
 export type WordLearningStatus = 'new' | 'learning' | 'due' | 'learned'
-export type { StudyMode }
-export const NEW_WORDS_PER_DAY = 10
 
 const STORAGE_KEY = 'greek-flashcards:spaced-repetition:v1'
 const ANONYMOUS_IMPORT_KEY = 'greek-flashcards:spaced-repetition:anonymous-imported'
 const INTRODUCTIONS_KEY = 'greek-flashcards:word-introductions:v1'
 const MINUTE = 60_000
-const DAY = 24 * 60 * MINUTE
 
 function isWordProgress(value: unknown): value is WordProgress {
   if (!value || typeof value !== 'object') return false
@@ -69,13 +69,34 @@ let activeStorageKey = STORAGE_KEY
 let activeIntroductionsKey = INTRODUCTIONS_KEY
 let scopedUserId: string | null = null
 
+function persistableProgress(snapshot: ProgressByWord) {
+  if (!volatileReviewIds.size) return snapshot
+  const durable = readProgress(activeStorageKey)
+  const next = { ...snapshot }
+  for (const [wordId, item] of Object.entries(snapshot)) {
+    if (!item.reviewId || !volatileReviewIds.has(item.reviewId)) continue
+    if (durable[wordId]) next[wordId] = durable[wordId]
+    else delete next[wordId]
+  }
+  return next
+}
+
 function saveProgress(nextProgress: ProgressByWord) {
   progress.value = nextProgress
   try {
-    localStorage.setItem(activeStorageKey, JSON.stringify(nextProgress))
+    localStorage.setItem(activeStorageKey, JSON.stringify(persistableProgress(nextProgress)))
+    return volatileReviewIds.size === 0
   } catch {
-    // Keep the current session usable when browser storage is unavailable.
+    return false // Keep the current session usable when browser storage is unavailable.
   }
+}
+
+export function persistProgressSnapshot() {
+  return saveProgress(progress.value)
+}
+
+export function getUploadableProgress() {
+  return persistableProgress(progress.value)
 }
 
 export function getProgressSnapshot(): ProgressByWord {
@@ -83,16 +104,14 @@ export function getProgressSnapshot(): ProgressByWord {
 }
 
 export function activateProgressScope(userId: string | null): ProgressByWord {
-  const previousUserId = scopedUserId
-  if (!userId && previousUserId) {
-    try { localStorage.setItem(ANONYMOUS_IMPORT_KEY, previousUserId) } catch { /* scope isolation still applies in memory */ }
-  }
+  activateStudyPlan(userId)
   scopedUserId = userId
   if (!userId) {
     activeStorageKey = STORAGE_KEY
     activeIntroductionsKey = INTRODUCTIONS_KEY
     progress.value = readProgress(STORAGE_KEY)
     introductions.value = mergeIntroductionMaps(introductionsFromProgress(progress.value), readIntroductions(INTRODUCTIONS_KEY))
+    refreshLocalProgress()
     return getProgressSnapshot()
   }
 
@@ -104,7 +123,7 @@ export function activateProgressScope(userId: string | null): ProgressByWord {
   try {
     const importOwner = localStorage.getItem(ANONYMOUS_IMPORT_KEY)
     if (canImportAnonymousProgress(importOwner, userId)) {
-      const anonymousProgress = getProgressSnapshot()
+      const anonymousProgress = readProgress(STORAGE_KEY)
       for (const [wordId, item] of Object.entries(anonymousProgress)) {
         const existing = accountProgress[wordId]
         if (!existing || item.lastReviewedAt > existing.lastReviewedAt) accountProgress[wordId] = item
@@ -113,7 +132,7 @@ export function activateProgressScope(userId: string | null): ProgressByWord {
           introducedAt: existing.introducedAt === undefined ? item.introducedAt : Math.min(existing.introducedAt, item.introducedAt),
         }
       }
-      for (const [wordId, timestamp] of Object.entries(introductions.value)) {
+      for (const [wordId, timestamp] of Object.entries(readIntroductions(INTRODUCTIONS_KEY))) {
         accountIntroductions[wordId] = Math.min(accountIntroductions[wordId] ?? timestamp, timestamp)
       }
       localStorage.setItem(accountStorageKey, JSON.stringify(accountProgress))
@@ -128,7 +147,31 @@ export function activateProgressScope(userId: string | null): ProgressByWord {
   activeIntroductionsKey = accountIntroductionsKey
   progress.value = accountProgress
   introductions.value = accountIntroductions
+  refreshLocalProgress()
   return getProgressSnapshot()
+}
+
+export function refreshLocalProgress(now = Date.now()) {
+  refreshStudyStorage(now)
+  const pending: ProgressByWord = {}
+  const guestJournal = []
+  for (const { progress: item, ...record } of studyReviews.value.values()) {
+    if (!item) continue
+    const existing = pending[record.wordId]
+    if (!existing || item.lastReviewedAt > existing.lastReviewedAt
+      || (item.lastReviewedAt === existing.lastReviewedAt && record.id > (existing.reviewId ?? ''))) {
+      pending[record.wordId] = item
+    }
+    if (!scopedUserId) guestJournal.push(record)
+  }
+  const merged = mergeProgressSnapshots(mergeProgressSnapshots(progress.value, readProgress(activeStorageKey)), pending)
+  const changed = JSON.stringify(merged) !== JSON.stringify(progress.value)
+  if (changed || guestJournal.length) {
+    const durable = saveProgress(merged)
+    if (guestJournal.length && durable) confirmStudyReviews(guestJournal, true)
+  }
+  const next = mergeIntroductionMaps(introductions.value, readIntroductions(activeIntroductionsKey), introductionsFromProgress(merged))
+  if (JSON.stringify(next) !== JSON.stringify(introductions.value)) mergeIntroductions(next)
 }
 
 export function getIntroductionsSnapshot(): IntroductionsByWord { return { ...introductions.value } }
@@ -163,9 +206,6 @@ export function mergeProgress(remoteProgress: ProgressByWord): ProgressByWord {
 export function useSpacedRepetition() {
   const now = shallowRef(Date.now())
   let clock: number | undefined
-  const dueCount = computed(() => Object.values(progress.value).filter((item) => item.dueAt <= now.value).length)
-  const newWordsIntroducedToday = computed(() => introducedTodayCount(introductions.value, now.value))
-  const newWordsRemainingToday = computed(() => Math.max(0, NEW_WORDS_PER_DAY - newWordsIntroducedToday.value))
   const refreshNow = () => { now.value = Date.now() }
 
   onMounted(() => {
@@ -180,20 +220,6 @@ export function useSpacedRepetition() {
     document.removeEventListener('visibilitychange', refreshNow)
   })
 
-  function getSessionWords(wordIds: string[], mode: StudyMode = 'today') {
-    return selectSessionWords(wordIds, progress.value, introductions.value, now.value, newWordsRemainingToday.value, mode)
-  }
-
-  function getAvailableNewWordCount(wordIds: string[]) {
-    const viewedButUnrated = wordIds.filter((id) => !progress.value[id] && introductions.value[id] !== undefined).length
-    const neverIntroduced = wordIds.filter((id) => !progress.value[id] && introductions.value[id] === undefined).length
-    return viewedButUnrated + Math.min(neverIntroduced, newWordsRemainingToday.value)
-  }
-
-  function getNewWordCount(wordIds: string[]) {
-    return wordIds.filter((id) => !progress.value[id]).length
-  }
-
   function getWordLearningStatus(wordId: string): WordLearningStatus {
     const item = progress.value[wordId]
     if (!item) return 'new'
@@ -207,25 +233,26 @@ export function useSpacedRepetition() {
     return nextInterval(rating, progress.value[wordId]?.intervalDays ?? 0)
   }
 
-  function rateWord(wordId: string, rating: ReviewRating) {
-    const now = Date.now()
+  function rateWord(wordId: string, rating: ReviewRating, review: StudyReview) {
     const previous = progress.value[wordId]
-    markWordIntroduced(wordId, previous?.introducedAt ?? now)
     const intervalDays = nextInterval(rating, previous?.intervalDays ?? 0)
-    const dueAt = rating === 'again' ? now + 10 * MINUTE : now + intervalDays * DAY
+    const dueAt = review.at + (rating === 'again' ? 10 * MINUTE : intervalDays * DAY_MS)
+    const item = {
+      dueAt,
+      intervalDays,
+      repetitions: rating === 'again' ? 0 : (previous?.repetitions ?? 0) + 1,
+      lapses: (previous?.lapses ?? 0) + Number(rating === 'again'),
+      lastReviewedAt: review.at,
+      introducedAt: introductions.value[wordId] ?? previous?.introducedAt ?? previous?.lastReviewedAt ?? review.at,
+      reviewId: review.id,
+    }
 
-    saveProgress({
-      ...progress.value,
-      [wordId]: {
-        dueAt,
-        intervalDays,
-        repetitions: rating === 'again' ? 0 : (previous?.repetitions ?? 0) + 1,
-        lapses: (previous?.lapses ?? 0) + Number(rating === 'again'),
-        lastReviewedAt: now,
-        introducedAt: introductions.value[wordId] ?? previous?.introducedAt ?? now,
-        reviewId: globalThis.crypto?.randomUUID?.(),
-      },
-    })
+    // Persist the whole action first. The snapshot can be recovered from it
+    // even if the browser closes before either of the existing writes.
+    recordStudyReview({ ...review, progress: item })
+    markWordIntroduced(wordId, item.introducedAt)
+    const durable = saveProgress({ ...progress.value, [wordId]: item })
+    if (!scopedUserId && durable) confirmStudyReviews([review], true)
   }
 
   function nextDueDate(wordIds?: string[]) {
@@ -240,12 +267,8 @@ export function useSpacedRepetition() {
 
   return {
     progress,
-    dueCount,
-    newWordsIntroducedToday,
-    newWordsRemainingToday,
-    getSessionWords,
-    getAvailableNewWordCount,
-    getNewWordCount,
+    now,
+    refreshNow,
     getWordLearningStatus,
     getNextIntervalDays,
     rateWord,

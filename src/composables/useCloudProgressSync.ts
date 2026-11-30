@@ -1,12 +1,20 @@
 import { onMounted, onUnmounted, shallowRef } from 'vue'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { progressRow, syncDailyStudy } from '../lib/studyPlanSync'
+import { getBrowserStorage, readExtraBudget } from '../lib/studyPlanStorage'
+import {
+  confirmStudyReviews, extraBudget, planStorageScope, planSyncPending, studyReviews,
+  studySettings, updateExtraBudget, updateStudySettings, volatileReviewIds,
+} from './studyPlanState'
 import {
   activateProgressScope,
-  getProgressSnapshot,
+  getUploadableProgress,
   getIntroductionsSnapshot,
   mergeProgress,
   mergeIntroductions,
+  persistProgressSnapshot,
+  refreshLocalProgress,
   type ProgressByWord,
 } from './useSpacedRepetition'
 
@@ -66,18 +74,118 @@ function fromCloud(rows: CloudWordProgress[]): ProgressByWord {
 }
 
 function toCloud(userId: string) {
-  return Object.entries(getProgressSnapshot())
-    .map(([wordId, item]) => ({
-    user_id: userId,
-    word_id: wordId,
-    due_at: new Date(item.dueAt).toISOString(),
-    interval_days: item.intervalDays,
-    repetitions: item.repetitions,
-    lapses: item.lapses,
-    last_reviewed_at: new Date(item.lastReviewedAt).toISOString(),
-    introduced_at: item.introducedAt === undefined ? null : new Date(item.introducedAt).toISOString(),
-    review_id: item.reviewId ?? null,
-    }))
+  return Object.entries(getUploadableProgress()).map(([wordId, item]) => progressRow(userId, wordId, item))
+}
+
+async function readCloudRows<T>(table: string, columns: string, userId: string, order: string, since?: number) {
+  const client = supabase!
+  const rows: T[] = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const query = client.from(table).select(columns).eq('user_id', userId)
+    if (since !== undefined) query.gte('reviewed_at', new Date(since).toISOString())
+    const { data, error } = await query.order(order).range(offset, offset + pageSize - 1)
+    if (error) return { data: null, error }
+    const page = (data ?? []) as unknown as T[]
+    rows.push(...page)
+    if (page.length < pageSize) return { data: rows, error: null }
+  }
+}
+
+const progressColumns = 'word_id, due_at, interval_days, repetitions, lapses, last_reviewed_at, introduced_at, review_id'
+const readCloudProgress = (userId: string) => readCloudRows<CloudWordProgress>('word_progress', progressColumns, userId, 'word_id')
+const readCloudIntroductions = (userId: string) => readCloudRows<CloudIntroduction>('word_introductions', 'word_id, first_introduced_at', userId, 'word_id')
+
+interface CloudStudyReview {
+  action_id: string
+  word_id: string
+  reviewed_at: string
+  study_day: string
+  kind: 'primary' | 'retry' | 'initial'
+}
+
+let planQueue = Promise.resolve()
+let planRetryTimer: number | undefined
+let planRetryCount = 0
+
+function syncPlan(userId: string, revision: number) {
+  const client = supabase
+  if (!client) return Promise.resolve()
+  const isActive = () => revision === sessionRevision && user.value?.id === userId
+  const run = async () => {
+    if (!isActive()) return
+    refreshLocalProgress()
+    try {
+      await syncDailyStudy({
+        userId,
+        now: Date.now(),
+        isActive,
+        settings: studySettings.value,
+        getBudget: (day) => extraBudget.value?.day === day
+          ? extraBudget.value.value : readExtraBudget(getBrowserStorage(), planStorageScope.value, day),
+        getReviews: () => studyReviews.value.values(),
+        onSettings: (settings) => updateStudySettings(settings, settings.timeZone),
+        onBudget: updateExtraBudget,
+        onReviews: (reviews) => {
+          // A cloud acknowledgement makes the review durable even if a
+          // local write was unavailable when the rating was recorded.
+          for (const review of reviews) volatileReviewIds.delete(review.id)
+          confirmStudyReviews(reviews, persistProgressSnapshot())
+        },
+        transport: {
+          async mergeSettings(settings) {
+            const { data, error } = await client.rpc('merge_study_settings', {
+              p_user_id: userId, p_review_limit: settings.reviewLimit, p_new_limit: settings.newLimit,
+              p_adaptive: settings.adaptive, p_time_zone: settings.timeZone,
+              p_updated_at_ms: settings.updatedAt, p_revision: settings.revision,
+            }).single()
+            if (error) throw error
+            const row = data as { review_limit: number; new_limit: number; adaptive: boolean; time_zone: string; updated_at_ms: number; revision: string }
+            return { reviewLimit: row.review_limit, newLimit: row.new_limit, adaptive: row.adaptive,
+              timeZone: row.time_zone, updatedAt: Number(row.updated_at_ms), revision: row.revision }
+          },
+          async mergeBudget(day, amount) {
+            if (!amount) {
+              const { data, error } = await client.from('study_extra_budget').select('extra_reviews')
+                .eq('user_id', userId).eq('study_day', day).maybeSingle()
+              if (error) throw error
+              return data?.extra_reviews ?? 0
+            }
+            const { data, error } = await client.rpc('merge_study_extra_budget', { p_user_id: userId, p_study_day: day, p_extra_reviews: amount })
+            if (error) throw error
+            return Number(data)
+          },
+          async sendReviews(rows) {
+            const { error } = await client.rpc('merge_study_reviews', { p_rows: rows })
+            if (error) throw error
+          },
+          async readReviews(since) {
+            const { data, error } = await readCloudRows<CloudStudyReview>('study_reviews',
+              'action_id, word_id, reviewed_at, study_day, kind', userId, 'action_id', since)
+            if (error) throw error
+            return (data ?? []).map((row) => ({ id: row.action_id, wordId: row.word_id,
+              at: Date.parse(row.reviewed_at), day: row.study_day, kind: row.kind }))
+          },
+        },
+      })
+      if (!isActive()) return
+      planSyncPending.value = false
+      planRetryCount = 0
+      if (planRetryTimer !== undefined) window.clearTimeout(planRetryTimer)
+      planRetryTimer = undefined
+    } catch {
+      if (!isActive()) return
+      planSyncPending.value = true
+      if (planRetryTimer !== undefined || planRetryCount >= 3) return
+      planRetryTimer = window.setTimeout(() => {
+        planRetryTimer = undefined
+        if (isActive() && navigator.onLine) void syncPlan(userId, revision)
+      }, 5000 * 2 ** planRetryCount++)
+    }
+  }
+  const queued = planQueue.then(run, run)
+  planQueue = queued
+  return queued
 }
 
 function introductionsToCloud(userId: string) {
@@ -100,14 +208,13 @@ function hasPendingCloudChanges(local: ProgressByWord, remote: ProgressByWord, l
 
 async function syncAccount(userId: string, revision = sessionRevision) {
   if (!supabase) return
+  void syncPlan(userId, revision)
   status.value = 'loading'
   errorMessage.value = ''
 
   const [{ data, error }, { data: introductionData, error: introductionError }] = await Promise.all([
-    supabase.from('word_progress')
-      .select('word_id, due_at, interval_days, repetitions, lapses, last_reviewed_at, introduced_at, review_id')
-      .eq('user_id', userId),
-    supabase.from('word_introductions').select('word_id, first_introduced_at').eq('user_id', userId),
+    readCloudProgress(userId),
+    readCloudIntroductions(userId),
   ])
 
   if (revision !== sessionRevision) return
@@ -125,7 +232,7 @@ async function syncAccount(userId: string, revision = sessionRevision) {
   }))
   mergeProgress(remoteProgress)
   mergeIntroductions(remoteIntroductions)
-  if (hasPendingCloudChanges(getProgressSnapshot(), remoteProgress, getIntroductionsSnapshot(), remoteIntroductions)) await uploadProgress(userId, revision)
+  if (hasPendingCloudChanges(getUploadableProgress(), remoteProgress, getIntroductionsSnapshot(), remoteIntroductions)) await uploadProgress(userId, revision)
   else status.value = 'synced'
 }
 
@@ -151,8 +258,8 @@ async function uploadProgress(userId: string, revision = sessionRevision) {
         return
       }
       const [{ data: confirmedRows, error: confirmError }, { data: confirmedIntroductions, error: confirmIntroductionError }] = await Promise.all([
-        client.from('word_progress').select('word_id, due_at, interval_days, repetitions, lapses, last_reviewed_at, introduced_at, review_id').eq('user_id', userId),
-        client.from('word_introductions').select('word_id, first_introduced_at').eq('user_id', userId),
+        readCloudProgress(userId),
+        readCloudIntroductions(userId),
       ])
       if (revision !== sessionRevision) return
       if (confirmError || confirmIntroductionError) {
@@ -168,7 +275,7 @@ async function uploadProgress(userId: string, revision = sessionRevision) {
       }))
       mergeProgress(remoteProgress)
       mergeIntroductions(remoteIntroductions)
-      if (!hasPendingCloudChanges(getProgressSnapshot(), remoteProgress, getIntroductionsSnapshot(), remoteIntroductions)) {
+      if (!hasPendingCloudChanges(getUploadableProgress(), remoteProgress, getIntroductionsSnapshot(), remoteIntroductions)) {
         synchronized = true
         break
       }
@@ -201,6 +308,9 @@ async function handleSession(nextUser: User | null) {
     if (retryTimer !== undefined) window.clearTimeout(retryTimer)
     retryTimer = undefined
     retryCount = 0
+    if (planRetryTimer !== undefined) window.clearTimeout(planRetryTimer)
+    planRetryTimer = undefined
+    planRetryCount = 0
     readyUserId.value = null
     activateProgressScope(nextUserId)
     activeUserId = nextUserId
@@ -257,6 +367,8 @@ export function useCloudProgressSync() {
     if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
     if (retryTimer !== undefined) window.clearTimeout(retryTimer)
     retryTimer = undefined
+    if (planRetryTimer !== undefined) window.clearTimeout(planRetryTimer)
+    planRetryTimer = undefined
   })
 
   async function sendSignInLink(email: string) {
@@ -287,7 +399,10 @@ export function useCloudProgressSync() {
 
   async function syncRatedWord(_wordId: string) {
     const userId = user.value?.id
-    if (userId && readyUserId.value === userId) await uploadProgress(userId, sessionRevision)
+    if (!userId) return
+    const revision = sessionRevision
+    await syncPlan(userId, revision)
+    if (revision === sessionRevision) await uploadProgress(userId, revision)
   }
 
   async function syncIntroducedWord(_wordId: string) {
@@ -295,7 +410,13 @@ export function useCloudProgressSync() {
     if (userId && readyUserId.value === userId) await uploadProgress(userId, sessionRevision)
   }
 
+  function syncStudySettings() {
+    const userId = user.value?.id
+    if (userId) void syncPlan(userId, sessionRevision)
+  }
+
   return {
+    syncStudySettings,
     configured: Boolean(supabase),
     user,
     readyUserId,
