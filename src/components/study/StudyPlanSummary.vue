@@ -13,7 +13,6 @@ const props = defineProps<{
   started: boolean
   canContinue: boolean
   canAddExtra: boolean
-  canResumePrimary: boolean
 }>()
 
 const emit = defineEmits<{ start: [mode: PlanMode]; extra: []; finish: [] }>()
@@ -45,7 +44,7 @@ const heading = computed(() => {
     <p v-if="available.newPaused">Новые слова появятся, когда очередь повторений сократится.</p>
     <p v-if="available.newDeferred">Оставшиеся новые слова отложены в темах.</p>
     <p v-if="!canContinue && available.due === 0 && nextReview">Ближайший повтор {{ nextReview }}</p>
-    <div v-if="!canResumePrimary" class="study-summary-actions">
+    <div v-if="mode !== 'retry'" class="study-summary-actions">
       <Button v-if="canContinue && (!started || mode === 'today')" type="button" @click="emit('start', 'today')">Продолжить обучение</Button>
       <Button v-if="canReview && started && mode !== 'today'" type="button" @click="emit('start', 'review')">Продолжить повторение</Button>
       <Button v-if="canAddExtra" type="button" @click="emit('extra')">Повторить ещё 10 слов</Button>

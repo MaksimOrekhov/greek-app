@@ -42,4 +42,18 @@ defineProps<{ completed: number; reviewGoal: number; newCount: number; newLimit:
 .study-metrics .study-metric-progress { display: block; margin: 0; }
 .study-metric-queue { padding-left: var(--ui-space-3); border-left: 1px solid var(--border); }
 .study-metric-queue svg { color: var(--primary); }
+@container (width < 17em) {
+  .study-metrics dl { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .study-metrics dt { overflow-wrap: anywhere; }
+  .study-metric-queue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-2);
+    grid-column: 1 / -1;
+    padding: var(--ui-space-1) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
 </style>

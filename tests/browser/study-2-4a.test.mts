@@ -14,10 +14,11 @@ const scope = studyScopeKey(null)
 const widestGreek = words.reduce((longest, word) => word.greek.length > longest.greek.length ? word : longest)
 const widestRussian = words.reduce((longest, word) => word.russian.length > longest.russian.length ? word : longest)
 const demoWords = [widestGreek, widestRussian]
+const progressKey = 'greek-flashcards:spaced-repetition:v1'
 const entries = {
   [scope + 'settings']: { ...defaultStudySettings('UTC'), reviewLimit: 10 },
   [scope + 'portion']: { day: studyDay(now, 'UTC'), mode: 'today', ids: demoWords.map(word => word.greek), position: 0 },
-  'greek-flashcards:spaced-repetition:v1': Object.fromEntries(demoWords.map(word => [word.greek, {
+  [progressKey]: Object.fromEntries(demoWords.map(word => [word.greek, {
     intervalDays: 3, dueAt: now - 1000, lastReviewedAt: now - 4 * DAY_MS, repetitions: 2, lapses: 0, introducedAt: now - 8 * DAY_MS,
   }])),
 }
@@ -29,7 +30,7 @@ let root: string
 before(async () => {
   process.env.VITE_SUPABASE_URL = ''
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = ''
-  server = await createServer({ envDir: false, server: { host: '127.0.0.1', port: 0 } })
+  server = await createServer({ envDir: false, server: { host: '127.0.0.1', port: 0, hmr: false } })
   await server.listen()
   root = server.resolvedUrls!.local[0]
   const executablePath = process.env.STUDY_CHROME_PATH
@@ -84,20 +85,149 @@ async function screenshot(page: Page, name: string) {
   const dir = process.env.STUDY_SCREENSHOTS_DIR
   if (!dir) return
   await mkdir(dir, { recursive: true })
-  await page.screenshot({ path: dir + '/' + name + '-' + page.viewportSize()!.width + '.png', animations: 'disabled' })
+  await page.screenshot({
+    path: dir + '/' + name + '-' + page.viewportSize()!.width + '.png',
+    animations: 'disabled',
+    scale: 'css',
+  })
 }
 
-test('The study layout keeps real long words, examples and ratings within the viewport', async () => {
+async function setTextSize(page: Page, percent: number) {
+  await page.evaluate(async value => {
+    document.documentElement.style.fontSize = value + '%'
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  }, percent)
+}
+
+async function assertModeSegments(page: Page, rows: number) {
+  const modes = page.getByRole('group', { name: 'Режим занятий' })
+  await assertFits(modes)
+  assert.deepEqual(await modes.getByRole('button').allTextContents().then(texts => texts.map(text => text.trim())), [
+    'Сегодня', 'Повторить', 'Новые',
+  ])
+  const segments = await modes.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+    const label = button.querySelector('span')!
+    const range = document.createRange()
+    range.selectNodeContents(label)
+    const text = range.getBoundingClientRect()
+    const bounds = button.getBoundingClientRect()
+    return {
+      lines: range.getClientRects().length,
+      fontSize: parseFloat(getComputedStyle(label).fontSize),
+      contained: text.left >= bounds.left - 1 && text.right <= bounds.right + 1
+        && text.top >= bounds.top - 1 && text.bottom <= bounds.bottom + 1,
+      height: bounds.height,
+      width: bounds.width,
+      top: bounds.top,
+    }
+  }))
+  assert.equal(new Set(segments.map(segment => segment.top)).size, rows, await modes.evaluate(el => {
+    const button = getComputedStyle(el.querySelector('button')!)
+    return `${innerWidth}px, root ${getComputedStyle(document.documentElement).fontSize}, button ${button.fontSize}, basis ${button.flexBasis}`
+  }))
+  assert.ok(Math.max(...segments.map(s => s.height)) - Math.min(...segments.map(s => s.height)) <= 1)
+  for (const segment of segments) {
+    assert.equal(segment.lines, 1)
+    assert.ok(segment.contained && segment.width >= 44 && segment.height >= 44)
+  }
+  return segments[0].fontSize
+}
+
+async function assertRatingsFit(page: Page) {
+  const ratings = page.locator('.review-ratings button')
+  assert.equal(await ratings.count(), 4)
+  const nav = page.locator('.app-mobile-nav')
+  for (const rating of await ratings.all()) {
+    await rating.scrollIntoViewIfNeeded()
+    await assertFits(rating)
+    const box = await rating.boundingBox()
+    assert.ok(box && box.width >= 44 && box.height >= 44)
+    if (await nav.isVisible()) {
+      const navBox = await nav.boundingBox()
+      assert.ok(navBox && box.y + box.height <= navBox.y + 1)
+    }
+  }
+}
+
+async function checkRetryLayout(page: Page, takeScreenshot: boolean) {
+  const retryWords = words.filter(word => !demoWords.includes(word)).slice(0, 3)
+  await page.evaluate(({ key, dueWords, now, old }) => {
+    const reviewed = JSON.parse(localStorage.getItem(key)!)
+    dueWords.forEach((word, index) => {
+      reviewed[word] = {
+        intervalDays: 0, dueAt: now - 3000 + index, lastReviewedAt: now - 1_200_000,
+        repetitions: 0, lapses: 1, introducedAt: old,
+      }
+    })
+    localStorage.setItem(key, JSON.stringify(reviewed))
+  }, { key: progressKey, dueWords: retryWords.map(word => word.greek), now, old: now - DAY_MS })
+  await page.reload()
+  const front = page.locator('.card-front .word-text')
+  assert.equal(await front.textContent(), widestRussian.greek)
+  await button(page, 'Закрепить слова · 3').click()
+  const panel = page.getByRole('region', { name: 'Закрепление слов' })
+  await panel.getByText('1 из 3', { exact: true }).waitFor()
+  await button(page, 'Дальше').click()
+  await panel.getByText('2 из 3', { exact: true }).waitFor()
+  const progress = panel.getByRole('progressbar', { name: 'Позиция в порции закрепления' })
+  assert.equal(await progress.getAttribute('aria-valuenow'), '2')
+  assert.equal(await progress.getAttribute('aria-valuemax'), '3')
+  await panel.getByText('Не расходует дневной лимит повторений', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('group', { name: 'Режим занятий' }).count(), 0)
+  if (takeScreenshot) {
+    const viewport = page.viewportSize()!
+    if (viewport.width === 320) await page.setViewportSize({ width: viewport.width, height: 844 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await screenshot(page, 'retry-active')
+    if (viewport.width === 320) await page.setViewportSize(viewport)
+  }
+
+  await setTextSize(page, 200)
+  await assertFits(panel)
+  await assertFits(progress)
+  await assertPageFits(page)
+  await button(page, 'Дальше').click()
+  await panel.getByText('3 из 3', { exact: true }).waitFor()
+  await button(page, 'Дальше').click()
+  await page.getByRole('heading', { name: 'Закрепление завершено' }).waitFor()
+  await panel.waitFor({ state: 'hidden' })
+  await assertPageFits(page)
+  const returnToPlan = button(page, 'Вернуться к основному плану')
+  await assertFits(returnToPlan)
+  await returnToPlan.click()
+  assert.equal(await front.textContent(), widestRussian.greek)
+  assert.equal(await button(page, 'Сегодня').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.card-flip').getAttribute('aria-expanded'), 'false')
+}
+
+test('Study mode labels, long cards, ratings and retries stay usable at standard and doubled text size', async () => {
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
     const { context, page, errors } = await openCards(width, width === 320 ? 620 : 844, width === 390 || width === 430)
     try {
+      const takeScreenshot = [320, 390, 1440].includes(width)
       const visibleNav = page.getByRole('navigation', { name: 'Главное меню', exact: true })
       await assertFits(visibleNav)
       const greek = page.locator('.card-face:not([inert]) .word-text')
       assert.equal(await greek.textContent(), widestGreek.greek)
       await assertFits(greek)
       await assertPageFits(page)
-      if ([320, 390, 1440].includes(width)) await screenshot(page, 'cards')
+      const normalModeFont = await assertModeSegments(page, 1)
+      if (takeScreenshot) await screenshot(page, 'cards')
+
+      await setTextSize(page, 200)
+      await page.waitForFunction(fontSize => {
+        const label = document.querySelector('.study-card-modes button span')
+        return label && parseFloat(getComputedStyle(label).fontSize) === fontSize * 2
+      }, normalModeFont)
+      const enlargedRows = width <= 390 ? 3 : width === 430 ? 2 : 1
+      assert.equal(await assertModeSegments(page, enlargedRows), normalModeFont * 2)
+      await assertFits(greek)
+      await assertPageFits(page)
+      if (width === 320) {
+        await page.getByRole('group', { name: 'Режим занятий' }).evaluate(el => el.scrollIntoView({ block: 'start' }))
+        await screenshot(page, 'cards-text-200')
+      }
+      await setTextSize(page, 100)
 
       await button(page, 'Дальше').click()
       await page.locator('.card-flip').click()
@@ -105,22 +235,16 @@ test('The study layout keeps real long words, examples and ratings within the vi
       assert.equal(await translation.textContent(), widestRussian.russian)
       await assertFits(translation)
       await assertPageFits(page)
-      const ratings = page.locator('.review-ratings button')
-      assert.equal(await ratings.count(), 4)
-      for (const rating of await ratings.all()) {
-        await rating.scrollIntoViewIfNeeded()
-        await assertFits(rating)
-        const box = await rating.boundingBox()
-        assert.ok(box && box.width >= 44 && box.height >= 44)
-        if (width < 980) {
-          const nav = await visibleNav.boundingBox()
-          assert.ok(nav && box.y + box.height <= nav.y + 1)
-        }
-      }
-      if ([320, 390, 1440].includes(width)) {
+      await assertRatingsFit(page)
+      if (takeScreenshot) {
         await translation.scrollIntoViewIfNeeded()
         await screenshot(page, 'card-long-translation')
       }
+      await setTextSize(page, 200)
+      await assertFits(translation)
+      await assertRatingsFit(page)
+      await assertPageFits(page)
+      await checkRetryLayout(page, takeScreenshot)
       assert.deepEqual(errors, [])
     } finally { await context.close() }
   }
@@ -131,7 +255,7 @@ test('Settings and word dialogs are keyboard-accessible and do not introduce or 
   t.after(() => context.close())
   const snapshot = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
     .filter(([key]) => /word-introductions|spaced-repetition|:review:/.test(key))))
-  await button(page, 'Новые слова').click()
+  await button(page, 'Новые').click()
   const front = page.locator('.card-front .word-text')
   const selected = await front.textContent()
   const before = await snapshot()

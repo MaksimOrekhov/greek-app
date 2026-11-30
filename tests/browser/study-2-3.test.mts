@@ -115,7 +115,7 @@ async function snapshot(page: Page) {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const wordShown = (page: Page) => page.locator('.card-front .word-text').textContent()
 const flip = (page: Page) => page.locator('.card-flip').click()
-const openToday = (page: Page) => button(page, 'На сегодня').click()
+const openToday = (page: Page) => button(page, 'Сегодня').click()
 const rate = (page: Page) => page.locator('.rating-good').click()
 
 async function writeFromSecondTab(page: Page, member?: string) {
@@ -360,13 +360,19 @@ test('Due retries preserve a suspended portion, its study scope and the daily bu
     await retry.waitFor()
     await retry.click()
     assert.equal(await wordShown(page), due)
+    const retryPanel = page.getByRole('region', { name: 'Закрепление слов' })
+    await retryPanel.getByText('1 из 1', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('group', { name: 'Режим занятий' }).count(), 0)
     assert.deepEqual(await snapshot(page), afterAgain)
 
     await page.reload()
     await page.locator('.card-front .word-text').waitFor()
     assert.equal(await wordShown(page), due)
-    await button(page, 'Вернуться к основной порции').click()
+    await retryPanel.getByText('1 из 1', { exact: true }).waitFor()
+    const returnToPlan = button(page, 'Вернуться к основному плану')
+    await returnToPlan.click()
     assert.equal(await wordShown(page), next)
+    assert.equal(await button(page, 'Сегодня').getAttribute('aria-pressed'), 'true')
     assert.equal(await page.locator('.rating-good').count(), 0)
     assert.deepEqual(await snapshot(page), afterAgain)
 
@@ -379,7 +385,8 @@ test('Due retries preserve a suspended portion, its study scope and the daily bu
     assert.deepEqual(afterRetry.counters, afterAgain.counters)
     assert.deepEqual(afterRetry.introductions, afterAgain.introductions)
     assert.equal(afterRetry.extraBudget, afterAgain.extraBudget)
-    await button(page, 'Вернуться к основной порции').click()
+    await page.getByRole('heading', { name: 'Закрепление завершено' }).waitFor()
+    await returnToPlan.click()
     assert.equal(await wordShown(page), next)
   }
 })

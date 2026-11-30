@@ -4,6 +4,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Flashcard from '../components/Flashcard.vue'
 import ReviewRatings from '../components/ReviewRatings.vue'
+import StudyModeBar from '../components/study/StudyModeBar.vue'
 import StudyPlanMetrics from '../components/study/StudyPlanMetrics.vue'
 import StudyPlanSummary from '../components/study/StudyPlanSummary.vue'
 import WordPreferenceDialog from '../components/study/WordPreferenceDialog.vue'
@@ -17,7 +18,7 @@ import { wordPreferenceSyncMessage } from '../composables/wordPreferenceState'
 import { useDailyStudy } from '../composables/useDailyStudy'
 import { collectionSyncMessage, studyThemes } from '../composables/studyCollectionState'
 import { words } from '../data/words'
-import type { PlanMode } from '../lib/dailyStudy'
+import type { PrimaryPortion } from '../lib/dailyStudy'
 
 const props = defineProps<{
   profileStatus: StudyProfileStatus
@@ -33,15 +34,10 @@ const wordsById = new Map(words.map((word) => [word.greek, word]))
 const route = useRoute()
 const currentTheme = computed(() => route.query.theme === undefined ? undefined
   : studyThemes.value.find((theme) => theme.key === route.query.theme) ?? null)
-const modes: { id: PlanMode; label: string }[] = [
-  { id: 'today', label: 'На сегодня' },
-  { id: 'review', label: 'Повторение' },
-  { id: 'new', label: 'Новые слова' },
-]
 const {
   activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious,
   mode, notice, planSyncPending, portion, scope, settings, getNextIntervalDays, nextDueDate, actions,
-  frequency, canUndoPause, suspendedPortion,
+  frequency, canUndoPause,
 } = useDailyStudy([...wordsById.keys()], {
   review: props.syncRatedWord,
   introduction: props.syncIntroducedWord,
@@ -52,6 +48,7 @@ const {
 })
 const card = computed(() => activeId.value ? wordsById.get(activeId.value) : undefined)
 const canStartRetries = computed(() => available.value.retries.length > 0 && (mode.value !== 'retry' || !card.value))
+const canOpenFreePractice = computed(() => mode.value !== 'retry' && !card.value && !canContinue.value && Boolean(currentTheme.value))
 const retryLabel = computed(() => `Закрепить слова · ${available.value.retries.length}`)
 const panel = useTemplateRef<HTMLElement>('study-panel')
 const preferenceDialog = useTemplateRef('word-preference-dialog')
@@ -79,13 +76,16 @@ function withFocus<T extends unknown[]>(handler: (...args: T) => void, moveFocus
 
 const controls = computed(() => {
   const current = actions.value
+  const renderedPortion = portion.value
   return {
     ...current,
-    selectMode: (selected: PlanMode) => () => act(() => {
-      if (mode.value !== selected || !card.value) current.start(selected)
+    selectMode: (selected: PrimaryPortion['mode']) => act(() => {
+      if (mode.value !== 'retry' && (mode.value !== selected || !card.value)) current.start(selected)
     }),
     start: withFocus(current.start, true),
-    resumePrimary: withFocus(current.resumePrimary, true),
+    returnToPlan: withFocus(() => {
+      if (renderedPortion?.mode === 'retry' && portion.value === renderedPortion) current.finish()
+    }, true),
     flip: withFocus(current.flip),
     rate: withFocus(current.rate, true),
     changeFrequency: withFocus(current.changeFrequency),
@@ -154,16 +154,7 @@ const controls = computed(() => {
         v-on="{ frequency: controls.changeFrequency }"
       />
       <div :key="scope ?? undefined" ref="study-panel" class="study-card-session">
-        <div class="study-card-modes" role="group" aria-label="Режим занятий">
-          <Button
-            v-for="item in modes"
-            :key="item.id"
-            type="button"
-            :variant="mode === item.id ? 'primary' : 'ghost'"
-            :aria-pressed="mode === item.id"
-            v-on="{ click: controls.selectMode(item.id) }"
-          >{{ item.label }}</Button>
-        </div>
+        <StudyModeBar :portion="portion" v-on="{ select: controls.selectMode }" />
         <Alert v-if="notice" class="study-card-notice">
           <span>{{ notice }}</span>
           <Button v-if="canUndoPause" type="button" variant="outline" v-on="{ click: controls.undoPause }">Отменить</Button>
@@ -214,23 +205,22 @@ const controls = computed(() => {
           :started="Boolean(portion)"
           :can-continue="canContinue"
           :can-add-extra="canAddExtra"
-          :can-resume-primary="Boolean(suspendedPortion)"
           v-on="{ start: controls.start, extra: controls.addExtra, finish: controls.finish }"
         />
-        <div v-if="suspendedPortion || canStartRetries || (!card && !canContinue && currentTheme)" class="study-session-links">
+        <div v-if="mode === 'retry' || canStartRetries || canOpenFreePractice" class="study-session-links">
           <Button
-            v-if="suspendedPortion"
+            v-if="mode === 'retry'"
             type="button"
             variant="secondary"
-            v-on="{ click: controls.resumePrimary }"
-          ><ArrowLeft :size="18" aria-hidden="true" />Вернуться к основной порции</Button>
+            v-on="{ click: controls.returnToPlan }"
+          ><ArrowLeft :size="18" aria-hidden="true" />Вернуться к основному плану</Button>
           <Button
             v-if="canStartRetries"
             type="button"
             variant="secondary"
             v-on="{ click: () => controls.start('retry') }"
           ><RefreshCw :size="18" aria-hidden="true" />{{ retryLabel }}</Button>
-          <Button v-if="!card && !canContinue && currentTheme" as-child variant="outline">
+          <Button v-if="canOpenFreePractice && currentTheme" as-child variant="outline">
             <RouterLink :to="{ name: 'topic-practice', params: { theme: currentTheme.key } }">Свободная практика</RouterLink>
           </Button>
         </div>
