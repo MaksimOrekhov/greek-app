@@ -298,6 +298,136 @@ test('Settings and word dialogs are keyboard-accessible and do not introduce or 
   assert.deepEqual(errors, [])
 })
 
+test('The mobile shell keeps the brand separate and wraps whole navigation items at 200% text size', async t => {
+  const { context, page, errors } = await openCards(320, 560, true)
+  t.after(() => context.close())
+  const brand = page.getByRole('link', { name: 'Λέξη — карточки' })
+  const account = button(page, 'Аккаунт · Гость')
+  const nav = page.getByRole('navigation', { name: 'Главное меню', exact: true })
+  const labels = ['Карточки', 'Словарь', 'Темы', 'Теория', 'Ещё']
+  for (const scale of [100, 200, 100]) {
+    await setTextSize(page, scale)
+    await page.waitForFunction(percent => {
+      const nav = document.querySelector<HTMLElement>('.app-mobile-nav')!
+      return parseFloat(getComputedStyle(nav.querySelector('a')!).fontSize) === .11 * percent
+        && parseFloat(getComputedStyle(document.querySelector('.page-shell')!).paddingBottom) === nav.offsetHeight
+    }, scale)
+    await assertFits(brand)
+    await assertFits(account)
+    const logoBox = await brand.boundingBox()
+    const accountBox = await account.boundingBox()
+    assert.ok(logoBox && accountBox)
+    assert.ok(logoBox.x + logoBox.width <= accountBox.x || logoBox.y + logoBox.height <= accountBox.y)
+    const navItems = await nav.locator(':scope > a, :scope > button').evaluateAll(elements =>
+      elements.map(item => {
+        const label = item.querySelector('span')!
+        const range = document.createRange()
+        range.selectNodeContents(label)
+        const text = range.getBoundingClientRect()
+        const bounds = item.getBoundingClientRect()
+        return {
+          label: label.textContent,
+          lines: range.getClientRects().length,
+          inside: text.left >= bounds.left - 1 && text.right <= bounds.right + 1,
+          width: bounds.width,
+          height: bounds.height,
+          center: bounds.y + bounds.height / 2,
+        }
+      }),
+    )
+    assert.deepEqual(navItems.map(item => item.label), labels)
+    assert.equal(navItems.every(item => item.lines === 1 && item.inside && item.width >= 44 && item.height >= 44), true)
+    const rows = new Set(navItems.map(item => Math.round(item.center))).size
+    assert.ok(scale === 100 ? rows === 1 : rows > 1, `${rows} navigation rows at ${scale}%`)
+    await assertPageFits(page)
+    if (scale === 200) await screenshot(page, 'shell-text-200')
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-nav-height').trim() === '0px')
+  assert.deepEqual(errors, [])
+})
+
+test('The scheduled flashcard rotates both ways, reserves its full text height, and skips motion on request', async t => {
+  const { context, page, errors } = await openCards(320, 560)
+  t.after(() => context.close())
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await setTextSize(page, 200)
+  await button(page, 'Дальше').click()
+
+  const card = page.locator('.study-cards .flashcard')
+  const face = card.locator('.card-face:not([inert]) .word-text')
+  assert.equal(await face.textContent(), widestRussian.greek)
+
+  async function assertFaceText(text: string) {
+    assert.equal(await face.textContent(), text)
+    await assertFits(face)
+    assert.ok(await face.evaluate(el => {
+      const word = el.getBoundingClientRect()
+      const frame = el.closest('.flashcard')!.getBoundingClientRect()
+      return word.top >= frame.top - 1 && word.bottom <= frame.bottom + 1
+    }))
+  }
+
+  async function flipAndMeasure() {
+    return card.evaluate(async el => {
+      const faces = [...el.querySelectorAll('.card-face')]
+      const transforms = () => faces.map(face => getComputedStyle(face).transform)
+      const before = { height: el.clientHeight, transforms: transforms() }
+      el.querySelector<HTMLButtonElement>('.card-flip')!.click()
+      await Promise.resolve()
+      const animations = faces.flatMap(face => face.getAnimations()).filter(
+        animation => animation instanceof CSSTransition && animation.transitionProperty === 'transform',
+      )
+      animations.forEach(animation => animation.pause())
+      const positionAnimations = (fraction: number) => {
+        for (const animation of animations) animation.currentTime = animation.effect!.getComputedTiming().activeDuration * fraction
+      }
+      const overflow = [.05, .1, .33, .8, .95].some(fraction => {
+        positionAnimations(fraction)
+        return document.documentElement.scrollWidth > innerWidth
+      })
+      positionAnimations(1 / 3)
+      const during = {
+        height: el.clientHeight,
+        transforms: transforms(),
+        overflow,
+      }
+      animations.forEach(animation => animation.play())
+      await Promise.all(animations.map(animation => animation.finished))
+      return {
+        motion: animations.length,
+        before,
+        during,
+        after: { height: el.clientHeight, transforms: transforms() },
+      }
+    })
+  }
+
+  for (const width of [320, 708]) {
+    await page.setViewportSize({ width, height: 560 })
+    for (const text of [widestRussian.russian, widestRussian.greek]) {
+      const flip = await flipAndMeasure()
+      assert.equal(flip.motion, 2)
+      assert.notDeepEqual(flip.during.transforms, flip.before.transforms)
+      assert.notDeepEqual(flip.during.transforms, flip.after.transforms)
+      assert.equal(flip.during.height, flip.before.height)
+      assert.equal(flip.after.height, flip.before.height)
+      assert.equal(flip.during.overflow, false, `Card animation overflows at ${width}px`)
+      await assertFaceText(text)
+    }
+  }
+
+  await page.setViewportSize({ width: 320, height: 560 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const reduced = await flipAndMeasure()
+  assert.equal(reduced.motion, 0)
+  assert.deepEqual(reduced.after.transforms, ['none', 'none'])
+  assert.deepEqual(reduced.during.transforms, reduced.after.transforms)
+  assert.equal(reduced.after.height, reduced.before.height)
+  await assertFaceText(widestRussian.russian)
+  assert.deepEqual(errors, [])
+})
+
 test('Mobile navigation exposes nested routes and the account handles short viewports, offline and font fallback', async t => {
   const { context, page, errors } = await openCards(320, 560, true, true)
   t.after(() => context.close())

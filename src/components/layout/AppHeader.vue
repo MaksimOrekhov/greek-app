@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BookOpen, BookOpenText, BookText, Brain, ChevronRight, Ellipsis, Folders, GraduationCap, Layers } from '@lucide/vue'
-import { computed, shallowRef, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ResponsiveDialog from '../ui/ResponsiveDialog.vue'
 import { Button } from '../ui/button'
@@ -17,6 +18,7 @@ const mobileSections = sections.slice(0, 4)
 const moreSections = [...sections.slice(4), { to: '/theory/reading', label: 'Правила чтения', icon: BookOpenText }]
 const route = useRoute()
 const moreOpen = shallowRef(false)
+const mobileNav = useTemplateRef<HTMLElement>('mobile-nav')
 let openedAt: string | undefined
 const mobileMoreActive = computed(() => sections.slice(4).some(item => isCurrent(item.to)))
 
@@ -32,6 +34,13 @@ watch(() => route.fullPath, () => {
   // The browser URL can already be current while Vue resolves a lazy route.
   if (moreOpen.value && window.location.href !== openedAt) setMoreOpen(false)
 })
+
+useResizeObserver(mobileNav, () => {
+  const height = mobileNav.value?.offsetHeight ?? 0
+  document.documentElement.style.setProperty('--ui-nav-height', `${height}px`)
+}, { box: 'border-box' })
+
+onBeforeUnmount(() => document.documentElement.style.removeProperty('--ui-nav-height'))
 </script>
 
 <template>
@@ -55,10 +64,10 @@ watch(() => route.fullPath, () => {
         </RouterLink>
       </nav>
 
-      <slot />
+      <div class="app-header-account"><slot /></div>
     </div>
   </header>
-  <nav class="app-mobile-nav" aria-label="Главное меню">
+  <nav ref="mobile-nav" class="app-mobile-nav" aria-label="Главное меню">
     <RouterLink
       v-for="item in mobileSections"
       :key="item.to"
@@ -67,12 +76,13 @@ watch(() => route.fullPath, () => {
       :aria-current="isCurrent(item.to) ? (route.path === item.to ? 'page' : 'location') : undefined"
       data-ui-focus
     >
-      <component :is="item.icon" :size="20" aria-hidden="true" />{{ item.label }}
+      <component :is="item.icon" :size="20" aria-hidden="true" />
+      <span>{{ item.label }}</span>
     </RouterLink>
     <ResponsiveDialog :open="moreOpen" title="Ещё разделы" @update:open="setMoreOpen">
       <template #trigger>
         <Button type="button" variant="ghost" :data-selected="mobileMoreActive" :aria-current="mobileMoreActive ? 'location' : undefined">
-          <Ellipsis :size="20" aria-hidden="true" />Ещё
+          <Ellipsis :size="20" aria-hidden="true" /><span>Ещё</span>
         </Button>
       </template>
       <nav class="app-more-links" aria-label="Другие разделы">
@@ -103,15 +113,18 @@ watch(() => route.fullPath, () => {
 }
 .app-header { border-bottom: 1px solid var(--border); }
 .app-header-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: var(--ui-space-3);
   max-width: var(--ui-shell-width);
   min-height: 60px;
   margin-inline: auto;
-  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  padding: calc(var(--ui-space-2) + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right)) var(--ui-space-2) max(16px, env(safe-area-inset-left));
 }
+.app-header-account { margin-inline-start: auto; min-width: 0; }
+.app-header-account :deep(.account-trigger) { max-width: 100%; }
 .app-brand {
   display: inline-flex;
   align-items: center;
@@ -124,6 +137,7 @@ watch(() => route.fullPath, () => {
   font-weight: 700;
   letter-spacing: -.035em;
   text-decoration: none;
+  white-space: nowrap;
 }
 .app-brand-mark {
   display: grid;
@@ -134,7 +148,7 @@ watch(() => route.fullPath, () => {
   background: var(--primary);
   color: var(--primary-foreground);
   font-family: Georgia, serif;
-  font-size: 1.625rem;
+  font-size: 26px;
   font-weight: 400;
   line-height: 1;
 }
@@ -143,11 +157,10 @@ watch(() => route.fullPath, () => {
   position: fixed;
   z-index: var(--ui-layer-navigation);
   inset: auto 0 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 4px;
-  min-height: var(--ui-nav-height);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  min-height: var(--ui-nav-min-height);
   padding: 5px max(5px, env(safe-area-inset-right)) calc(5px + var(--ui-safe-bottom)) max(5px, env(safe-area-inset-left));
   border-top: 1px solid var(--border);
 }
@@ -160,15 +173,17 @@ watch(() => route.fullPath, () => {
   color: var(--muted-foreground);
   text-decoration: none;
 }
-.app-mobile-nav a, .app-mobile-nav > button {
+.app-mobile-nav > a, .app-mobile-nav > button {
+  flex: 1 1 0;
+  min-width: max-content;
   flex-direction: column;
   gap: 3px;
-  padding: 4px 0;
+  padding: var(--ui-space-1);
   font-size: .6875rem;
   font-weight: 650;
   line-height: 1.1;
   text-align: center;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .app-desktop-nav a:hover, .app-more-links a:hover, .app-mobile-nav a:hover { background: var(--muted); color: var(--foreground); }
 .app-desktop-nav [data-selected='true'], .app-more-links [data-selected='true'], .app-mobile-nav [data-selected='true'] {
@@ -187,11 +202,12 @@ watch(() => route.fullPath, () => {
 .app-header svg, .app-mobile-nav svg, .app-more-links svg { flex-shrink: 0; }
 @media (min-width: 980px) {
   .app-header-content {
+    display: grid;
     grid-template-columns: max-content minmax(0, 1fr) max-content;
     gap: var(--ui-space-4);
     min-height: 68px;
   }
-  .app-desktop-nav { display: flex; justify-content: center; gap: 2px; }
+  .app-desktop-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
   .app-desktop-nav a { gap: 6px; padding: 6px 9px; font-size: .875rem; font-weight: 650; }
   .app-mobile-nav { display: none; }
 }

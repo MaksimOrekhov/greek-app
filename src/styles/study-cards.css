@@ -36,11 +36,9 @@
   min-width: 0;
   min-height: clamp(204px, 31dvh, 294px);
   border-radius: var(--ui-radius-card);
-  perspective: none;
 }
 .study-cards .flashcard .card-face {
   min-width: 0;
-  visibility: visible;
   overflow: visible;
   gap: var(--ui-space-3);
   padding: var(--ui-space-4);
@@ -48,15 +46,12 @@
   border-radius: var(--ui-radius-card);
   background: var(--surface);
   color: var(--foreground);
-  transform: none;
-  transition: none;
 }
 .study-cards .flashcard .card-front {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
 }
-.study-cards .flashcard .card-face[inert] { visibility: hidden; }
 .study-cards .card-face::before, .study-cards .card-face::after { content: none; }
 .study-cards .study-card-frame .card-topline {
   padding-inline-end: var(--card-control-space);
@@ -115,6 +110,11 @@
 .study-card-actions button:last-child { justify-self: end; }
 .study-cards .review-ratings { margin-top: 0; }
 
+@media (prefers-reduced-motion: reduce) {
+  .study-cards .flashcard { perspective: none; }
+  .study-cards .flashcard .card-face { transform: none; }
+  .study-cards .flashcard .card-face[inert] { visibility: hidden; }
+}
 @container (width < 17em) {
   .study-cards-heading {
     grid-template-columns: minmax(0, 1fr);
