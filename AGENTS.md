@@ -17,7 +17,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 
 - `src/App.vue` composes the app shell, header navigation, account panel, and page outlet.
 - `src/router.ts` maps the hash-based URLs to pages so direct links work on GitHub Pages.
-- `src/pages/CardsPage.vue` owns the flashcard study session.
+- `src/pages/CardsPage.vue` composes the daily plan, flashcards, and settings. `src/composables/useDailyStudy.ts` manages the current portion. `src/lib/dailyStudy.ts` calculates study days, daily budgets, and review priority.
 - `src/pages/ReadingPage.vue` presents the pronunciation guide page.
 - `src/pages/TheoryPage.vue` presents the searchable theory catalog; `src/pages/TheoryTopicPage.vue` presents a registered theory topic.
 - `src/pages/DictionaryPage.vue` presents vocabulary statistics and the dictionary page.
@@ -28,9 +28,9 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `src/components/AccountPanel.vue` handles email-link sign-in and account status.
 - `src/components/WordExamples.vue` displays phrases for the active word.
 - `src/composables/useSpacedRepetition.ts` schedules reviews and stores per-word progress in browser localStorage.
-- `src/composables/useCloudProgressSync.ts` merges local progress with the signed-in user's Supabase records.
+- `src/composables/useCloudProgressSync.ts` syncs per-account progress, introductions, and the daily plan. `src/lib/studyPlanStorage.ts` and `src/lib/studyPlanSync.ts` handle the plan's independent local data and cloud exchange.
 - `src/lib/supabase.ts` creates the Supabase client from Vite environment variables.
-- `supabase/schema.sql` defines the per-user cloud progress table and Row Level Security policies.
+- `supabase/schema.sql` defines the per-user SRS and daily plan tables, merge RPCs, and Row Level Security policies.
 - `src/components/ReadingGuide.vue` explains Modern Greek letter and letter-pair pronunciation.
 - `src/components/theory/` contains theory catalog and safe Markdown rendering components.
 - `src/components/VocabularyDictionary.vue` shows the complete vocabulary, search and status/type filters, and review progress statistics.
@@ -61,8 +61,10 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - Keep examples beginner-friendly and ensure the target word or its inflected form appears in the Greek phrase.
 - Russian transliterations are learning aids, not precise phonetic transcriptions. Preserve that distinction in labels and copy.
 - Keep the app usable on narrow screens, keyboard accessible, and respectful of reduced-motion preferences.
+- Mobile-first is an acceptance requirement for every Study 2.0 stage. Start at narrow widths, keep the card prominent, keep top-level controls compact, and use a compact bottom sheet for secondary settings. Primary controls need at least 44 × 44 CSS px, visible focus, accessible names, and access without hover. Keep ratings reachable with one hand, using a 2 × 2 grid when needed.
+- Check Study changes at 320, 360, 375, 390, 430, 768, and 1440 CSS px for horizontal overflow, clipped long Greek text, overlapping controls, safe-area insets, and dynamic viewport height. Check settings changes without losing the active card or completed work, resume after backgrounding, reload, restored connectivity, and adjacent pages. Check iOS Safari and Android Chrome when an environment is available and identify real-device checks separately from emulation. Each Study PR includes screenshots of key new flows at 390 px and desktop. See [the Study roadmap](docs/study-roadmap.md).
 - Use Vue Router pages for major app sections; keep the hash history mode compatible with GitHub Pages hosting.
-- The Today session contains due reviews, already introduced but unrated words, and up to 10 never-before-seen words per local calendar day. Due reviews appear before new words; each segment is shuffled. Manual shuffle starts a fresh pass through the currently eligible session words.
+- Study 2.1 uses a fixed study timezone, shared daily counters, and an account-scoped journal. Enable study actions after guest status resolves or the signed-in profile is ready. Offline fallback requires a cache for the identified account. Default goals are 30 reviews and 5 new words. Adaptive learning pauses unseen words when remaining primary reviews exceed the remaining review budget. First reveals spend the new-word budget. Same-day retries are optional. A due word last rated on an earlier study day can enter the primary review queue, including after Again. Extra portions add 10 reviews for the day. Shuffle affects only the remaining cards in the current portion. See [the daily plan](docs/study-2-1-daily-plan.md).
 - The dictionary classifies a word as learned once its current interval reaches 21 days; overdue words are shown as due even if they previously reached that interval.
 - After revealing a card, collect one of four ratings. Schedule "Again" for about 10 minutes, "Hard" for at least 1 day, "Good" for at least 3 days, and "Easy" for at least 7 days; grow successful intervals gradually and cap them at 365 days.
 - Persist review progress and first-introduction timestamps in localStorage keyed by the Greek word and, when signed in, sync them per user with Supabase. Server RPCs merge review progress by review timestamp and preserve the earliest introduction. Never put Supabase secret keys in frontend code.

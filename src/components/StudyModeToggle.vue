@@ -10,6 +10,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: StudyLanguage] }>()
     <span class="mode-label">Сначала показывать</span>
     <div class="mode-options">
       <button
+        type="button"
         class="mode-option"
         :class="{ 'is-selected': modelValue === 'greek' }"
         :aria-pressed="modelValue === 'greek'"
@@ -18,6 +19,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: StudyLanguage] }>()
         Ελληνικά
       </button>
       <button
+        type="button"
         class="mode-option"
         :class="{ 'is-selected': modelValue === 'russian' }"
         :aria-pressed="modelValue === 'russian'"

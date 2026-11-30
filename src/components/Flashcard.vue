@@ -23,21 +23,17 @@ const backLanguageName = computed(() => props.frontLanguage === 'greek' ? 'Ру�
   <div
     class="flashcard"
     :class="{ 'is-flipped': flipped }"
-    :aria-label="flipped ? `${backWord}. Нажмите, чтобы вернуться к ${frontWord}` : `${frontWord}. Нажмите, чтобы увидеть перевод`"
-    aria-keyshortcuts="Enter Space"
     role="group"
-    tabindex="0"
+    aria-label="Карточка слова"
     @click="emit('flip')"
-    @keydown.enter="emit('flip')"
-    @keydown.space.prevent="emit('flip')"
   >
-    <span class="card-face card-front">
+    <span class="card-face card-front" :inert="flipped">
       <span class="card-topline">
         <span class="category-pill"><span class="category-dot"></span>{{ word.category }}</span>
         <span class="face-label">{{ frontLanguageName }}</span>
       </span>
       <span class="card-center">
-        <span class="word-text" :class="{ 'is-greek': frontLanguage === 'greek' }">{{ frontWord }}</span>
+        <span class="word-text" :class="{ 'is-greek': frontLanguage === 'greek' }" :lang="frontLanguage === 'greek' ? 'el' : 'ru'">{{ frontWord }}</span>
         <span v-if="frontLanguage === 'greek'" class="pronunciation">
           <button v-if="isSpeechSupported" type="button" class="speech-button" :aria-label="`Прослушать: ${word.greek}`" title="Прослушать по-гречески" @click.stop="speakGreek(word.greek)" @keydown.stop>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
@@ -48,13 +44,13 @@ const backLanguageName = computed(() => props.frontLanguage === 'greek' ? 'Ру�
       </span>
       <span class="card-hint"><span class="flip-icon" aria-hidden="true">↻</span>Нажмите, чтобы перевернуть</span>
     </span>
-    <span class="card-face card-back">
+    <span class="card-face card-back" :inert="!flipped">
       <span class="card-topline">
         <span class="category-pill"><span class="category-dot"></span>{{ word.category }}</span>
         <span class="face-label">{{ backLanguageName }}</span>
       </span>
       <span class="card-center">
-        <span class="word-text" :class="{ 'is-greek': frontLanguage === 'russian' }">{{ backWord }}</span>
+        <span class="word-text" :class="{ 'is-greek': frontLanguage === 'russian' }" :lang="frontLanguage === 'russian' ? 'el' : 'ru'">{{ backWord }}</span>
         <span v-if="frontLanguage === 'russian'" class="pronunciation">
           <button v-if="isSpeechSupported" type="button" class="speech-button" :aria-label="`Прослушать: ${word.greek}`" title="Прослушать по-гречески" @click.stop="speakGreek(word.greek)" @keydown.stop>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
@@ -62,9 +58,18 @@ const backLanguageName = computed(() => props.frontLanguage === 'greek' ? 'Ру�
           примерно: {{ word.transliteration }}
         </span>
         <span v-if="speechMessage" class="speech-message" role="status">{{ speechMessage }}</span>
-        <span v-else class="meaning-note">Перевод на русский</span>
+        <span v-if="frontLanguage === 'greek'" class="meaning-note">Перевод на русский</span>
       </span>
       <span class="card-hint"><span class="flip-icon" aria-hidden="true">↻</span>Нажмите, чтобы вернуться</span>
     </span>
+    <button
+      type="button"
+      class="card-flip"
+      :aria-label="flipped ? `${backWord}. Вернуться к лицевой стороне` : `${frontWord}. Показать ответ`"
+      :aria-expanded="flipped"
+      @click.stop="emit('flip')"
+    >
+      <span class="visually-hidden">{{ flipped ? 'Вернуться к лицевой стороне' : 'Показать ответ' }}</span>
+    </button>
   </div>
 </template>

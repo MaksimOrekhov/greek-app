@@ -1,0 +1,236 @@
+import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue'
+import type { StudyLanguage } from '../components/StudyModeToggle.vue'
+import {
+  classifyReview, completedReviews, dailyAvailability, isStudySettings, nextExtraBudget,
+  planWordIds, shuffleRemaining, studyDay, type DailyPortion, type PlanMode, type StudyLimits,
+} from '../lib/dailyStudy'
+import { getBrowserStorage, readPortion, writeLocalValue } from '../lib/studyPlanStorage'
+import {
+  extraBudget, planStorageScope, planSyncPending, studyReviews, studySettings, updateExtraBudget, updateStudySettings,
+} from './studyPlanState'
+import { refreshLocalProgress, useSpacedRepetition, type ReviewRating } from './useSpacedRepetition'
+
+export function useDailyStudy(wordIds: readonly string[], sync: {
+  review: (id: string) => Promise<void>
+  introduction: (id: string) => Promise<void>
+  plan: () => void
+  canStudy: () => boolean
+}) {
+  const { progress, introductions, now, refreshNow, rateWord, markWordIntroduced, getNextIntervalDays, nextDueDate } = useSpacedRepetition()
+  const day = computed(() => studyDay(now.value, studySettings.value.timeZone))
+  const extra = computed(() => extraBudget.value?.day === day.value ? extraBudget.value.value : 0)
+  const completed = computed(() => completedReviews(studyReviews.value.values(), day.value, studySettings.value.timeZone, introductions.value))
+  const available = computed(() => dailyAvailability(wordIds, progress.value, introductions.value,
+    completed.value, studySettings.value, extra.value, now.value))
+  const portion = shallowRef<DailyPortion | null>(null)
+  const mode = computed(() => portion.value?.mode ?? 'today')
+  const activeId = computed(() => portion.value?.ids[portion.value.position])
+  const flipped = shallowRef(false)
+  const notice = shallowRef('')
+  const frontLanguage = shallowRef<StudyLanguage>('greek')
+  const inspectedProgress = shallowRef(progress.value)
+  const validIds = new Set(wordIds)
+  let restoredScope: string | null = null
+
+  const canContinue = computed(() => available.value.primary.length > 0 && available.value.remainingReviews > 0
+    || available.value.unfinished.length > 0 || available.value.fresh.length > 0)
+  const canAddExtra = computed(() => available.value.remainingReviews === 0 && available.value.primary.length > 0)
+
+  function canAct() {
+    return sync.canStudy() && restoredScope === planStorageScope.value
+  }
+
+  function refresh() {
+    if (!canAct()) return
+    refreshNow()
+    refreshLocalProgress(now.value)
+  }
+
+  function eligible(id: string, selectedMode: PlanMode) {
+    if (!validIds.has(id)) return false
+    const plan = available.value
+    if (selectedMode === 'retry') return plan.retries.includes(id)
+    if (selectedMode !== 'new' && plan.remainingReviews > 0 && plan.primary.includes(id)) return true
+    if (selectedMode === 'review') return false
+    if (plan.unfinished.includes(id)) return true
+    return !progress.value[id] && introductions.value[id] === undefined
+      && !plan.newPaused && plan.newCount < studySettings.value.newLimit
+  }
+
+  function setPortion(next: DailyPortion | null) {
+    portion.value = next
+    flipped.value = false
+    notice.value = ''
+    inspectedProgress.value = progress.value
+    writeLocalValue(getBrowserStorage(), planStorageScope.value + 'portion', next)
+  }
+
+  function positionFrom(current: DailyPortion, start: number, step: 1 | -1) {
+    for (let index = start; index >= 0 && index < current.ids.length; index += step) {
+      if (eligible(current.ids[index], current.mode)) return index
+    }
+    return step === 1 ? current.ids.length : current.position
+  }
+
+  const hasPrevious = computed(() => {
+    const current = portion.value
+    return !!current && positionFrom(current, current.position - 1, -1) !== current.position
+  })
+
+  function restorePortion() {
+    refresh()
+    const restored = readPortion(getBrowserStorage(), planStorageScope.value)
+    if (!restored || restored.day !== day.value) {
+      setPortion(null)
+      return
+    }
+    setPortion({ ...restored, position: positionFrom(restored, restored.position, 1) })
+  }
+
+  function start(selectedMode: PlanMode) {
+    if (!canAct()) return
+    refresh()
+    const ids = planWordIds(selectedMode, available.value, progress.value, now.value)
+    const previous = portion.value
+    const skipped = previous?.mode === selectedMode
+      ? previous.ids.filter((id) => eligible(id, selectedMode)) : []
+    // Revisit skipped words before drawing new ones, within the current budget.
+    const primary = new Set(available.value.primary)
+    const ordered = [...new Set([...skipped, ...ids])]
+    let remainingReviews = available.value.remainingReviews
+    let remainingNew = available.value.fresh.length
+    const selected = ordered.filter((id) => {
+      if (selectedMode === 'retry') return true
+      if (primary.has(id)) return remainingReviews-- > 0
+      if (introductions.value[id] !== undefined) return true
+      return remainingNew-- > 0
+    })
+    setPortion({ day: day.value, mode: selectedMode, ids: selected, position: 0 })
+  }
+
+  function move(step: 1 | -1) {
+    if (!canAct()) return
+    refresh()
+    const current = portion.value
+    if (!current) return
+    const position = positionFrom(current, current.position + step, step)
+    if (position !== current.position) setPortion({ ...current, day: day.value, position })
+  }
+
+  function shuffle() {
+    if (!canAct()) return
+    refresh()
+    const current = portion.value
+    if (!current) return
+    const ids = [...current.ids.slice(0, current.position),
+      ...current.ids.slice(current.position).filter((id) => eligible(id, current.mode))]
+    setPortion(shuffleRemaining({ ...current, day: day.value, ids }))
+  }
+
+  function requireEligible(id: string) {
+    const previous = inspectedProgress.value[id]
+    refresh()
+    const current = progress.value[id]
+    if (current?.lastReviewedAt !== previous?.lastReviewedAt || current?.reviewId !== previous?.reviewId) {
+      move(1)
+      notice.value = 'Расписание карточки обновилось. Открыта следующая доступная карточка.'
+      return false
+    }
+    if (eligible(id, mode.value)) return true
+    notice.value = 'Эта карточка больше не входит в текущий план. Можно перейти дальше.'
+    return false
+  }
+
+  function flip() {
+    if (!canAct()) return
+    const id = activeId.value
+    if (!id) return
+    if (flipped.value) {
+      flipped.value = false
+      return
+    }
+    if (!requireEligible(id)) return
+    if (!progress.value[id] && introductions.value[id] === undefined) {
+      markWordIntroduced(id, now.value)
+      void sync.introduction(id)
+    }
+    flipped.value = true
+  }
+
+  function rate(rating: ReviewRating) {
+    if (!canAct()) return
+    const id = activeId.value
+    if (!id || !flipped.value || !requireEligible(id)) return
+    const at = now.value
+    const timeZone = studySettings.value.timeZone
+    const kind = classifyReview(progress.value[id], introductions.value[id], day.value, timeZone, completed.value.has(id))
+    rateWord(id, rating, { id: crypto.randomUUID(), wordId: id, at, day: day.value, kind })
+    move(1)
+    void sync.review(id)
+  }
+
+  function addExtra() {
+    if (!canAct()) return
+    refresh()
+    if (!canAddExtra.value) return
+    updateExtraBudget(day.value, nextExtraBudget(studySettings.value.reviewLimit, extra.value, completed.value.size))
+    sync.plan()
+    start('review')
+  }
+
+  function saveLimits(limits: StudyLimits) {
+    if (!canAct()) return
+    refresh()
+    const current = studySettings.value
+    const next = { ...current, ...limits, updatedAt: Math.max(now.value, current.updatedAt + 1), revision: crypto.randomUUID() }
+    if (!isStudySettings(next)) return
+    updateStudySettings(next)
+    sync.plan()
+  }
+
+  watch(frontLanguage, () => { flipped.value = false })
+  watch([sync.canStudy, planStorageScope], ([ready, scope]) => {
+    restoredScope = ready ? scope : null
+    if (ready) restorePortion()
+    else {
+      portion.value = null
+      flipped.value = false
+      notice.value = ''
+    }
+  }, { immediate: true })
+  watch(day, () => {
+    if (!canAct()) return
+    const current = portion.value
+    if (!current || current.day === day.value) return
+    // Preserve the card on screen across midnight. Eligibility is checked again
+    // before revealing or rating, and the next portion uses the new day's budget.
+    portion.value = { ...current, day: day.value }
+    writeLocalValue(getBrowserStorage(), planStorageScope.value + 'portion', portion.value)
+  })
+
+  function handleStorage(event: StorageEvent) {
+    if (event.key === null || event.key.startsWith('greek-flashcards:')) refresh()
+  }
+
+  onMounted(() => {
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
+    window.addEventListener('storage', handleStorage)
+    document.addEventListener('visibilitychange', refresh)
+  })
+  onUnmounted(() => {
+    window.removeEventListener('pageshow', refresh)
+    window.removeEventListener('focus', refresh)
+    window.removeEventListener('online', refresh)
+    window.removeEventListener('storage', handleStorage)
+    document.removeEventListener('visibilitychange', refresh)
+  })
+
+  return {
+    activeId, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
+    notice, planSyncPending, portion, scope: planStorageScope, settings: studySettings,
+    getNextIntervalDays, nextDueDate, start, move, flip, rate, shuffle, addExtra, saveLimits,
+    finish: () => { if (canAct()) setPortion(null) },
+  }
+}

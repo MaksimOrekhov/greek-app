@@ -11,10 +11,10 @@ const props = defineProps<{
 const emit = defineEmits<{ rate: [rating: ReviewRating] }>()
 
 const ratings: { value: ReviewRating; label: string }[] = [
-  { value: 'again', label: 'Не помню' },
-  { value: 'hard', label: 'Трудно' },
-  { value: 'good', label: 'Помню' },
-  { value: 'easy', label: 'Легко' },
+  { value: 'again', label: 'Не знаю' },
+  { value: 'hard', label: 'Знаю слабо' },
+  { value: 'good', label: 'Знаю' },
+  { value: 'easy', label: 'Знаю отлично' },
 ]
 
 const intervalLabels = computed(() => Object.fromEntries(
@@ -23,12 +23,12 @@ const intervalLabels = computed(() => Object.fromEntries(
 </script>
 
 <template>
-  <section class="review-ratings" aria-label="Оцените, насколько хорошо вспомнили слово">
-    <p class="review-prompt">Как вспомнили слово?</p>
+  <section class="review-ratings" aria-label="Оценка знания слова">
     <div class="rating-buttons">
       <button
         v-for="rating in ratings"
         :key="rating.value"
+        type="button"
         class="rating-button"
         :class="`rating-${rating.value}`"
         @click="emit('rate', rating.value)"

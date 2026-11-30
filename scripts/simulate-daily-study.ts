@@ -1,0 +1,112 @@
+import { DAY_MS, dailyAvailability, defaultStudySettings, planWordIds } from '../src/lib/dailyStudy.ts'
+import { nextInterval, selectSessionWords, type IntroductionsByWord, type ProgressByWord, type ReviewRating } from '../src/lib/studyRules.ts'
+
+const FIRST_DAY = Date.UTC(2026, 0, 1, 8)
+const scenarios = [
+  { name: 'regular', breakDays: 0, seen: .2, failure: .12, limit: 30, fresh: 5, capacity: 36 },
+  { name: 'miss-2', breakDays: 2, seen: .2, failure: .12, limit: 30, fresh: 5, capacity: 36 },
+  { name: 'miss-7', breakDays: 7, seen: .2, failure: .12, limit: 30, fresh: 5, capacity: 36 },
+  { name: 'miss-21', breakDays: 21, seen: .2, failure: .12, limit: 30, fresh: 5, capacity: 36 },
+  { name: 'backlog', breakDays: 0, seen: .7, failure: .12, limit: 30, fresh: 5, capacity: 250 },
+  { name: 'high-lapse', breakDays: 0, seen: .5, failure: .45, limit: 30, fresh: 5, capacity: 36 },
+  { name: 'zero-new', breakDays: 0, seen: .5, failure: .12, limit: 60, fresh: 0, capacity: 70 },
+  { name: 'low-goal', breakDays: 0, seen: .5, failure: .12, limit: 10, fresh: 5, capacity: 36 },
+]
+type Scenario = typeof scenarios[number]
+type Model = 'previous' | 'adaptive' | 'fixed'
+
+// A stable word/attempt score keeps each rating sequence identical across policies.
+function sample(seed: number, n: number) {
+  let value = Math.imul(seed + 1779033703, 3432918353) ^ Math.imul(n + 1, 2246822519)
+  value = Math.imul(value ^ (value >>> 16), 3266489917)
+  return ((value ^ (value >>> 13)) >>> 0) / 2 ** 32
+}
+
+function simulate(size: number, days: number, scenario: Scenario, model: Model) {
+  const ids = Array.from({ length: size }, (_, index) => String(index))
+  const progress: ProgressByWord = {}
+  const introductions: IntroductionsByWord = {}
+  const attempts = new Map<string, number>()
+  for (const id of ids.slice(0, Math.floor(size * scenario.seen))) {
+    const word = Number(id)
+    const interval = 1 + Math.floor(sample(word, 2) * 35)
+    const signedAge = scenario.name === 'backlog' ? sample(word, 3) * 120 : sample(word, 3) * 30 - 12
+    const dueAt = FIRST_DAY - Math.floor(signedAge) * DAY_MS
+    progress[id] = { dueAt, intervalDays: interval, repetitions: 2, lapses: 0, lastReviewedAt: dueAt - interval * DAY_MS }
+    introductions[id] = FIRST_DAY - 180 * DAY_MS
+  }
+
+  const settings = { ...defaultStudySettings('UTC'), reviewLimit: scenario.limit, newLimit: scenario.fresh, adaptive: model === 'adaptive' }
+  let total = 0
+  let peak = 0
+  let reviews = 0
+  let fresh = 0
+  let dueEpisodes = 0
+  let onTime = 0
+  const waiting = new Set<string>()
+  for (let day = 0; day < days; day++) {
+    const now = FIRST_DAY + day * DAY_MS
+    const newDue = new Set(ids.filter((id) => progress[id]?.dueAt <= now && !waiting.has(id)))
+    dueEpisodes += newDue.size
+    for (const id of newDue) waiting.add(id)
+    // Day 1 is observed in every scenario. Breaks begin on the second day.
+    if (day > 0 && day <= scenario.breakDays) continue
+    const seenToday = new Set<string>()
+    let work = 0
+    const rate = (id: string, at: number) => {
+      if (work >= scenario.capacity) return
+      const old = progress[id]
+      if (old) {
+        reviews++
+        if (newDue.has(id) && waiting.has(id)) onTime++
+        waiting.delete(id)
+      } else {
+        introductions[id] = at
+        fresh++
+      }
+      const attempt = attempts.get(id) ?? 0
+      attempts.set(id, attempt + 1)
+      const score = sample(Number(id), 100 + attempt)
+      const rating: ReviewRating = score < scenario.failure ? 'again'
+        : score < scenario.failure + .14 ? 'hard' : score > .94 ? 'easy' : 'good'
+      const intervalDays = nextInterval(rating, old?.intervalDays ?? 0)
+      progress[id] = { lastReviewedAt: at, intervalDays, dueAt: at + (rating === 'again' ? 600_000 : intervalDays * DAY_MS),
+        repetitions: rating === 'again' ? 0 : (old?.repetitions ?? 0) + 1, lapses: (old?.lapses ?? 0) + Number(rating === 'again') }
+      work++
+    }
+    if (model === 'previous') {
+      const selected = selectSessionWords(ids, progress, introductions, now, 10, 'today')
+      const due = selected.filter((id) => progress[id])
+        .sort((a, b) => sample(Number(a), day + 1000) - sample(Number(b), day + 1000))
+      for (const id of [...due, ...selected.filter((id) => !progress[id])]) rate(id, now)
+    } else {
+      const plan = () => dailyAvailability(ids, progress, introductions, seenToday, settings, 0, now)
+      for (const id of planWordIds('review', plan(), progress, now)) {
+        if (work >= scenario.capacity) break
+        rate(id, now)
+        seenToday.add(id)
+      }
+      for (const id of planWordIds('new', plan(), progress, now)) rate(id, now)
+      for (const id of planWordIds('retry', plan(), progress, now)) rate(id, now)
+    }
+    total += work
+    peak = Math.max(peak, work)
+  }
+  const end = FIRST_DAY + (days - 1) * DAY_MS
+  const overdue = Object.values(progress).filter((item) => item.dueAt <= end)
+  const age = Math.floor(Math.max(0, ...overdue.map((item) => (end - item.dueAt) / DAY_MS)))
+  return [reviews, (total / days).toFixed(1), peak, overdue.length, fresh, age,
+    dueEpisodes ? (100 * onTime / dueEpisodes).toFixed(1) : '—']
+}
+
+console.log('| Словарь | Дни | Сценарий | Модель | Повторы | Оценок/день | Пик | Осталось | Новых | Возраст, д | Вовремя, % |')
+console.log('|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|')
+for (const size of [200, 587, 1000, 2000]) {
+  for (const days of [7, 30, 90]) {
+    for (const scenario of scenarios) {
+      for (const model of ['previous', 'adaptive', 'fixed'] as const) {
+        console.log(`| ${[size, days, scenario.name, model, ...simulate(size, days, scenario, model)].join(' | ')} |`)
+      }
+    }
+  }
+}
