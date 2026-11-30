@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import {
   DAY_MS, classifyReview, completedReviews, dailyAvailability, defaultStudySettings, isStudySettings,
@@ -258,4 +259,12 @@ test('Study 2.1 leaves offline pending progress untouched when the new starting 
     onReviews: () => assert.fail('journal must not be acknowledged'),
   }), /PGRST202/)
   assert.ok(record.progress)
+})
+
+
+test('Study 2.1 language choices do not submit the settings form', async () => {
+  const source = await readFile(new URL('../src/components/StudyModeToggle.vue', import.meta.url), 'utf8')
+  const choices = [...source.matchAll(/<button\b[^>]*\bclass="mode-option"[^>]*>/g)]
+  assert.equal(choices.length, 2)
+  for (const [button] of choices) assert.match(button, /\btype="button"/)
 })
