@@ -3,7 +3,8 @@ import { getBrowserStorage } from '../lib/studyPlanStorage'
 import { canonicalWordId, type IntroductionsByWord, type ProgressByWord } from '../lib/studyRules'
 import { cacheLoadedWordPreferences, hasLoadedWordPreferences, readWordPreferences, writeWordPreferences } from '../lib/wordPreferenceStorage'
 import {
-  mergeWordPreference, nextPreferenceField, type WordFrequency, type WordPreference, type WordPreferences,
+  batchWordPreferenceChanges, mergeWordPreference, nextPreferenceField, undoWordPreferenceChanges,
+  type WordFrequency, type WordPreference, type WordPreferenceEdit, type WordPreferences, type WordPreferenceUndo,
 } from '../lib/wordPreferences'
 
 let activeUserId: string | null = null
@@ -80,4 +81,16 @@ export function clearIntroducedPriorities(introductions: IntroductionsByWord, pr
   })
   if (resets.length) mergeWordPreferences(Object.fromEntries(resets))
   return resets.length > 0
+}
+
+export function bulkEditWordPreferences(ids: Iterable<string>, edit: WordPreferenceEdit) {
+  const changes = batchWordPreferenceChanges(mergeWordPreferences(), ids, edit, Date.now(), () => crypto.randomUUID())
+  if (changes.undo.length) mergeWordPreferences(changes.patches)
+  return changes.undo
+}
+
+export function undoBulkWordPreferences(undo: readonly WordPreferenceUndo[], canRestorePriority: (id: string) => boolean) {
+  const changes = undoWordPreferenceChanges(mergeWordPreferences(), undo, canRestorePriority)
+  if (Object.keys(changes).length) mergeWordPreferences(changes)
+  return Object.keys(changes).length
 }

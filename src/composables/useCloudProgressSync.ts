@@ -4,6 +4,9 @@ import { readOfflineCloudUser, supabase, type CloudUser } from '../lib/supabase'
 import { progressRow, syncDailyStudy } from '../lib/studyPlanSync'
 import { getBrowserStorage, readExtraBudget } from '../lib/studyPlanStorage'
 import { wordPreferenceStorageKey } from '../lib/wordPreferenceStorage'
+import { collectionStorageKey } from '../lib/studyCollectionStorage'
+import { synchronizeCollections, type CollectionRows } from '../lib/studyCollectionSync'
+import { activateCollections, confirmCollectionLoad, reconcileCollections, showCollectionSyncStatus } from './studyCollectionState'
 import { synchronizePreferences, type WordPreferenceRow } from '../lib/wordPreferenceSync'
 import {
   activateWordPreferences, clearIntroducedPriorities, confirmWordPreferencesLoaded,
@@ -105,14 +108,15 @@ function toCloud(userId: string) {
   return Object.entries(getUploadableProgress()).map(([wordId, item]) => progressRow(userId, wordId, item))
 }
 
-async function readCloudRows<T>(table: string, columns: string, userId: string, order: string, since?: number) {
+async function readCloudRows<T>(table: string, columns: string, userId: string, order: string | string[], since?: number) {
   const client = supabase!
   const rows: T[] = []
   const pageSize = 500
   for (let offset = 0; ; offset += pageSize) {
     const query = client.from(table).select(columns).eq('user_id', userId)
     if (since !== undefined) query.gte('reviewed_at', new Date(since).toISOString())
-    const { data, error, status } = await query.order(order).range(offset, offset + pageSize - 1)
+    for (const column of typeof order === 'string' ? [order] : order) query.order(column)
+    const { data, error, status } = await query.range(offset, offset + pageSize - 1)
     if (error) return { data: null, error, status }
     const page = (data ?? []) as unknown as T[]
     rows.push(...page)
@@ -134,6 +138,7 @@ interface CloudStudyReview {
 
 let planQueue = Promise.resolve()
 let preferenceQueue = Promise.resolve()
+let collectionQueue = Promise.resolve()
 let planRetryTimer: number | undefined
 let planRetryCount = 0
 
@@ -271,6 +276,47 @@ function syncPreferences(userId: string, revision: number): Promise<PlanLoadResu
   return queued
 }
 
+function syncCollections(userId: string, revision: number): Promise<PlanLoadResult> {
+  const client = supabase
+  if (!client) return Promise.resolve('stale')
+  const isActive = () => isActiveAccount(userId, revision)
+  const run = async (): Promise<PlanLoadResult> => {
+    if (!isActive()) return 'stale'
+    try {
+      await synchronizeCollections({
+        isActive,
+        async read() {
+          const result = await Promise.all([
+            readCloudRows<CollectionRows['collections'][number]>('study_collections', 'id,name,priority,deleted', userId, 'id'),
+            readCloudRows<CollectionRows['words'][number]>('study_collection_words', 'collection_id,word_id,membership', userId, ['collection_id', 'word_id']),
+            readCloudRows<CollectionRows['categories'][number]>('study_category_preferences', 'category,priority', userId, 'category'),
+          ])
+          for (const { error, status } of result) assertCloudResponse(error, status)
+          return { collections: result[0].data ?? [], words: result[1].data ?? [], categories: result[2].data ?? [] }
+        },
+        async send(kind, rows) {
+          const { error, status } = await client.rpc('merge_study_collections', { p_user_id: userId, p_kind: kind, p_rows: rows })
+          assertCloudResponse(error, status)
+        },
+        reconcile: reconcileCollections,
+        onLoaded: (snapshot) => confirmCollectionLoad(userId, snapshot),
+      })
+      if (!isActive()) return 'stale'
+      showCollectionSyncStatus(navigator.onLine ? 'idle' : 'local')
+      return 'loaded'
+    } catch (error) {
+      if (!isActive()) return 'stale'
+      const result = planLoadFailure(error)
+      showCollectionSyncStatus(result === 'legacy' ? 'legacy' : 'local')
+      if (result !== 'legacy' && canStudy()) scheduleRetry(userId, revision)
+      return result
+    }
+  }
+  const queued = collectionQueue.then(run, run)
+  collectionQueue = queued.then(() => undefined, () => undefined)
+  return queued
+}
+
 function hasPendingCloudChanges(local: ProgressByWord, remote: ProgressByWord, localIntroductions: Record<string, number>, remoteIntroductions: Record<string, number>) {
   const hasNewerProgress = Object.entries(local).some(([wordId, item]) => {
     const cloud = remote[wordId]
@@ -293,11 +339,12 @@ function showProfileLoadError(userId: string, offline: boolean) {
 }
 
 async function loadAccount(userId: string, revision: number) {
-  const [progressResult, introductionsResult, planResult, preferencesResult] = await Promise.all([
+  const [progressResult, introductionsResult, planResult, preferencesResult, collectionsResult] = await Promise.all([
     readCloudProgress(userId),
     readCloudIntroductions(userId),
     syncPlan(userId, revision),
     syncPreferences(userId, revision),
+    syncCollections(userId, revision),
   ])
 
   if (!isActiveAccount(userId, revision)) return
@@ -318,7 +365,7 @@ async function loadAccount(userId: string, revision: number) {
   mergeIntroductions(remoteIntroductions)
   const obsoletePriorities = clearIntroducedPriorities(getIntroductionsSnapshot(), getUploadableProgress())
 
-  const results = [planResult, preferencesResult]
+  const results = [planResult, preferencesResult, collectionsResult]
   if (results.every((result) => result === 'loaded' || result === 'legacy')) {
     rememberLoadedAccountProfile(userId)
     hasProfileCache = true
@@ -339,6 +386,7 @@ function syncAccount(userId: string, revision = sessionRevision) {
   if (!navigator.onLine) {
     planSyncPending.value = true
     showWordPreferenceSyncStatus('local')
+    showCollectionSyncStatus('local')
     showProfileLoadError(userId, true)
     return
   }
@@ -431,6 +479,7 @@ function activateSession(nextUser: CloudUser | null, offline = false) {
   uploadQueue = Promise.resolve()
   planQueue = Promise.resolve()
   preferenceQueue = Promise.resolve()
+  collectionQueue = Promise.resolve()
   if (retryTimer !== undefined) window.clearTimeout(retryTimer)
   retryTimer = undefined
   retryCount = 0
@@ -441,11 +490,13 @@ function activateSession(nextUser: CloudUser | null, offline = false) {
   activeUserId = nextUserId
   hasProfileCache = nextUserId !== null && checkAccountProfileCache(nextUserId)
   activateWordPreferences(nextUserId)
+  activateCollections(nextUserId)
   activateProgressScope(nextUserId)
 
   if (nextUserId && offline) {
     planSyncPending.value = true
     showWordPreferenceSyncStatus('local')
+    showCollectionSyncStatus('local')
     showProfileLoadError(nextUserId, true)
     if (navigator.onLine) scheduleRetry(nextUserId, sessionRevision)
   } else if (nextUserId) {
@@ -506,6 +557,7 @@ export function useCloudProgressSync() {
   function refreshPreferences(event: StorageEvent) {
     if (supabase && activeUserId === undefined) return
     if (event.key === null || event.key === wordPreferenceStorageKey(activeUserId ?? null)) mergeWordPreferences()
+    if (event.key === null || event.key === collectionStorageKey(activeUserId ?? null)) reconcileCollections()
   }
 
   onMounted(() => {
@@ -598,9 +650,14 @@ export function useCloudProgressSync() {
     if (activeUserId && canStudy() && navigator.onLine) void syncPreferences(activeUserId, sessionRevision)
   }
 
+  function syncStudyCollections() {
+    if (activeUserId && canStudy() && navigator.onLine) void syncCollections(activeUserId, sessionRevision)
+  }
+
   return {
     syncStudySettings,
     syncWordPreferences,
+    syncStudyCollections,
     configured: Boolean(supabase),
     user,
     profileStatus,

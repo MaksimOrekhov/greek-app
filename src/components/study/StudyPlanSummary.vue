@@ -35,6 +35,7 @@ const heading = computed(() => {
     </p>
     <p v-else-if="started">Повторено {{ completed }} · новых открыто {{ available.newCount }} · в очереди {{ available.due }}</p>
     <p v-if="available.newPaused">Новые слова появятся, когда очередь повторений сократится.</p>
+    <p v-if="available.newDeferred">Оставшиеся новые слова отложены в темах.</p>
     <p v-if="!canContinue && available.due === 0 && nextReview" class="next-review-note">Ближайший повтор {{ nextReview }}</p>
     <div class="completion-actions">
       <button v-if="canContinue && (!started || mode === 'today')" type="button" class="primary-action" @click="emit('start', 'today')">Продолжить обучение</button>

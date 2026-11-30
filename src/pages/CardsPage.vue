@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import Flashcard from '../components/Flashcard.vue'
 import ReviewRatings from '../components/ReviewRatings.vue'
 import StudyPlanSummary from '../components/study/StudyPlanSummary.vue'
@@ -9,6 +10,7 @@ import WordExamples from '../components/WordExamples.vue'
 import type { StudyProfileStatus } from '../composables/studyPlanState'
 import { wordPreferenceSyncMessage } from '../composables/wordPreferenceState'
 import { useDailyStudy } from '../composables/useDailyStudy'
+import { collectionSyncMessage, studyThemes } from '../composables/studyCollectionState'
 import { words } from '../data/words'
 import type { PlanMode } from '../lib/dailyStudy'
 
@@ -23,6 +25,9 @@ const props = defineProps<{
 }>()
 
 const wordsById = new Map(words.map((word) => [word.greek, word]))
+const route = useRoute()
+const currentTheme = computed(() => route.query.theme === undefined ? undefined
+  : studyThemes.value.find((theme) => theme.key === route.query.theme) ?? null)
 const modes: { id: PlanMode; label: string }[] = [
   { id: 'today', label: 'На сегодня' },
   { id: 'review', label: 'Повторение' },
@@ -30,15 +35,15 @@ const modes: { id: PlanMode; label: string }[] = [
 ]
 const {
   activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious,
-  mode, notice, planSyncPending, portion, scope, settings, getNextIntervalDays, nextDueDate, start,
-  move, flip, rate, shuffle, addExtra, saveLimits, finish,
-  frequency, canUndoPause, changeFrequency, undoPause,
+  mode, notice, planSyncPending, portion, scope, settings, getNextIntervalDays, nextDueDate, actions,
+  frequency, canUndoPause,
 } = useDailyStudy([...wordsById.keys()], {
   review: props.syncRatedWord,
   introduction: props.syncIntroducedWord,
   plan: props.syncStudySettings,
   preferences: props.syncWordPreferences,
   canStudy: props.canStudy,
+  theme: () => currentTheme.value,
 })
 const card = computed(() => activeId.value ? wordsById.get(activeId.value) : undefined)
 const panel = useTemplateRef<HTMLElement>('study-panel')
@@ -58,6 +63,29 @@ async function act(action: () => void, moveFocus = false) {
     panel.value?.querySelector<HTMLElement>(card.value ? '.card-flip' : '#study-summary-title')?.focus({ preventScroll: true })
   }
 }
+
+function withFocus<T extends unknown[]>(handler: (...args: T) => void, moveFocus = false) {
+  return (...args: T) => act(() => handler(...args), moveFocus)
+}
+
+const controls = computed(() => {
+  const current = actions.value
+  return {
+    ...current,
+    selectMode: (selected: PlanMode) => () => act(() => {
+      if (mode.value !== selected || !card.value) current.start(selected)
+    }),
+    start: withFocus(current.start, true),
+    flip: withFocus(current.flip),
+    rate: withFocus(current.rate, true),
+    changeFrequency: withFocus(current.changeFrequency),
+    previous: () => act(() => current.move(-1)),
+    next: () => act(() => current.move(1)),
+    shuffle: withFocus(current.shuffle),
+    addExtra: withFocus(current.addExtra, true),
+    finish: withFocus(current.finish, true),
+  }
+})
 </script>
 
 <template>
@@ -66,16 +94,22 @@ async function act(action: () => void, moveFocus = false) {
       <h1 id="page-title">План на сегодня</h1>
       <StudySettings
         v-if="profileStatus === 'ready'"
-        :key="scope"
+        :key="scope ?? undefined"
         v-model:language="frontLanguage"
         :settings="settings"
-        @save="saveLimits"
+        v-on="{ save: controls.saveLimits }"
       />
     </header>
+    <nav class="study-topic-links" aria-label="Темы обучения">
+      <RouterLink v-if="currentTheme" :to="{ name: 'topic', params: { theme: currentTheme.key } }">{{ currentTheme.name }}</RouterLink>
+      <RouterLink :to="{ name: 'topics' }">Темы</RouterLink>
+      <RouterLink v-if="currentTheme !== undefined" :to="{ name: 'cards' }">Общий план</RouterLink>
+    </nav>
     <div v-if="profileStatus !== 'ready'" class="study-panel daily-profile-state">
       <p role="status">{{ profileStatus === 'loading' ? 'Загружаем прогресс' : 'Не удалось загрузить прогресс' }}</p>
       <button v-if="profileStatus === 'error'" type="button" class="secondary-action" @click="retryStudyProfile">Повторить загрузку</button>
     </div>
+    <div v-else-if="currentTheme === null" class="study-panel daily-profile-state" role="status">Тема недоступна. Можно вернуться к общему плану.</div>
     <template v-else>
       <div class="daily-metrics" aria-live="polite">
         <span>Повторения <strong>{{ completed.size }} / {{ available.goal }}</strong></span>
@@ -84,28 +118,29 @@ async function act(action: () => void, moveFocus = false) {
       </div>
       <p v-if="planSyncPending" class="daily-sync-note" role="status">План сохранён на устройстве. Синхронизация ожидается.</p>
       <p v-if="wordPreferenceSyncMessage" class="daily-sync-note" role="status">{{ wordPreferenceSyncMessage }}</p>
+      <p v-if="collectionSyncMessage" class="daily-sync-note" role="status">{{ collectionSyncMessage }}</p>
       <WordPreferenceDialog
-        :key="scope"
+        :key="scope ?? undefined"
         ref="word-preference-dialog"
         :word="card?.greek ?? ''"
         :frequency="frequency"
         :progress="activeProgress"
         :now="now"
-        @frequency="(value) => act(() => changeFrequency(value))"
+        v-on="{ frequency: controls.changeFrequency }"
       />
-      <div ref="study-panel" class="study-panel">
+      <div :key="scope ?? undefined" ref="study-panel" class="study-panel">
         <div class="daily-modes" role="group" aria-label="Режим занятий">
           <button
             v-for="item in modes"
             :key="item.id"
             type="button"
             :aria-pressed="mode === item.id"
-            @click="act(() => mode !== item.id || !card ? start(item.id) : undefined)"
+            v-on="{ click: controls.selectMode(item.id) }"
           >{{ item.label }}</button>
         </div>
         <div v-if="notice" class="daily-notice">
           <span role="status">{{ notice }}</span>
-          <button v-if="canUndoPause" type="button" class="secondary-action" @click="undoPause">Отменить</button>
+          <button v-if="canUndoPause" type="button" class="secondary-action" v-on="{ click: controls.undoPause }">Отменить</button>
         </div>
         <template v-if="card">
           <div :key="card.greek" class="study-card-frame">
@@ -114,7 +149,7 @@ async function act(action: () => void, moveFocus = false) {
               :word="card"
               :front-language="frontLanguage"
               :flipped="flipped"
-              @flip="act(flip)"
+              v-on="{ flip: controls.flip }"
             />
             <button
               type="button"
@@ -126,14 +161,15 @@ async function act(action: () => void, moveFocus = false) {
           </div>
           <ReviewRatings
             v-if="flipped"
+            :key="card.greek"
             :word-id="card.greek"
             :get-next-interval-days="getNextIntervalDays"
-            @rate="(rating) => act(() => rate(rating), true)"
+            v-on="{ rate: controls.rate }"
           />
           <div class="card-navigation">
-            <button type="button" class="nav-button" aria-label="Предыдущее слово" :disabled="!hasPrevious" @click="act(() => move(-1))">← Назад</button>
-            <button type="button" class="nav-button shuffle-card" aria-label="Перемешать оставшиеся карточки" title="Перемешать" @click="act(shuffle)"><span aria-hidden="true">⤨</span></button>
-            <button type="button" class="nav-button nav-next" @click="act(() => move(1))">Дальше →</button>
+            <button type="button" class="nav-button" aria-label="Предыдущее слово" :disabled="!hasPrevious" v-on="{ click: controls.previous }">← Назад</button>
+            <button type="button" class="nav-button shuffle-card" aria-label="Перемешать оставшиеся карточки" title="Перемешать" v-on="{ click: controls.shuffle }"><span aria-hidden="true">⤨</span></button>
+            <button type="button" class="nav-button nav-next" v-on="{ click: controls.next }">Дальше →</button>
           </div>
           <p v-if="available.retries.length && mode !== 'retry'" class="daily-retries">Доступно повторных попыток {{ available.retries.length }}</p>
         </template>
@@ -146,10 +182,10 @@ async function act(action: () => void, moveFocus = false) {
           :started="Boolean(portion)"
           :can-continue="canContinue"
           :can-add-extra="canAddExtra"
-          @start="(nextMode) => act(() => start(nextMode), true)"
-          @extra="act(addExtra, true)"
-          @finish="act(finish, true)"
+          v-on="{ start: controls.start, extra: controls.addExtra, finish: controls.finish }"
         />
+        <RouterLink v-if="!card && !canContinue && currentTheme" class="study-link-button secondary-action"
+          :to="{ name: 'topic-practice', params: { theme: currentTheme.key } }">Свободная практика</RouterLink>
       </div>
       <WordExamples v-if="card" :examples="card.examples" :front-language="frontLanguage" :revealed="flipped" />
     </template>

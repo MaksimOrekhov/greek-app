@@ -1,5 +1,6 @@
 import { canonicalWordId, type IntroductionsByWord, type ProgressByWord, type WordProgress } from './studyRules.ts'
 import { effectiveSchedule, wordFrequency, type WordPreferences } from './wordPreferences.ts'
+import type { ThemePriorities } from './studyCollections.ts'
 
 export const DAY_MS = 86_400_000
 export const EXTRA_REVIEWS = 10
@@ -114,7 +115,8 @@ export function mergeExtraBudget(local: number, remote: number) {
 }
 
 export function dailyAvailability(wordIds: readonly string[], progress: ProgressByWord, introductions: IntroductionsByWord,
-  completed: ReadonlySet<string>, settings: StudySettings, extra: number, now: number, preferences: WordPreferences = {}) {
+  completed: ReadonlySet<string>, settings: StudySettings, extra: number, now: number, preferences: WordPreferences = {},
+  theme: { priorities?: ThemePriorities; ids?: ReadonlySet<string> } = {}) {
   const day = studyDay(now, settings.timeZone)
   const goal = settings.reviewLimit + extra
   const remainingReviews = Math.max(0, goal - completed.size)
@@ -123,6 +125,8 @@ export function dailyAvailability(wordIds: readonly string[], progress: Progress
   const unfinished = []
   const unseen: { id: string; tier: number; queuedAt: number }[] = []
   let newCount = 0
+  let globalPrimaryCount = 0
+  let deferred = 0
   for (const id of new Set(wordIds)) {
     const item = progress[id]
     const introduced = introductions[id] ?? item?.introducedAt
@@ -130,22 +134,35 @@ export function dailyAvailability(wordIds: readonly string[], progress: Progress
     if (introducedToday) newCount++
     const frequency = wordFrequency(preferences, id)
     if (frequency === 'paused') continue
+    const inScope = !theme.ids || theme.ids.has(id)
     if (!item) {
+      if (!inScope) continue
       if (introduced !== undefined) unfinished.push(id)
       else {
         const queuedAt = preferences[id]?.priority?.value
-        const tier = queuedAt != null ? 0 : { often: 1, normal: 2, rare: 3 }[frequency]
+        const priority = theme.priorities?.get(id)
+        if (!theme.ids && priority === 'later' && queuedAt == null && frequency !== 'often') {
+          deferred++
+          continue
+        }
+        const tier = queuedAt != null ? 0 : frequency === 'often' ? 1
+          : frequency === 'rare' ? 4 : priority === 'focus' ? 2 : 3
         unseen.push({ id, tier, queuedAt: queuedAt ?? 0 })
       }
     } else if (effectiveSchedule(item, frequency)!.dueAt <= now) {
-      if (completed.has(id) || introducedToday || isRetry(item, day, settings.timeZone)) retries.push(id)
-      else primary.push(id)
+      if (completed.has(id) || introducedToday || isRetry(item, day, settings.timeZone)) {
+        if (inScope) retries.push(id)
+      } else {
+        globalPrimaryCount++
+        if (inScope) primary.push(id)
+      }
     }
   }
-  const newPaused = settings.adaptive && primary.length > remainingReviews && unseen.length > 0 && newCount < settings.newLimit
+  const newPaused = settings.adaptive && globalPrimaryCount > remainingReviews && unseen.length > 0 && newCount < settings.newLimit
   const fresh = newPaused ? [] : unseen.sort((a, b) => a.tier - b.tier || a.queuedAt - b.queuedAt)
     .slice(0, Math.max(0, settings.newLimit - newCount)).map(({ id }) => id)
-  return { goal, remainingReviews, primary, retries, unfinished, fresh, newPaused, newCount, due: primary.length + retries.length }
+  return { goal, remainingReviews, primary, retries, unfinished, fresh, newPaused, newCount,
+    newDeferred: deferred > 0 && unseen.length === 0, due: primary.length + retries.length }
 }
 
 type Availability = ReturnType<typeof dailyAvailability>
