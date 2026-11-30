@@ -175,7 +175,8 @@ h1 span { color: var(--green); font-family: Georgia, 'Noto Sans Greek', serif; f
 .example-translation { margin: 4px 0 0; color: #73766c; font-size: 13px; line-height: 1.5; }
 .example-locked { margin: 0; padding: 12px 13px; border-radius: 10px; background: #f6f6f2; color: #92938a; font-size: 13px; line-height: 1.5; }
 .review-ratings { margin-top: 15px; }
-.rating-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rating-question { margin: 0 0 6px; color: #586151; font-size: 13px; line-height: 1.4; text-align: center; }
+.rating-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
 .rating-button { display: flex; min-height: 50px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid rgba(58, 59, 50, .1); border-radius: 10px; background: #fff; color: #454a40; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
 .rating-button:hover { transform: translateY(-1px); border-color: #aab69f; background: #f8f9f6; }
 .rating-button strong { font-size: 12px; }
@@ -445,7 +446,7 @@ h1 span { color: var(--green); font-family: Georgia, 'Noto Sans Greek', serif; f
 .daily-study .shuffle-card span { font-size: 22px; }
 .daily-study .review-ratings { margin-top: 8px; }
 .daily-study .rating-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.daily-study .rating-button { text-wrap: balance; padding: 5px; }
+.daily-study .rating-button { min-height: 48px; text-wrap: balance; padding: 5px; }
 .daily-study .rating-button span { color: #5e6757; }
 .daily-study .session-complete { min-height: 240px; padding: 22px 12px; }
 .daily-study .session-complete p { color: #5b6356; }
