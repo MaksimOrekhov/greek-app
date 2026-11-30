@@ -34,6 +34,7 @@ function fixedQuestion(id: string, topicId: string, input: StaticQuestionInput):
 }
 
 const instruction = 'Вставь в пропуск подходящее слово.'
+const ageFormInstruction = 'Выбери форму по изученной модели выражения возраста.'
 
 export const trainerFillGapQuestions: FillGapQuestion[] = [
   fixedQuestion('pronouns-i-here', 'personal-pronouns', {
@@ -748,6 +749,586 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     instruction, sentenceBefore: '', sentenceAfter: ' σκύλος είναι στο σπίτι.', hint: 'Коричневая собака дома.',
     choices: ['Ο καφέ', 'Η καφέ', 'Το καφέ'], correct: 'Ο καφέ',
     explanation: 'Σκύλος мужского рода, хотя русское «собака» женского. Подходит Ο καφέ σκύλος. Цвет καφέ не изменяется.',
+  }),
+  fixedQuestion('present-tense-actions-speak-we', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' ελληνικά στο σπίτι.', hint: 'Мы говорим дома по-гречески.',
+    choices: ['μιλάμε', 'μιλάς', 'μιλάτε'], correct: 'μιλάμε',
+    explanation: 'Εμείς — «мы», поэтому μιλάμε. Прочие формы обращены к одному или нескольким собеседникам.',
+  }),
+  fixedQuestion('present-tense-actions-speak-i', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' λίγο γαλλικά.', hint: 'Я немного говорю по-французски.',
+    choices: ['μιλάω', 'μιλάει', 'μιλάς'], correct: 'μιλάω',
+    explanation: 'Εγώ обозначает говорящего. Μιλάει — о другом человеке, μιλάς — о собеседнике.',
+  }),
+  fixedQuestion('present-tense-actions-speak-you', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ ', sentenceAfter: ' αγγλικά;', hint: 'Ты говоришь по-английски?',
+    choices: ['μιλάς', 'μιλάω', 'μιλάμε'], correct: 'μιλάς',
+    explanation: 'Форма μιλάς относится к одному собеседнику. Μιλάω — «я говорю», μιλάμε — «мы говорим».',
+  }),
+  fixedQuestion('present-tense-actions-speak-they', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα παιδιά ', sentenceAfter: ' ελληνικά με τη γιαγιά τους.', hint: 'Дети говорят с бабушкой по-гречески.',
+    choices: ['μιλάνε', 'μιλάτε', 'μιλάει'], correct: 'μιλάνε',
+    explanation: 'Τα παιδιά — несколько человек. Μιλάτε обращено к собеседникам, μιλάει говорит об одном человеке.',
+  }),
+  fixedQuestion('present-tense-actions-speak-not', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Δεν ', sentenceAfter: ' ρωσικά, κύριε Νίκο;', hint: 'Вы не говорите по-русски, господин Никос?',
+    choices: ['μιλάτε', 'μιλάς', 'μιλάνε'], correct: 'μιλάτε',
+    explanation: 'При вежливом обращении подходит μιλάτε. Μιλάς — обращение на «ты», μιλάνε — «они говорят».',
+  }),
+  fixedQuestion('present-tense-actions-hungry-i', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' πολύ σήμερα.', hint: 'Я сегодня очень голоден.',
+    choices: ['πεινάω', 'πεινάμε', 'πεινάει'], correct: 'πεινάω',
+    explanation: 'Πεινάω передаёт состояние говорящего. Πεινάμε — о нас, πεινάει — о другом человеке.',
+  }),
+  fixedQuestion('present-tense-actions-hungry-singular', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Παιδί μου, ', sentenceAfter: '; Έχω ψωμί.', hint: 'Дитя моё, ты хочешь есть? У меня есть хлеб.',
+    choices: ['πεινάς', 'πεινάτε', 'πεινάμε'], correct: 'πεινάς',
+    explanation: 'Форма πεινάς адресована одному человеку на «ты». Πεινάτε — «вы», πεινάμε — «мы».',
+  }),
+  fixedQuestion('present-tense-actions-hungry-children', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα παιδιά ', sentenceAfter: ' μετά το σχολείο.', hint: 'Дети хотят есть после школы.',
+    choices: ['πεινάνε', 'πεινάει', 'πεινάτε'], correct: 'πεινάνε',
+    explanation: 'Πεινάνε относится к детям. Πεινάει — об одном человеке, πεινάτε — о собеседниках.',
+  }),
+  fixedQuestion('present-tense-actions-hungry-group', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσείς ', sentenceAfter: ' ή θέλετε μόνο νερό;', hint: 'Вы хотите есть или хотите только воды?',
+    choices: ['πεινάτε', 'πεινάς', 'πεινάμε'], correct: 'πεινάτε',
+    explanation: 'Εσείς требует πεινάτε. Πεινάς — форма для одного «ты», πεινάμε — про нас.',
+  }),
+  fixedQuestion('present-tense-actions-thirsty-you', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Νίκο, ', sentenceAfter: '; Έχει νερό στο ψυγείο.', hint: 'Никос, ты хочешь пить? В холодильнике есть вода.',
+    choices: ['διψάς', 'διψάω', 'διψάτε'], correct: 'διψάς',
+    explanation: 'Дружеское обращение к Никосу требует διψάς. Διψάω — про себя, διψάτε — «вы».',
+  }),
+  fixedQuestion('present-tense-actions-thirsty-we', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' μετά το μάθημα.', hint: 'Мы хотим пить после урока.',
+    choices: ['διψάμε', 'διψάει', 'διψάνε'], correct: 'διψάμε',
+    explanation: 'Διψάμε — про нас, διψάει — про одного человека, διψάνε — про других людей.',
+  }),
+  fixedQuestion('present-tense-actions-thirsty-not', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Η Άννα δεν ', sentenceAfter: '.', hint: 'Анна не хочет пить.',
+    choices: ['διψάει', 'διψάς', 'διψάμε'], correct: 'διψάει',
+    explanation: 'Подлежащее η Άννα, поэтому διψάει. Διψάς обращено к собеседнику, διψάμε — «мы».',
+  }),
+  fixedQuestion('present-tense-actions-love-one', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Ο Γιάννης ', sentenceAfter: ' τη θάλασσα.', hint: 'Яннис любит море.',
+    choices: ['αγαπάει', 'αγαπάνε', 'αγαπάς'], correct: 'αγαπάει',
+    explanation: 'Ο Γιάννης — один человек, поэтому αγαπάει. Αγαπάνε — «они», αγαπάς — «ты».',
+  }),
+  fixedQuestion('present-tense-actions-love-grandma', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' τη γιαγιά μου.', hint: 'Я люблю свою бабушку.',
+    choices: ['αγαπάω', 'αγαπάει', 'αγαπάμε'], correct: 'αγαπάω',
+    explanation: 'Εγώ требует αγαπάω. Αγαπάει относится к другому человеку, αγαπάμε включает и других людей.',
+  }),
+  fixedQuestion('present-tense-actions-love-music', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Ο Νίκος και η Έλενα ', sentenceAfter: ' τη μουσική.', hint: 'Никос и Элена любят музыку.',
+    choices: ['αγαπάνε', 'αγαπάει', 'αγαπάτε'], correct: 'αγαπάνε',
+    explanation: 'Речь о двух людях, подходит αγαπάνε. Αγαπάει — об одном, αγαπάτε — «вы».',
+  }),
+  fixedQuestion('present-tense-actions-stop-bus', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Πού ', sentenceAfter: ' το λεωφορείο για το κέντρο;', hint: 'Где останавливается автобус до центра?',
+    choices: ['σταματάει', 'σταματάνε', 'σταματάς'], correct: 'σταματάει',
+    explanation: 'Το λεωφορείο — один автобус, поэтому σταματάει. Другие варианты относятся к нескольким действующим лицам или к собеседнику.',
+  }),
+  fixedQuestion('present-tense-actions-stop-we', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' εδώ και πάμε με τα πόδια.', hint: 'Мы останавливаемся здесь и идём пешком.',
+    choices: ['σταματάμε', 'σταματάτε', 'σταματάει'], correct: 'σταματάμε',
+    explanation: 'Εμείς и πάμε говорят о нас. Σταματάτε — «вы останавливаетесь», σταματάει — «он останавливается».',
+  }),
+  fixedQuestion('present-tense-actions-sing-one', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Η αδελφή μου ', sentenceAfter: ' στο σπίτι.', hint: 'Моя сестра поёт дома.',
+    choices: ['τραγουδάει', 'τραγουδάμε', 'τραγουδάς'], correct: 'τραγουδάει',
+    explanation: 'Говорим об одной сестре, поэтому τραγουδάει. Τραγουδάμε — «мы», τραγουδάς — «ты».',
+  }),
+  fixedQuestion('present-tense-actions-sing-they', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Ο Νίκος και η Μαρία ', sentenceAfter: ' μαζί.', hint: 'Никос и Мария поют вместе.',
+    choices: ['τραγουδάνε', 'τραγουδάμε', 'τραγουδάει'], correct: 'τραγουδάνε',
+    explanation: 'Два человека — τραγουδάνε. Τραγουδάμε включает говорящего, τραγουδάει относится к одному.',
+  }),
+  fixedQuestion('present-tense-actions-study-i', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' ελληνικά κάθε βράδυ.', hint: 'Я занимаюсь греческим каждый вечер.',
+    choices: ['μελετάω', 'μελετάς', 'μελετάνε'], correct: 'μελετάω',
+    explanation: 'Μελετάω обозначает действие говорящего. Μελετάς относится к «ты», μελετάνε — к «они».',
+  }),
+  fixedQuestion('present-tense-actions-study-you', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσείς ', sentenceAfter: ' μαζί μετά το μάθημα;', hint: 'Вы занимаетесь вместе после урока?',
+    choices: ['μελετάτε', 'μελετάμε', 'μελετάει'], correct: 'μελετάτε',
+    explanation: 'С εσείς употребляется μελετάτε. Μελετάμε — «мы», μελετάει — «он / она».',
+  }),
+  fixedQuestion('present-tense-actions-pass-bus', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Το λεωφορείο δεν ', sentenceAfter: ' από την πλατεία.', hint: 'Автобус не проезжает через площадь.',
+    choices: ['περνάει', 'περνάμε', 'περνάνε'], correct: 'περνάει',
+    explanation: 'Речь об одном автобусе, поэтому περνάει. Περνάμε — про нас, περνάνε — про несколько человек или предметов.',
+  }),
+  fixedQuestion('present-tense-actions-pass-we', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' από το κέντρο κάθε πρωί.', hint: 'Мы проезжаем через центр каждое утро.',
+    choices: ['περνάμε', 'περνάτε', 'περνάει'], correct: 'περνάμε',
+    explanation: 'С εμείς употребляется περνάμε. Περνάτε относится к собеседникам, περνάει — к одному человеку или предмету.',
+  }),
+  fixedQuestion('present-tense-actions-ask-you', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ ', sentenceAfter: ' τον οδηγό ή τη Μαρία;', hint: 'Ты спрашиваешь водителя или Марию?',
+    choices: ['ρωτάς', 'ρωτάει', 'ρωτάω'], correct: 'ρωτάς',
+    explanation: 'Ρωτάς — вопрос о действии собеседника. Ρωτάει — о другом человеке, ρωτάω — о себе.',
+  }),
+  fixedQuestion('present-tense-actions-ask-class', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Οι μαθητές ', sentenceAfter: ' τον δάσκαλο.', hint: 'Ученики спрашивают учителя.',
+    choices: ['ρωτάνε', 'ρωτάει', 'ρωτάτε'], correct: 'ρωτάνε',
+    explanation: 'Οι μαθητές — несколько учеников, поэтому ρωτάνε. Ρωτάει — об одном, ρωτάτε — «вы».',
+  }),
+  fixedQuestion('present-tense-actions-go-we', 'present-tense-actions', {
+    instruction, sentenceBefore: '', sentenceAfter: ' στην ταβέρνα, Μαρία;', hint: 'Мария, пойдём в таверну?',
+    choices: ['Πάμε', 'Πας', 'Πάει'], correct: 'Πάμε',
+    explanation: 'Πάμε включает обоих. Πας задаёт вопрос только Марии, πάει спрашивает о третьем лице.',
+  }),
+  fixedQuestion('present-tense-actions-go-friends', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Οι φίλοι μου ', sentenceAfter: ' στο σινεμά κάθε Παρασκευή.', hint: 'Мои друзья ходят в кино каждую пятницу.',
+    choices: ['πηγαίνουν', 'πηγαίνουμε', 'πηγαίνει'], correct: 'πηγαίνουν',
+    explanation: 'Οι φίλοι — «они», поэтому πηγαίνουν. Πηγαίνουμε — «мы», πηγαίνει — об одном человеке.',
+  }),
+  fixedQuestion('present-tense-actions-go-vocative', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Κώστα, πού ', sentenceAfter: ' τώρα;', hint: 'Костас, ты куда сейчас идёшь?',
+    choices: ['πας', 'πάει', 'πάμε'], correct: 'πας',
+    explanation: 'Форма πας обращена к Костасу. Πάει — об одном другом человеке, πάμε — «мы».',
+  }),
+  fixedQuestion('present-tense-actions-neither-drinks', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Δεν πίνουμε ούτε καφέ ', sentenceAfter: ' τσάι.', hint: 'Мы не пьём ни кофе, ни чай.',
+    choices: ['ούτε', 'αλλά', 'για'], correct: 'ούτε',
+    explanation: 'Второе ούτε завершает «ни … ни». Αλλά вводит противопоставление, για указывает на причину или цель.',
+  }),
+  fixedQuestion('present-tense-actions-neither-wait', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Δεν ', sentenceAfter: ' ούτε τον Νίκο ούτε τη Μαρία.', hint: 'Я не жду ни Никоса, ни Марию.',
+    choices: ['περιμένω', 'περιμένεις', 'περιμένουμε'], correct: 'περιμένω',
+    explanation: 'Περιμένω говорит о себе. Περιμένεις — о собеседнике, περιμένουμε — о нас.',
+  }),
+  fixedQuestion('directions-and-movement-right-first', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Μετά το σχολείο στρίβετε ', sentenceAfter: '.', hint: 'После школы поверните направо.',
+    choices: ['δεξιά', 'αριστερά', 'πίσω'], correct: 'δεξιά',
+    explanation: 'Δεξιά — направо; αριστερά — налево, πίσω — назад.',
+  }),
+  fixedQuestion('directions-and-movement-left-town', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Στη γωνία στρίβω ', sentenceAfter: '.', hint: 'На углу я поворачиваю налево.',
+    choices: ['αριστερά', 'δεξιά', 'πίσω'], correct: 'αριστερά',
+    explanation: 'Αριστερά означает налево; остальные направления — направо и назад.',
+  }),
+  fixedQuestion('directions-and-movement-straight-square', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Πηγαίνετε ', sentenceAfter: ' μέχρι την πλατεία.', hint: 'Идите прямо до площади.',
+    choices: ['ευθεία', 'δεξιά', 'αριστερά'], correct: 'ευθεία',
+    explanation: 'Ευθεία предлагает продолжать прямо, δεξιά и αριστερά задают боковое направление.',
+  }),
+  fixedQuestion('directions-and-movement-inside-rain', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Κάνει κρύο. Έλα ', sentenceAfter: '!', hint: 'Холодно. Заходи внутрь!',
+    choices: ['μέσα', 'έξω', 'επάνω'], correct: 'μέσα',
+    explanation: 'Μέσα направляет внутрь помещения, έξω — наружу, επάνω — наверх.',
+  }),
+  fixedQuestion('directions-and-movement-outside-children', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Τα παιδιά παίζουν ', sentenceAfter: '.', hint: 'Дети играют на улице.',
+    choices: ['έξω', 'μέσα', 'επάνω'], correct: 'έξω',
+    explanation: 'Έξω означает «снаружи»; μέσα — внутри, επάνω — наверху.',
+  }),
+  fixedQuestion('directions-and-movement-near-stop', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Η στάση είναι ', sentenceAfter: ' στο σπίτι μου.', hint: 'Остановка рядом с моим домом.',
+    choices: ['κοντά', 'μέσα', 'έξω'], correct: 'κοντά',
+    explanation: 'Κοντά στο передаёт близость к дому. Μέσα — внутри, έξω — снаружи.',
+  }),
+  fixedQuestion('directions-and-movement-far-museum', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Το μουσείο είναι ', sentenceAfter: ' από τη θάλασσα.', hint: 'Музей далеко от моря.',
+    choices: ['μακριά', 'απέναντι', 'έξω'], correct: 'μακριά',
+    explanation: 'Μακριά από описывает расстояние. Απέναντι — напротив, έξω — вне.',
+  }),
+  fixedQuestion('directions-and-movement-opposite-school', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Η τράπεζα είναι ', sentenceAfter: ' από το σχολείο.', hint: 'Банк напротив школы.',
+    choices: ['απέναντι', 'μακριά', 'έξω'], correct: 'απέναντι',
+    explanation: 'Απέναντι από указывает, что банк напротив. Μακριά говорит о расстоянии, έξω — о положении снаружи.',
+  }),
+  fixedQuestion('directions-and-movement-at-corner', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Το φαρμακείο είναι στη ', sentenceAfter: '.', hint: 'Аптека находится на углу.',
+    choices: ['γωνία', 'στάση', 'θάλασσα'], correct: 'γωνία',
+    explanation: 'Στη γωνία — на углу. Στη στάση — на остановке, στη θάλασσα — у моря.',
+  }),
+  fixedQuestion('directions-and-movement-two-blocks', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Η στάση είναι δύο τετράγωνα ', sentenceAfter: '.', hint: 'Остановка на два квартала дальше.',
+    choices: ['παρακάτω', 'πάνω', 'απέναντι'], correct: 'παρακάτω',
+    explanation: 'Παρακάτω здесь показывает, как далеко идти дальше. Πάνω — наверху, απέναντι — напротив.',
+  }),
+  fixedQuestion('directions-and-movement-upstairs', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Από τον πρώτο όροφο ', sentenceAfter: ' στον δεύτερο όροφο.', hint: 'С первого этажа я поднимаюсь на второй.',
+    choices: ['ανεβαίνω', 'κατεβαίνω', 'βγαίνω'], correct: 'ανεβαίνω',
+    explanation: 'Ανεβαίνω — двигаться вверх. Κατεβαίνω — спускаться, βγαίνω — выходить.',
+  }),
+  fixedQuestion('directions-and-movement-downstairs', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Από τον τρίτο όροφο ', sentenceAfter: ' στον πρώτο όροφο.', hint: 'Я спускаюсь с третьего этажа на первый.',
+    choices: ['κατεβαίνω', 'ανεβαίνω', 'μένω'], correct: 'κατεβαίνω',
+    explanation: 'Κατεβαίνω показывает спуск. Ανεβαίνω задаёт подъём, μένω — пребывание.',
+  }),
+  fixedQuestion('directions-and-movement-enter', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Τώρα ', sentenceAfter: ' στο μουσείο.', hint: 'Сейчас мы входим в музей.',
+    choices: ['μπαίνουμε', 'βγαίνουμε', 'μένουμε'], correct: 'μπαίνουμε',
+    explanation: 'Μπαίνουμε — входим. Βγαίνουμε показывает выход, μένουμε — пребывание.',
+  }),
+  fixedQuestion('directions-and-movement-leave', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Πρώτα ', sentenceAfter: ' από το σπίτι και μετά πάμε στο σχολείο.', hint: 'Сначала мы выходим из дома, потом идём в школу.',
+    choices: ['βγαίνουμε', 'μπαίνουμε', 'μένουμε'], correct: 'βγαίνουμε',
+    explanation: 'Βγαίνουμε από показывает выход. Μπαίνουμε показывает вход, μένουμε — пребывание.',
+  }),
+  fixedQuestion('directions-and-movement-take-bus', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Πάω στην πόλη ', sentenceAfter: '.', hint: 'Я еду в город на автобусе.',
+    choices: ['με το λεωφορείο', 'με τα πόδια', 'με το τρένο'], correct: 'με το λεωφορείο',
+    explanation: 'Με το λεωφορείο обозначает автобус, другие варианты — пешком и на поезде.',
+  }),
+  fixedQuestion('directions-and-movement-on-foot', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Πηγαίνουμε στην πλατεία ', sentenceAfter: '.', hint: 'Мы идём на площадь пешком.',
+    choices: ['με τα πόδια', 'με το μετρό', 'με το λεωφορείο'], correct: 'με τα πόδια',
+    explanation: 'Με τα πόδια — пешком. Остальные фразы обозначают метро и автобус.',
+  }),
+  fixedQuestion('directions-and-movement-turn', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Μετά την πλατεία ', sentenceAfter: ' δεξιά.', hint: 'После площади поверните направо.',
+    choices: ['στρίβετε', 'μπαίνετε', 'κατεβαίνετε'], correct: 'στρίβετε',
+    explanation: 'Στρίβετε δεξιά — поворачиваете направо. Μπαίνετε означает вход, κατεβαίνετε — спуск или выход из транспорта.',
+  }),
+  fixedQuestion('directions-and-movement-pass-theatre', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Το λεωφορείο ', sentenceAfter: ' από το θέατρο και μετά πάει στο κέντρο.', hint: 'Автобус проезжает мимо театра и потом идёт в центр.',
+    choices: ['περνάει', 'φεύγει', 'βγαίνει'], correct: 'περνάει',
+    explanation: 'Περνάει από обозначает проезд через место или мимо него. Φεύγει означает отъезд, βγαίνει — выход из некоторого пространства.',
+  }),
+  fixedQuestion('directions-and-movement-sequence', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Πρώτα πηγαίνετε ευθεία και μετά στρίβετε ', sentenceAfter: '.', hint: 'Сначала идите прямо, потом поверните налево.',
+    choices: ['αριστερά', 'δεξιά', 'πίσω'], correct: 'αριστερά',
+    explanation: 'После прямого участка αριστερά задаёт поворот налево. Два других варианта меняют направление.',
+  }),
+  fixedQuestion('directions-and-movement-past-square', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Στρίβετε δεξιά ', sentenceAfter: ' την πλατεία.', hint: 'Поверните направо после площади.',
+    choices: ['μετά', 'πριν από', 'απέναντι από'], correct: 'μετά',
+    explanation: 'Μετά указывает порядок. Πριν από — до площади, απέναντι από — напротив неё.',
+  }),
+  fixedQuestion('directions-and-movement-meet-outside', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Σε περιμένω ', sentenceAfter: ' από το ξενοδοχείο.', hint: 'Я жду тебя снаружи у гостиницы.',
+    choices: ['έξω', 'απέναντι', 'μακριά'], correct: 'έξω',
+    explanation: 'Έξω από ставит человека снаружи у гостиницы. Απέναντι переносит на другую сторону, μακριά указывает большую дистанцию.',
+  }),
+  fixedQuestion('directions-and-movement-inside-home', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Ο σκύλος είναι ', sentenceAfter: ' στο σπίτι.', hint: 'Собака внутри дома.',
+    choices: ['μέσα', 'κοντά', 'επάνω'], correct: 'μέσα',
+    explanation: 'Μέσα στο уточняет положение внутри. Κοντά — рядом, επάνω — выше.',
+  }),
+  fixedQuestion('directions-and-movement-up-home', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Το δωμάτιό μου είναι ', sentenceAfter: ', στον τρίτο όροφο.', hint: 'Моя комната наверху, на третьем этаже.',
+    choices: ['επάνω', 'κάτω', 'απέναντι'], correct: 'επάνω',
+    explanation: 'Επάνω соответствует «наверху». Κάτω — внизу, απέναντι — напротив.',
+  }),
+  fixedQuestion('directions-and-movement-off-bus', 'directions-and-movement', {
+    instruction, sentenceBefore: 'Το λεωφορείο φτάνει στη στάση. Εδώ ', sentenceAfter: '.', hint: 'Автобус подъезжает к остановке. Здесь мы выходим.',
+    choices: ['κατεβαίνουμε', 'ανεβαίνουμε', 'περιμένουμε'], correct: 'κατεβαίνουμε',
+    explanation: 'В салоне κατεβαίνουμε означает «выходим». Ανεβαίνουμε — садимся в транспорт, περιμένουμε — ждём.',
+  }),
+  fixedQuestion('days-and-parts-of-day-monday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' δουλεύω στο γραφείο.', hint: 'В понедельник я работаю в офисе.',
+    choices: ['Τη Δευτέρα', 'Την Τρίτη', 'Την Πέμπτη'], correct: 'Τη Δευτέρα',
+    explanation: 'Τη Δευτέρα — понедельник. Другие дни — вторник и четверг.',
+  }),
+  fixedQuestion('days-and-parts-of-day-tuesday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' έχω μάθημα ελληνικών.', hint: 'Во вторник у меня урок греческого.',
+    choices: ['Την Τρίτη', 'Την Τετάρτη', 'Την Παρασκευή'], correct: 'Την Τρίτη',
+    explanation: 'Την Τρίτη соответствует вторнику. Остальные варианты — среда и пятница.',
+  }),
+  fixedQuestion('days-and-parts-of-day-wednesday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' δουλεύω στο σπίτι.', hint: 'В среду я работаю дома.',
+    choices: ['Την Τετάρτη', 'Την Τρίτη', 'Την Πέμπτη'], correct: 'Την Τετάρτη',
+    explanation: 'Την Τετάρτη соответствует среде. Остальные варианты называют вторник и четверг.',
+  }),
+  fixedQuestion('days-and-parts-of-day-thursday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' πηγαίνουμε στο μουσείο.', hint: 'В четверг мы идём в музей.',
+    choices: ['Την Πέμπτη', 'Την Παρασκευή', 'Το Σάββατο'], correct: 'Την Πέμπτη',
+    explanation: 'Την Πέμπτη — в четверг. Остальные дни — пятница и суббота.',
+  }),
+  fixedQuestion('days-and-parts-of-day-friday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' πάμε για καφέ.', hint: 'В пятницу мы идём выпить кофе.',
+    choices: ['Την Παρασκευή', 'Τη Δευτέρα', 'Την Κυριακή'], correct: 'Την Παρασκευή',
+    explanation: 'Την Παρασκευή указывает пятницу. Два других варианта указывают понедельник и воскресенье.',
+  }),
+  fixedQuestion('days-and-parts-of-day-saturday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' παίζουμε τάβλι.', hint: 'В субботу мы играем в нарды.',
+    choices: ['Το Σάββατο', 'Την Κυριακή', 'Την Παρασκευή'], correct: 'Το Σάββατο',
+    explanation: 'Το Σάββατο — в субботу. Остальные ответы — воскресенье и пятница.',
+  }),
+  fixedQuestion('days-and-parts-of-day-sunday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' βλέπω τη γιαγιά μου.', hint: 'В воскресенье я вижусь с бабушкой.',
+    choices: ['Την Κυριακή', 'Το Σάββατο', 'Την Τρίτη'], correct: 'Την Κυριακή',
+    explanation: 'Την Κυριακή — в воскресенье. Другие варианты обозначают субботу и вторник.',
+  }),
+  fixedQuestion('days-and-parts-of-day-morning', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' πάω στο σχολείο.', hint: 'Утром я иду в школу.',
+    choices: ['Το πρωί', 'Το βράδυ', 'Το απόγευμα'], correct: 'Το πρωί',
+    explanation: 'Το πρωί — утром. Другие варианты означают вечер или время после полудня.',
+  }),
+  fixedQuestion('days-and-parts-of-day-noon', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' τρώμε στο σπίτι.', hint: 'В полдень мы едим дома.',
+    choices: ['Το μεσημέρι', 'Το πρωί', 'Το βράδυ'], correct: 'Το μεσημέρι',
+    explanation: 'Το μεσημέρι — в полдень. Το πρωί — утром, το βράδυ — вечером.',
+  }),
+  fixedQuestion('days-and-parts-of-day-afternoon', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' έχω μάθημα.', hint: 'Во второй половине дня у меня урок.',
+    choices: ['Το απόγευμα', 'Το πρωί', 'Το βράδυ'], correct: 'Το απόγευμα',
+    explanation: 'Το απόγευμα — время после полудня. Остальные варианты означают утро и вечер.',
+  }),
+  fixedQuestion('days-and-parts-of-day-evening', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' διαβάζω ένα βιβλίο.', hint: 'Вечером я читаю книгу.',
+    choices: ['Το βράδυ', 'Το πρωί', 'Το μεσημέρι'], correct: 'Το βράδυ',
+    explanation: 'Το βράδυ означает «вечером». Другие варианты — утром и в полдень.',
+  }),
+  fixedQuestion('days-and-parts-of-day-every-monday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Κάθε ', sentenceAfter: ' δουλεύω εδώ.', hint: 'Каждый понедельник я работаю здесь.',
+    choices: ['Δευτέρα', 'η Δευτέρα', 'τη Δευτέρα'], correct: 'Δευτέρα',
+    explanation: 'После κάθε название дня стоит без артикля. Формы с η и τη здесь лишние.',
+  }),
+  fixedQuestion('days-and-parts-of-day-every-saturday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Κάθε ', sentenceAfter: ' τρώμε στην ταβέρνα.', hint: 'Каждую субботу мы едим в таверне.',
+    choices: ['Σάββατο', 'το Σάββατο', 'Σαββάτου'], correct: 'Σάββατο',
+    explanation: 'После κάθε нужно обычное название дня, без το. Σαββάτου — «субботы».',
+  }),
+  fixedQuestion('days-and-parts-of-day-every-evening', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Κάθε ', sentenceAfter: ' πίνουμε τσάι.', hint: 'Каждый вечер мы пьём чай.',
+    choices: ['βράδυ', 'το βράδυ', 'βραδιού'], correct: 'βράδυ',
+    explanation: 'После κάθε используем βράδυ. Το βράδυ подходит отдельно для «вечером», βραδιού — «вечера».',
+  }),
+  fixedQuestion('days-and-parts-of-day-every-afternoon', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Κάθε ', sentenceAfter: ' μελετάω ελληνικά.', hint: 'Каждый день после полудня я занимаюсь греческим.',
+    choices: ['απόγευμα', 'το απόγευμα', 'απόγευμα της Τρίτης'], correct: 'απόγευμα',
+    explanation: 'Με κάθε подходит απόγευμα. Артикль лишний после κάθε, указание вторника меняет частоту.',
+  }),
+  fixedQuestion('days-and-parts-of-day-article-monday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Πότε δουλεύεις; — ', sentenceAfter: ' Δευτέρα.', hint: 'Когда ты работаешь? — В понедельник.',
+    choices: ['Τη', 'Η', 'Της'], correct: 'Τη',
+    explanation: 'Для ответа «когда» подходит τη Δευτέρα. Η — название дня, της — форма «понедельника».',
+  }),
+  fixedQuestion('days-and-parts-of-day-article-friday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Πότε πάμε στο θέατρο; — ', sentenceAfter: ' Παρασκευή.', hint: 'Когда мы идём в театр? — В пятницу.',
+    choices: ['Την', 'Η', 'Της'], correct: 'Την',
+    explanation: 'Την Παρασκευή отвечает на «когда». Η называет день, της обозначает «пятницы».',
+  }),
+  fixedQuestion('days-and-parts-of-day-article-noon', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Πότε τρώτε; — ', sentenceAfter: ' μεσημέρι.', hint: 'Когда вы едите? — В полдень.',
+    choices: ['Το', 'Η', 'Ο'], correct: 'Το',
+    explanation: 'Μεσημέρι среднего рода, поэтому το μεσημέρι. Η — женский артикль, ο — мужской.',
+  }),
+  fixedQuestion('days-and-parts-of-day-article-evening', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' βράδυ βλέπω τηλεόραση.', hint: 'Вечером я смотрю телевизор.',
+    choices: ['Το', 'Τον', 'Την'], correct: 'Το',
+    explanation: 'Βράδυ среднего рода, нужен το. Τον относится к мужскому роду, την — к женскому.',
+  }),
+  fixedQuestion('days-and-parts-of-day-answer-weekend', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Πότε πάτε στο μουσείο; — ', sentenceAfter: '.', hint: 'Когда вы идёте в музей? — На выходных.',
+    choices: ['Το σαββατοκύριακο', 'Τώρα', 'Κάθε μέρα'], correct: 'Το σαββατοκύριακο',
+    explanation: 'Το σαββατοκύριακο указывает выходные. Τώρα — сейчас, κάθε μέρα — каждый день.',
+  }),
+  fixedQuestion('days-and-parts-of-day-answer-morning', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Πότε φεύγει η Μαρία; — ', sentenceAfter: '.', hint: 'Когда уезжает Мария? — Завтра утром.',
+    choices: ['Αύριο το πρωί', 'Σήμερα το πρωί', 'Αύριο το βράδυ'], correct: 'Αύριο το πρωί',
+    explanation: 'Αύριο το πρωί передаёт и «завтра», и «утром». В одном отвлекающем варианте меняется день, в другом — часть суток.',
+  }),
+  fixedQuestion('days-and-parts-of-day-combined-thursday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Την Πέμπτη ', sentenceAfter: ' πάμε σινεμά.', hint: 'В четверг вечером мы идём в кино.',
+    choices: ['το βράδυ', 'το μεσημέρι', 'το πρωί'], correct: 'το βράδυ',
+    explanation: 'Το βράδυ указывает вечер в уже названный четверг. Остальные варианты — полдень и утро.',
+  }),
+  fixedQuestion('days-and-parts-of-day-combined-tuesday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' το απόγευμα μιλάω με τη Μαρία.', hint: 'Во вторник после полудня я разговариваю с Марией.',
+    choices: ['Την Τρίτη', 'Την Τετάρτη', 'Την Πέμπτη'], correct: 'Την Τρίτη',
+    explanation: 'Указание Την Τρίτη даёт нужный день, а το απόγευμα уже указывает часть дня.',
+  }),
+  fixedQuestion('days-and-parts-of-day-every-sunday', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: '', sentenceAfter: ' Κυριακή τρώμε μαζί.', hint: 'Каждое воскресенье мы едим вместе.',
+    choices: ['Κάθε', 'Την', 'Αυτή την'], correct: 'Κάθε',
+    explanation: 'Κάθε передаёт регулярность. Την и αυτή την указывают на конкретное воскресенье.',
+  }),
+  fixedQuestion('age-and-numbers-ask-friend', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Πόσων χρονών ', sentenceAfter: ', Μαρία;', hint: 'Мария, сколько тебе лет?',
+    choices: ['είσαι', 'είμαι', 'είναι'], correct: 'είσαι',
+    explanation: 'Είσαι обращено к Марии. Είμαι означает «я», είναι — о другом человеке.',
+  }),
+  fixedQuestion('age-and-numbers-ask-daughter', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Πόσων χρονών ', sentenceAfter: ' η κόρη σου;', hint: 'Сколько лет твоей дочери?',
+    choices: ['είναι', 'είσαι', 'είστε'], correct: 'είναι',
+    explanation: 'Речь о дочери, поэтому είναι. Είσαι относится к одному «ты», είστε — к «вы».',
+  }),
+  fixedQuestion('age-and-numbers-ask-parents', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Πόσων χρονών ', sentenceAfter: ' οι γονείς σου;', hint: 'Сколько лет твоим родителям?',
+    choices: ['είναι', 'είστε', 'είμαστε'], correct: 'είναι',
+    explanation: 'Είναι подходит, когда спрашивают о родителях. Είστε — «вы», είμαστε — «мы».',
+  }),
+  fixedQuestion('age-and-numbers-i-thirty', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' τριάντα χρονών.', hint: 'Мне тридцать лет.',
+    choices: ['είμαι', 'είσαι', 'είναι'], correct: 'είμαι',
+    explanation: 'Είμαι относится к говорящему. Остальные формы — для «ты» и для третьего лица.',
+  }),
+  fixedQuestion('age-and-numbers-he-six', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Ο γιος της ', sentenceAfter: ' έξι χρονών.', hint: 'Её сыну шесть лет.',
+    choices: ['είναι', 'είσαι', 'είμαστε'], correct: 'είναι',
+    explanation: 'Είναι относится к сыну. Είσαι — «ты», είμαστε — «мы».',
+  }),
+  fixedQuestion('age-and-numbers-we-twenty', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' είκοσι χρονών.', hint: 'Нам двадцать лет.',
+    choices: ['είμαστε', 'είστε', 'είναι'], correct: 'είμαστε',
+    explanation: 'Εμείς требует είμαστε. Είστε обращено к «вы», είναι говорит о других.',
+  }),
+  fixedQuestion('age-and-numbers-you-forty', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Κύριε Νίκο, ', sentenceAfter: ' σαράντα χρονών;', hint: 'Господин Никос, вам сорок лет?',
+    choices: ['είστε', 'είμαστε', 'είναι'], correct: 'είστε',
+    explanation: 'Είστε уместно в вежливом вопросе. Είμαστε — «нам», είναι — о других.',
+  }),
+  fixedQuestion('age-and-numbers-one-21', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Η Ελένη είναι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Элени двадцать один год.',
+    choices: ['ενός', 'τριών', 'τεσσάρων'], correct: 'ενός',
+    explanation: 'Ενός даёт 21. Τριών даёт 23, τεσσάρων — 24.',
+  }),
+  fixedQuestion('age-and-numbers-three-23', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Είμαι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Мне двадцать три года.',
+    choices: ['τριών', 'ενός', 'τεσσάρων'], correct: 'τριών',
+    explanation: 'Τριών даёт 23. С ενός получится 21, с τεσσάρων — 24.',
+  }),
+  fixedQuestion('age-and-numbers-four-24', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Ο αδελφός μου είναι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Моему брату двадцать четыре года.',
+    choices: ['τεσσάρων', 'τριών', 'ενός'], correct: 'τεσσάρων',
+    explanation: 'Τεσσάρων соответствует 24. Два других варианта дают 23 и 21.',
+  }),
+  fixedQuestion('age-and-numbers-one-41', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Η μητέρα μου είναι σαράντα ', sentenceAfter: ' χρονών.', hint: 'Моей маме сорок один год.',
+    choices: ['ενός', 'τριών', 'τεσσάρων'], correct: 'ενός',
+    explanation: 'Ενός после σαράντα даёт 41. Прочие ответы дают 43 и 44.',
+  }),
+  fixedQuestion('age-and-numbers-three-43', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Ο πατέρας μου είναι σαράντα ', sentenceAfter: ' χρονών.', hint: 'Моему папе сорок три года.',
+    choices: ['τριών', 'τεσσάρων', 'ενός'], correct: 'τριών',
+    explanation: 'Τριών после σαράντα даёт 43. Прочие варианты — 44 и 41.',
+  }),
+  fixedQuestion('age-and-numbers-four-34', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Η αδελφή μου είναι τριάντα ', sentenceAfter: ' χρονών.', hint: 'Моей сестре тридцать четыре года.',
+    choices: ['τεσσάρων', 'ενός', 'τριών'], correct: 'τεσσάρων',
+    explanation: 'Τεσσάρων после τριάντα даёт 34. С ενός было бы 31, с τριών — 33.',
+  }),
+  fixedQuestion('age-and-numbers-age-not-where', 'age-and-numbers', {
+    instruction, sentenceBefore: '', sentenceAfter: ' είναι η Άννα; — Είναι δεκαέξι χρονών.', hint: 'Сколько лет Анне? — Ей шестнадцать.',
+    choices: ['Πόσων χρονών', 'Πού', 'Πώς'], correct: 'Πόσων χρονών',
+    explanation: 'Πόσων χρονών спрашивает о возрасте. Πού — «где», πώς — «как».',
+  }),
+  fixedQuestion('age-and-numbers-age-not-time', 'age-and-numbers', {
+    instruction, sentenceBefore: '', sentenceAfter: ' είσαι; — Είμαι δεκαοκτώ χρονών.', hint: 'Сколько тебе лет? — Мне восемнадцать.',
+    choices: ['Πόσων χρονών', 'Τι ώρα', 'Από πού'], correct: 'Πόσων χρονών',
+    explanation: 'Πόσων χρονών объясняет ответ о возрасте. Τι ώρα спрашивает о времени, από πού — об исходном месте.',
+  }),
+  fixedQuestion('age-and-numbers-dialogue-twenty-one', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Πόσων χρονών είσαι; — ', sentenceAfter: ' είκοσι ενός χρονών.', hint: 'Сколько тебе лет? — Мне двадцать один год.',
+    choices: ['Είμαι', 'Είσαι', 'Είναι'], correct: 'Είμαι',
+    explanation: 'В ответе человек говорит о себе, поэтому είμαι. Είσαι относилось бы к собеседнику, είναι — к третьему лицу.',
+  }),
+  fixedQuestion('age-and-numbers-twins', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Η Μαρία κι εγώ ', sentenceAfter: ' είκοσι τριών χρονών.', hint: 'Нам с Марией по двадцать три года.',
+    choices: ['είμαστε', 'είστε', 'είναι'], correct: 'είμαστε',
+    explanation: 'Мария и я — «мы», поэтому είμαστε. Είστε — «вы», είναι — «они».',
+  }),
+  fixedQuestion('age-and-numbers-same-age', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Ο Πέτρος και η Μαρία ', sentenceAfter: ' είκοσι τεσσάρων χρονών.', hint: 'Петросу и Марии по двадцать четыре года.',
+    choices: ['είναι', 'είμαστε', 'είστε'], correct: 'είναι',
+    explanation: 'Ο Πέτρος και η Μαρία — «они», поэтому είναι. Είμαστε включает говорящего, είστε обращено к собеседникам.',
+  }),
+  fixedQuestion('age-and-numbers-older-count', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Η γιαγιά μου είναι ', sentenceAfter: ' χρονών.', hint: 'Моей бабушке семьдесят лет.',
+    choices: ['εβδομήντα', 'εξήντα', 'ογδόντα'], correct: 'εβδομήντα',
+    explanation: 'Εβδομήντα — 70, εξήντα — 60, ογδόντα — 80. Здесь формы чисел сохраняются.',
+  }),
+  fixedQuestion('age-and-numbers-age-child', 'age-and-numbers', {
+    instruction, sentenceBefore: 'Η κόρη μου είναι ', sentenceAfter: ' χρονών.', hint: 'Моей дочери девять лет.',
+    choices: ['εννιά', 'έξι', 'οκτώ'], correct: 'εννιά',
+    explanation: 'Εννιά означает девять. Έξι и οκτώ дают шесть и восемь.',
+  }),
+  fixedQuestion('age-and-numbers-form-21', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Είμαι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Мне двадцать один год.',
+    choices: ['ενός', 'ένα', 'έναν'], correct: 'ενός',
+    explanation: 'При счёте 21 — είκοσι ένα. В полном ответе перед χρονών используется родительный падеж, поэтому είκοσι ενός χρονών.',
+  }),
+  fixedQuestion('age-and-numbers-form-41', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Ο φίλος μου είναι σαράντα ', sentenceAfter: ' χρονών.', hint: 'Моему другу сорок один год.',
+    choices: ['ένα', 'έναν', 'ενός'], correct: 'ενός',
+    explanation: 'При счёте 41 — σαράντα ένα. Для возраста с χρονών нужна форма ενός. Она одинакова для мужчины и женщины.',
+  }),
+  fixedQuestion('age-and-numbers-form-23', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Η φίλη μου είναι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Моей подруге двадцать три года.',
+    choices: ['τρία', 'τριών', 'τρεις'], correct: 'τριών',
+    explanation: 'При счёте 23 — είκοσι τρία. В полном ответе с χρονών число три принимает форму τριών.',
+  }),
+  fixedQuestion('age-and-numbers-form-43', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Η θεία μου είναι σαράντα ', sentenceAfter: ' χρονών.', hint: 'Моей тёте сорок три года.',
+    choices: ['τρεις', 'τρία', 'τριών'], correct: 'τριών',
+    explanation: 'При счёте 43 — σαράντα τρία. Перед χρονών в модели урока используется родительный падеж, поэтому σαράντα τριών χρονών.',
+  }),
+  fixedQuestion('age-and-numbers-form-24', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Η κόρη μου είναι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Моей дочери двадцать четыре года.',
+    choices: ['τεσσάρων', 'τέσσερα', 'τέσσερις'], correct: 'τεσσάρων',
+    explanation: 'При счёте 24 — είκοσι τέσσερα. Перед χρονών число четыре принимает форму τεσσάρων, независимо от пола человека.',
+  }),
+  fixedQuestion('age-and-numbers-form-34', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Ο αδελφός μου είναι τριάντα ', sentenceAfter: ' χρονών.', hint: 'Моему брату тридцать четыре года.',
+    choices: ['τέσσερις', 'τεσσάρων', 'τέσσερα'], correct: 'τεσσάρων',
+    explanation: 'При счёте 34 — τριάντα τέσσερα. В полном ответе с χρονών число четыре стоит в родительном падеже: τριάντα τεσσάρων χρονών.',
+  }),
+  fixedQuestion('object-pronouns-p73-see-reply', 'object-pronouns', {
+    instruction, sentenceBefore: 'Με βλέπεις; — Ναι, ', sentenceAfter: ' βλέπω.', hint: 'Ты меня видишь? — Да, я тебя вижу.',
+    choices: ['σε', 'με', 'τον'], correct: 'σε',
+    explanation: 'В вопросе говорил один человек, отвечает другой. Σε указывает на собеседника, με — на отвечающего, τον — на третьего человека.',
+  }),
+  fixedQuestion('object-pronouns-p73-call-reply', 'object-pronouns', {
+    instruction, sentenceBefore: 'Με φωνάζεις; — Ναι, ', sentenceAfter: ' φωνάζω.', hint: 'Ты меня зовёшь? — Да, я тебя зову.',
+    choices: ['σε', 'με', 'το'], correct: 'σε',
+    explanation: 'Отвечающий зовёт собеседника, поэтому σε. Με обозначало бы самого отвечающего, το — третий референт среднего рода.',
+  }),
+  fixedQuestion('object-pronouns-p73-name', 'object-pronouns', {
+    instruction, sentenceBefore: '', sentenceAfter: ' λένε Ελένη.', hint: 'Меня зовут Элени.',
+    choices: ['Με', 'Σε', 'Τη'], correct: 'Με',
+    explanation: 'Με — «меня». Σε адресовано «тебе», τη указывает на другую женщину.',
+  }),
+  fixedQuestion('object-pronouns-p73-wait', 'object-pronouns', {
+    instruction, sentenceBefore: '', sentenceAfter: ' περιμένω στη στάση.', hint: 'Я жду тебя на остановке.',
+    choices: ['Σε', 'Με', 'Τον'], correct: 'Σε',
+    explanation: 'Περιμένω направлено на собеседника через σε. Με — «меня», τον — «его».',
+  }),
+  fixedQuestion('object-pronouns-p73-understand', 'object-pronouns', {
+    instruction, sentenceBefore: 'Δε ', sentenceAfter: ' καταλαβαίνεις;', hint: 'Ты меня не понимаешь?',
+    choices: ['με', 'σε', 'το'], correct: 'με',
+    explanation: 'Με обозначает говорящего. Σε обозначало бы собеседника как объект, το — что-то третье.',
+  }),
+  fixedQuestion('object-pronouns-p73-see-not', 'object-pronouns', {
+    instruction, sentenceBefore: 'Δε ', sentenceAfter: ' βλέπω από εδώ.', hint: 'Я тебя отсюда не вижу.',
+    choices: ['σε', 'με', 'τη'], correct: 'σε',
+    explanation: 'Σε обозначает собеседника. Με означало бы говорящего, τη — третье лицо женского рода.',
+  }),
+  fixedQuestion('object-pronouns-p73-hear-short', 'object-pronouns', {
+    instruction, sentenceBefore: '', sentenceAfter: ' ακούς τώρα;', hint: 'Ты меня сейчас слышишь?',
+    choices: ['Μ’', 'Σ’', 'Τ’'], correct: 'Μ’',
+    explanation: 'Μ’ — сокращённое με. В вопросе «Ты меня слышишь?» имеется в виду говорящий. Σ’ означает σε («тебя»), а Τ’ может сокращать το или τα и указывает на кого-то или что-то, о чём уже говорили.',
+  }),
+  fixedQuestion('object-pronouns-p73-love-short', 'object-pronouns', {
+    instruction, sentenceBefore: '', sentenceAfter: ' αγαπάω πολύ.', hint: 'Я тебя очень люблю.',
+    choices: ['Σ’', 'Μ’', 'Τ’'], correct: 'Σ’',
+    explanation: 'Σ’ — сокращённое σε. «Я тебя люблю» обращено к собеседнику. Μ’ означает με («меня»), а Τ’ может сокращать το или τα и указывает на кого-то или что-то, о чём уже говорили.',
+  }),
+  fixedQuestion('object-pronouns-p73-thanks', 'object-pronouns', {
+    instruction, sentenceBefore: '', sentenceAfter: ' ευχαριστώ για το βιβλίο.', hint: 'Спасибо тебе за книгу.',
+    choices: ['Σε', 'Με', 'Τον'], correct: 'Σε',
+    explanation: 'Σε указывает на того, с кем говорим. Με означает «меня», τον — «его».',
+  }),
+  fixedQuestion('object-pronouns-p73-speaker-understands', 'object-pronouns', {
+    instruction, sentenceBefore: 'Εγώ σε καταλαβαίνω. Εσύ ', sentenceAfter: ' καταλαβαίνεις;', hint: 'Я тебя понимаю. А ты меня понимаешь?',
+    choices: ['με', 'σε', 'τη'], correct: 'με',
+    explanation: 'Во второй фразе действие собеседника обращено к говорящему, поэтому με. Σε указывает на самого собеседника, τη — на третье лицо женского рода.',
+  }),
+  fixedQuestion('object-pronouns-p73-who-sees', 'object-pronouns', {
+    instruction, sentenceBefore: 'Βλέπεις τη Μαρία; — Ναι, ', sentenceAfter: ' βλέπω.', hint: 'Ты видишь Марию? — Да, я её вижу.',
+    choices: ['τη', 'με', 'σε'], correct: 'τη',
+    explanation: 'Собеседники говорят о Марии. Τη заменяет её имя, με и σε обозначают участников разговора.',
+  }),
+  fixedQuestion('object-pronouns-p73-find-key', 'object-pronouns', {
+    instruction, sentenceBefore: 'Βρίσκεις το κλειδί; — Ναι, ', sentenceAfter: ' βρίσκω.', hint: 'Ты находишь ключ? — Да, я его нахожу.',
+    choices: ['το', 'σε', 'με'], correct: 'το',
+    explanation: 'Το заменяет το κλειδί. Σε относится к собеседнику, με — к тому, кто говорит.',
   }),
 ]
 

@@ -206,3 +206,53 @@
 - **Πειραιάς** — имя города, в банке этой версии проверяются нарицательные. [Муниципалитет Пирея](https://eupolis.piraeus.gov.gr/el/)
 
 Эталон тестов дополнен отдельной таблицей рода. Распределение в 20-вопросной сессии сохраняется независимо от размера банка, история старых ответов и ошибок остаётся совместимой.
+
+## P73/W34.2 — проверка 79 карточек и дней недели
+
+| Словарная запись | Значение в GreekApp | Артикль | Словарь |
+|---|---|---|---|
+| `κύριος` | господин (перед именем); мужчина | ο | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BA%CF%8D%CF%81%CE%B9%CE%BF%CF%82) |
+| `διάλογος` | диалог | ο | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B4%CE%B9%CE%AC%CE%BB%CE%BF%CE%B3%CE%BF%CF%82) |
+| `γωνία` | угол | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B3%CF%89%CE%BD%CE%AF%CE%B1) |
+| `οδός` | улица (особенно в адресах) | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BF%CE%B4%CF%8C%CF%82) |
+| `λεωφόρος` | проспект / широкая улица | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BB%CE%B5%CF%89%CF%86%CF%8C%CF%81%CE%BF%CF%82) |
+| `πρόταση` | предложение (фраза; также идея, предложение что-то сделать) | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%80%CF%81%CF%8C%CF%84%CE%B1%CF%83%CE%B7) |
+| `πάπια` | утка | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%80%CE%AC%CF%80%CE%B9%CE%B1) |
+| `πέτρα` | камень | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%80%CE%AD%CF%84%CF%81%CE%B1) |
+| `φέτα` | фета (сыр); ломтик | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%86%CE%AD%CF%84%CE%B1) |
+| `ντοματοσαλάτα` | салат из помидоров | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BD%CF%84%CE%BF%CE%BC%CE%B1%CF%84%CE%BF%CF%83%CE%B1%CE%BB%CE%AC%CF%84%CE%B1) |
+| `λέξη` | слово | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BB%CE%AD%CE%BE%CE%B7) |
+| `ερώτηση` | вопрос | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B5%CF%81%CF%8E%CF%84%CE%B7%CF%83%CE%B7) |
+| `απάντηση` | ответ | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B1%CF%80%CE%AC%CE%BD%CF%84%CE%B7%CF%83%CE%B7) |
+| `εβδομάδα` | неделя | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B5%CE%B2%CE%B4%CE%BF%CE%BC%CE%AC%CE%B4%CE%B1) |
+| `Δευτέρα` | понедельник | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%94%CE%B5%CF%85%CF%84%CE%AD%CF%81%CE%B1) |
+| `Τετάρτη` | среда | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%A4%CE%B5%CF%84%CE%AC%CF%81%CF%84%CE%B7) |
+| `Πέμπτη` | четверг | η | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%A0%CE%AD%CE%BC%CF%80%CF%84%CE%B7) |
+| `Παρασκευή` | пятница | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%A0%CE%B1%CF%81%CE%B1%CF%83%CE%BA%CE%B5%CF%85%CE%AE) |
+| `δουλειά` | работа / дело | η | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B4%CE%BF%CF%85%CE%BB%CE%B5%CE%B9%CE%AC) |
+| `τετράγωνο` | городской квартал / квадрат | το | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%84%CE%B5%CF%84%CF%81%CE%AC%CE%B3%CF%89%CE%BD%CE%BF) |
+| `σούπερ μάρκετ` | супермаркет | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%83%CE%BF%CF%8D%CF%80%CE%B5%CF%81%20%CE%BC%CE%AC%CF%81%CE%BA%CE%B5%CF%84) |
+| `πρόσωπο` | лицо; действующее лицо (в тексте) | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%80%CF%81%CF%8C%CF%83%CF%89%CF%80%CE%BF) |
+| `σακάκι` | пиджак | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%83%CE%B1%CE%BA%CE%AC%CE%BA%CE%B9) |
+| `καπέλο` | шляпа / головной убор | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BA%CE%B1%CF%80%CE%AD%CE%BB%CE%BF) |
+| `παπί` | утёнок | το | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%80%CE%B1%CF%80%CE%AF) |
+| `λουλούδι` | цветок | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BB%CE%BF%CF%85%CE%BB%CE%BF%CF%8D%CE%B4%CE%B9) |
+| `αρνάκι` | ягнёнок; в меню — мясо ягнёнка | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B1%CF%81%CE%BD%CE%AF) |
+| `φρικασέ` | фрикасе (греческое блюдо из мяса с зеленью) | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%86%CF%81%CE%B9%CE%BA%CE%B1%CF%83%CE%AD) |
+| `μοσχάρι` | телёнок; в меню — телятина / говядина | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BC%CE%BF%CF%83%CF%87%CE%AC%CF%81%CE%B9) |
+| `λουκάνικο` | колбаска / колбаса | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BB%CE%BF%CF%85%CE%BA%CE%AC%CE%BD%CE%B9%CE%BA%CE%BF) |
+| `μετρό` | метро | το | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BC%CE%B5%CF%84%CF%81%CF%8C) |
+| `μεσημέρι` | полдень / середина дня | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BC%CE%B5%CF%83%CE%B7%CE%BC%CE%AD%CF%81%CE%B9) |
+| `απόγευμα` | время после полудня / вторая половина дня | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B1%CF%80%CF%8C%CE%B3%CE%B5%CF%85%CE%BC%CE%B1) |
+| `βράδυ` | вечер | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B2%CF%81%CE%AC%CE%B4%CF%85) |
+| `τάβλι` | нарды | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%84%CE%AC%CE%B2%CE%BB%CE%B9) |
+| `έργο` | произведение; в кино — фильм | το | [Словарная статья](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%AD%CF%81%CE%B3%CE%BF) |
+| `κατάστημα` | магазин / торговая точка | το | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BA%CE%B1%CF%84%CE%AC%CF%83%CF%84%CE%B7%CE%BC%CE%B1) |
+| `Σάββατο` | суббота | το | [Словарная статья](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%A3%CE%AC%CE%B2%CE%B2%CE%B1%CF%84%CE%BF) |
+
+Добавлено **38** записей, в том числе 37 существительных из новой лексики и ранее добавленное **το Σάββατο**. **Η Τρίτη** и **η Κυριακή** уже были в банке. Теперь доступны все семь дней недели. Итог **208** слов, из них **46 ο**, **73 η**, **89 το**.
+
+- **οδηγός** исключён. У существительного в значении «водитель» возможны **ο** и **η**, а карточка не уточняет, о ком речь. [Академия Афин](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BF%CE%B4%CE%B7%CE%B3%CF%8C%CF%82)
+- **τζιν** исключено из-за смешанного словарного значения, в котором есть ткань, джинсы и определение к одежде. Словарь подтверждает **το τζιν** в именном употреблении. [Академия Афин](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%84%CE%B6%CE%B9%CE%BD)
+- **δεσποινίς** оставлено в словаре как форма обращения. Для отдельно показанного именительного словарь даёт **η δεσποινίδα**, а **δεσποινίς** в именительном сопровождает имя собственное. [ЛКН](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B4%CE%B5%CF%83%CF%80%CE%BF%CE%B9%CE%BD%CE%B9%CF%82)
+- Остальные записи партии имеют другую грамматическую функцию. `Ροζ` в карточке изучается как прилагательное.

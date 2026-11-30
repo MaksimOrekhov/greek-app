@@ -592,4 +592,105 @@ export const dialogueQuestions: DialogueQuestion[] = [
     ],
     correctOptionId: 'second', explanation: 'Никос просит указать этаж, куда ему подняться. Квартира Анны на втором этаже.',
   },
+  {
+    id: 'd-p73-street-location', level: 'A1', categoryId: 'places-travel', situationId: 'locate-post-office-near-school', intentId: 'locate-public-service', replySpeaker: 'Κάτοικος',
+    context: [
+      { speaker: 'Επισκέπτης', greek: 'Συγγνώμη, ψάχνω το ταχυδρομείο. Βλέπω το σχολείο. Πού είναι το ταχυδρομείο;', translation: 'Извините, я ищу почту. Я вижу школу. Где почта?' },
+    ],
+    options: [
+      { id: 'post', greek: 'Απέναντι από το σχολείο, στη γωνία.', translation: 'Напротив школы, на углу.', explanation: 'Реплика указывает, где почта относительно знакомого ориентира.' },
+      { id: 'clock', greek: 'Το σχολείο ανοίγει το πρωί.', translation: 'Школа открывается утром.', explanation: 'Это расписание школы, а посетитель ищет почту.' },
+      { id: 'letter', greek: 'Έχω ένα γράμμα για εσάς.', translation: 'У меня для вас письмо.', explanation: 'Сообщение о письме не помогает найти почту.' },
+    ],
+    correctOptionId: 'post', explanation: 'Посетитель просит назвать местоположение почты. Подходящий ответ даёт ориентир.',
+  },
+  {
+    id: 'd-p73-turn-confirmation', level: 'A1', categoryId: 'places-travel', situationId: 'correct-direction-at-square', intentId: 'confirm-turn-direction', replySpeaker: 'Ελένη',
+    context: [
+      { speaker: 'Ελένη', greek: 'Πρώτα πηγαίνεις ευθεία μέχρι την πλατεία. Μετά στρίβεις αριστερά.', translation: 'Сначала идёшь прямо до площади. Затем поворачиваешь налево.' },
+      { speaker: 'Νίκος', greek: 'Στην πλατεία στρίβω δεξιά;', translation: 'На площади я поворачиваю направо?' },
+    ],
+    options: [
+      { id: 'left', greek: 'Στην πλατεία στρίβεις αριστερά.', translation: 'На площади поворачиваешь налево.', explanation: 'Элени повторяет поворот, который только что указала.' },
+      { id: 'right', greek: 'Ναι, στρίβεις δεξιά.', translation: 'Да, поворачиваешь направо.', explanation: 'Реплика подтверждает направление, противоположное указанному Элени.' },
+      { id: 'straight', greek: 'Στην πλατεία συνεχίζεις ευθεία.', translation: 'На площади продолжаешь прямо.', explanation: 'По указанию Элени на площади нужно повернуть.' },
+    ],
+    correctOptionId: 'left', explanation: 'Никос перепутал направление. Элени поправляет его и называет поворот налево.',
+  },
+  {
+    id: 'd-p73-bus-via-centre', level: 'A1', categoryId: 'places-travel', situationId: 'confirm-bus-via-centre', intentId: 'answer-route-yes-no', replySpeaker: 'Οδηγός',
+    context: [
+      { speaker: 'Επιβάτης', greek: 'Συγγνώμη, θέλω να πάω στο κέντρο. Περνάει από εκεί αυτό το λεωφορείο;', translation: 'Извините, я хочу в центр. Этот автобус там проезжает?' },
+    ],
+    options: [
+      { id: 'route', greek: 'Ναι, περνάει από το κέντρο.', translation: 'Да, он проезжает через центр.', explanation: 'Водитель отвечает на вопрос о маршруте автобуса.' },
+      { id: 'fare', greek: 'Το εισιτήριο κάνει δύο ευρώ.', translation: 'Билет стоит два евро.', explanation: 'О стоимости билета пассажир не спрашивал.' },
+      { id: 'time', greek: 'Το λεωφορείο φεύγει το πρωί.', translation: 'Автобус отправляется утром.', explanation: 'Время отправления не говорит, едет ли автобус через центр.' },
+    ],
+    correctOptionId: 'route', explanation: 'Пассажир проверяет маршрут. Цена и время отправления не отвечают на его вопрос.',
+  },
+  {
+    id: 'd-p73-tavern-invitation', level: 'A1', categoryId: 'plans-time', situationId: 'accept-tavern-meet-at-door', intentId: 'accept-and-arrange-meeting', replySpeaker: 'Μαρία',
+    context: [
+      { speaker: 'Μαρία', greek: 'Πεινάω και θέλω να φάμε μαζί στην ταβέρνα δίπλα στο σπίτι μου.', translation: 'Я голодна и хочу, чтобы мы поели вместе в таверне рядом с моим домом.' },
+      { speaker: 'Άννα', greek: 'Πάμε εκεί τώρα; Πού με περιμένεις;', translation: 'Пойдём туда сейчас? Где ты меня ждёшь?' },
+    ],
+    options: [
+      { id: 'meet', greek: 'Ναι, πάμε. Σε περιμένω έξω από την ταβέρνα.', translation: 'Да, пойдём. Я жду тебя у таверны.', explanation: 'Мария соглашается пойти в выбранное место и называет точку встречи.' },
+      { id: 'home', greek: 'Θέλω να φάω μόνη μου στο σπίτι.', translation: 'Я хочу поесть одна дома.', explanation: 'Это противоречит желанию Марии поесть вместе в таверне и не отвечает, где она ждёт.' },
+      { id: 'other', greek: 'Σε περιμένω μέσα στο μουσείο. Πάμε εκεί;', translation: 'Я жду тебя в музее. Пойдём туда?', explanation: 'Собеседницы договариваются о таверне. Музей не относится к их плану.' },
+    ],
+    correctOptionId: 'meet', explanation: 'Мария уже сказала, где и с кем хочет поесть. Ответ должен продвинуть эту договорённость.',
+  },
+  {
+    id: 'd-p73-lunch-order', level: 'A1', categoryId: 'everyday-talk', situationId: 'confirm-water-with-salad', intentId: 'confirm-specific-order', replySpeaker: 'Σερβιτόρος',
+    context: [
+      { speaker: 'Πελάτισσα', greek: 'Μια χωριάτικη σαλάτα, παρακαλώ. Διψάω, αλλά δεν θέλω ούτε καφέ ούτε τσάι. Θέλω ένα ποτήρι νερό.', translation: 'Греческий салат, пожалуйста. Я хочу пить, но не хочу ни кофе, ни чая. Хочу стакан воды.' },
+    ],
+    options: [
+      { id: 'order', greek: 'Μια χωριάτικη σαλάτα κι ένα ποτήρι νερό.', translation: 'Греческий салат и стакан воды.', explanation: 'Официант подтверждает оба пункта заказа.' },
+      { id: 'coffee', greek: 'Μια χωριάτικη σαλάτα κι έναν καφέ.', translation: 'Греческий салат и кофе.', explanation: 'Клиентка прямо отказалась от кофе.' },
+      { id: 'tea', greek: 'Μια χωριάτικη σαλάτα κι ένα τσάι.', translation: 'Греческий салат и чай.', explanation: 'Клиентка попросила воду и отказалась от чая.' },
+    ],
+    correctOptionId: 'order', explanation: 'Официант повторяет салат и воду. Два других напитка исключены явным отказом.',
+  },
+  {
+    id: 'd-p73-class-language', level: 'A1', categoryId: 'about-yourself', situationId: 'choose-common-language-with-beginner', intentId: 'choose-shared-language', replySpeaker: 'Άννα',
+    context: [
+      { speaker: 'Άννα', greek: 'Μιλάω μόνο ελληνικά και αγγλικά.', translation: 'Я говорю только по-гречески и по-английски.' },
+      { speaker: 'Πέτρος', greek: 'Δεν μιλάω ακόμα ελληνικά, αλλά μιλάω αγγλικά. Σε ποια γλώσσα μιλάμε;', translation: 'Я ещё не говорю по-гречески, но говорю по-английски. На каком языке мы поговорим?' },
+    ],
+    options: [
+      { id: 'shared', greek: 'Μιλάμε αγγλικά.', translation: 'Поговорим по-английски.', explanation: 'Оба собеседника говорят по-английски.' },
+      { id: 'greek', greek: 'Μιλάμε ελληνικά.', translation: 'Поговорим по-гречески.', explanation: 'Петрос сообщил, что ещё не говорит по-гречески.' },
+      { id: 'french', greek: 'Μιλάμε γαλλικά.', translation: 'Поговорим по-французски.', explanation: 'Анна говорит только по-гречески и по-английски, поэтому французский для неё не подходит.' },
+    ],
+    correctOptionId: 'shared', explanation: 'Задача — выбрать общий язык из названных. У Анны и Петроса это английский.',
+  },
+  {
+    id: 'd-p73-meeting-day', level: 'A2', categoryId: 'plans-time', situationId: 'choose-mutual-available-part-of-day', intentId: 'choose-mutual-meeting-time', replySpeaker: 'Ελένη',
+    context: [
+      { speaker: 'Ελένη', greek: 'Την Τετάρτη δουλεύω το πρωί και το βράδυ. Το απόγευμα είμαι ελεύθερη.', translation: 'В среду я работаю утром и вечером. После полудня я свободна.' },
+      { speaker: 'Πέτρος', greek: 'Κι εγώ είμαι ελεύθερος την Τετάρτη όλη μέρα. Πότε πάμε για καφέ;', translation: 'А я в среду свободен весь день. Когда пойдём выпить кофе?' },
+    ],
+    options: [
+      { id: 'afternoon', greek: 'Την Τετάρτη το απόγευμα.', translation: 'В среду после полудня.', explanation: 'Это названное время, когда свободны оба.' },
+      { id: 'morning', greek: 'Την Τετάρτη το πρωί.', translation: 'В среду утром.', explanation: 'Элени в среду утром работает.' },
+      { id: 'evening', greek: 'Την Τετάρτη το βράδυ.', translation: 'В среду вечером.', explanation: 'Элени в среду вечером работает.' },
+    ],
+    correctOptionId: 'afternoon', explanation: 'Петрос свободен весь день. Для встречи нужно выбрать часть среды, когда свободна и Элени.',
+  },
+  {
+    id: 'd-p73-family-age', level: 'A2', categoryId: 'introductions', situationId: 'answer-which-child-age', intentId: 'answer-child-age', replySpeaker: 'Νίκος',
+    context: [
+      { speaker: 'Νίκος', greek: 'Έχω δύο παιδιά. Ο γιος μου είναι εννιά χρονών και η κόρη μου έξι.', translation: 'У меня двое детей. Сыну девять лет, а дочери шесть.' },
+      { speaker: 'Άννα', greek: 'Πόσων χρονών είναι η κόρη σου;', translation: 'Сколько лет твоей дочери?' },
+    ],
+    options: [
+      { id: 'six', greek: 'Είναι έξι χρονών.', translation: 'Ей шесть лет.', explanation: 'Это возраст дочери, названный Никосом.' },
+      { id: 'nine', greek: 'Είναι εννιά χρονών.', translation: 'Ей девять лет.', explanation: 'Девять лет сыну.' },
+      { id: 'work', greek: 'Δουλεύω στο κέντρο.', translation: 'Я работаю в центре.', explanation: 'Анна спрашивает о возрасте дочери. Место работы Никоса не отвечает на вопрос.' },
+    ],
+    correctOptionId: 'six', explanation: 'Нужно определить, о ком спрашивают. Дочь младше и ей шесть лет.',
+  },
 ]

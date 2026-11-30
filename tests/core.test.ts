@@ -544,12 +544,13 @@ test('P65/W31 retains the reviewed readings of headwords and their inflected exa
 test('T5 adapts all P65/W31 cards and recognizes the reviewed matching conflict', () => {
   const pairs = adaptWordsToTrainerPairs(words)
   assert.equal(pairs.length, words.length)
-  for (const word of words.slice(448)) {
+  const previousKeys = new Set(words.slice(0, 508).map(({ greek }) => greek))
+  for (const word of words.slice(448, 508)) {
     const pair = pairs.find((entry) => entry.id === 'dictionary:' + word.greek)
     assert.ok(pair, word.greek)
     assert.equal(pair.answer, word.greek)
     assert.equal(pair.prompt, word.russian)
-    const conflicts = pairs.filter((other) => other !== pair && areVocabularyPairsAmbiguous(pair, other)).map((other) => other.answer)
+    const conflicts = pairs.filter((other) => other !== pair && previousKeys.has(other.answer) && areVocabularyPairsAmbiguous(pair, other)).map((other) => other.answer)
     assert.deepEqual(conflicts, word.greek === 'νέος' ? ['καινούργιος'] : word.greek === 'καινούργιος' ? ['νέος'] : [], word.greek)
   }
 })

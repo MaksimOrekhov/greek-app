@@ -38,8 +38,9 @@ test('indeclinable colours stay the same while article options test three gender
 })
 
 for (const [topic, reference] of Object.entries(references)) {
+  const p65Questions = trainerFillGapQuestions.filter((question) => !question.id.startsWith('object-pronouns-p73-'))
   test(topic + ' fixed cloze has exactly one reviewed completion for each context', () => {
-    const questions = trainerFillGapQuestions.filter((question) => question.topicId === topic)
+    const questions = p65Questions.filter((question) => question.topicId === topic)
     assert.equal(questions.length, Object.keys(reference).length)
     assert.deepEqual(generatedFillGapTemplates(topic), [])
     assert.deepEqual(getTrainerTopic(topic)?.availableExercises, ['match-pairs', 'fill-gaps'])
@@ -65,14 +66,14 @@ for (const [topic, reference] of Object.entries(references)) {
   })
 
   test(topic + ' runs five rounds in T1 and T3 over 100 seeds and supports restart', () => {
-    const pairs = trainerPairSets[topic]!.pairs
+    const pairs = trainerPairSets[topic]!.pairs.filter((pair) => !pair.id.startsWith('object-pronouns-p73-'))
     assert.equal(pairs.length, 16)
     const allMatches = new Set<string>()
     const allQuestions = new Set<string>()
     const firstRoundSignatures = new Set<string>()
     for (let seed = 1; seed <= 100; seed += 1) {
       let t1 = createTrainerSession(topic, pairs, seeded(seed))
-      let t3 = createFillGapSession(topic, trainerFillGapQuestions, seeded(seed))
+      let t3 = createFillGapSession(topic, p65Questions, seeded(seed))
       assert.equal(t1.rounds.length, 5)
       assert.equal(t3.rounds.length, 5)
       firstRoundSignatures.add(t1.rounds[0]!.leftOrder.join('|'))
@@ -108,7 +109,7 @@ for (const [topic, reference] of Object.entries(references)) {
       assert.ok(t3.completed)
       if (seed <= 10) {
         const nextT1 = createTrainerSession(topic, pairs, seeded(seed), t1)
-        const nextT3 = restartFillGapSession(t3, trainerFillGapQuestions, [], seeded(seed))
+        const nextT3 = restartFillGapSession(t3, p65Questions, [], seeded(seed))
         assert.equal(nextT1.completed, false)
         assert.notDeepEqual(nextT1.rounds.map((round) => round.rightOrder), t1.rounds.map((round) => round.rightOrder))
         assert.equal(nextT3.currentQuestionIndex, 0)

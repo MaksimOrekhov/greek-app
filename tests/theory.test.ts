@@ -47,7 +47,7 @@ test('numbers topic is registered under its own category and links to related gr
   assert.equal(numbers.title, 'Числительные от 0 до 20')
   assert.equal(numbers.greekTitle, 'Αριθμοί από το 0 έως το 20')
   assert.equal(numbers.category, 'Числительные')
-  assert.deepEqual(numbers.related, ['indefinite-article', 'noun-gender', 'ordinal-numbers'])
+  assert.deepEqual(numbers.related, ['indefinite-article', 'noun-gender', 'ordinal-numbers', 'age-and-numbers'])
   assert.ok(numbers.keywords.includes('числительные'))
 
   const summary = await readFile(resolve('src/data/theory', numbers.summary), 'utf8')
@@ -67,7 +67,7 @@ test('numbers 20-100 topic is searchable, registered, and explains compound agre
   assert.equal(numbers.title, 'Числительные от 20 до 100')
   assert.equal(numbers.greekTitle, 'Αριθμοί από το 20 έως το 100')
   assert.equal(numbers.category, 'Числительные')
-  assert.deepEqual(numbers.related, ['numbers-0-20', 'noun-gender'])
+  assert.deepEqual(numbers.related, ['numbers-0-20', 'noun-gender', 'age-and-numbers'])
   for (const keyword of ['числа', 'числительные', 'десятки', '100']) {
     assert.ok(numbers.keywords.includes(keyword), `missing search keyword: ${keyword}`)
   }
@@ -131,7 +131,7 @@ test('present-tense verb topic is registered, linked, searchable, and loads both
   assert.equal(verbs.title, 'Глаголы в настоящем времени')
   assert.equal(verbs.greekTitle, 'Ρήματα στον ενεστώτα')
   assert.equal(verbs.category, 'Грамматика')
-  assert.deepEqual(verbs.related, ['noun-cases', 'definite-article'])
+  assert.deepEqual(verbs.related, ['noun-cases', 'definite-article', 'directions-and-movement', 'days-and-parts-of-day'])
   for (const keyword of ['глаголы', 'настоящее время', 'γράφω', 'ρωτάω', 'ρωτώ']) {
     assert.ok(verbs.keywords.includes(keyword), `missing search keyword: ${keyword}`)
   }
@@ -145,7 +145,7 @@ test('present-tense verb topic is registered, linked, searchable, and loads both
     assert.ok(explanation.includes(example), `missing present-tense example: ${example}`)
   }
   assert.match(explanation, /ρωτάω\s*\/\s*ρωτώ/)
-  assert.match(explanation, /Не смешивайте времена/)
+  assert.match(explanation, /Θα πάμε/)
   assert.match(renderTheoryMarkdown(summary), /<p>/)
   assert.match(renderTheoryMarkdown(explanation), /<h2\b/)
 
@@ -372,5 +372,30 @@ test('P65/W31.2 registers linked theory, renders the reviewed forms, and uses ha
   const explanation = await readFile(resolve('src/data/theory', cases.explanation), 'utf8')
   for (const form of ['στον δεύτερο όροφο', 'στην Αθήνα', 'στη θάλασσα', 'στο δωμάτιο', 'Πηγαίνω στο ξενοδοχείο.', 'Μένω στο ξενοδοχείο.', 'σε ένα δωμάτιο']) {
     assert.ok(explanation.includes(form), form)
+  }
+})
+
+test('P73/W34 theory registers three topics and renders the reviewed structures and cross-links', async () => {
+  assert.equal(theoryTopics.length, 19)
+  const reviewed = [
+    ['directions-and-movement', ['маршрут', 'ευθεία'], ['απέναντι από το φαρμακείο', 'με τα πόδια', 'στρίβετε αριστερά', 'Το ισόγειο', 'Ο πρώτος όροφος', 'Ο δεύτερος όροφος', 'href="#/theory/ordinal-numbers"']],
+    ['days-and-parts-of-day', ['время суток', 'Δευτέρα'], ['τη Δευτέρα', 'την Τρίτη', 'την Τετάρτη', 'την Πέμπτη', 'την Παρασκευή', 'το Σάββατο', 'την Κυριακή', 'το απόγευμα']],
+    ['age-and-numbers', ['возраст', 'χρονών'], ['είκοσι ενός χρονών', 'είκοσι τριών χρονών', 'είκοσι τεσσάρων χρονών', 'σαράντα ενός χρονών', 'σαράντα τριών χρονών', 'τριάντα τεσσάρων χρονών', 'Πόσο χρονών είσαι;', 'είκοσι ενός ετών', 'Είκοσι ένα.']],
+    ['present-tense-verbs', ['μιλάω', 'πάω'], ['μιλάω / μιλώ', 'μιλάει / μιλά', 'μιλάνε / μιλάν / μιλούν', 'πάνε / παν', 'Δεν πίνω ούτε καφέ ούτε τσάι.']],
+    ['noun-cases', ['обращение', 'έλα'], ['Νίκο', 'Γιάννη', 'Γιώργο', 'Κώστα', 'Έλα, Ελένη!']],
+    ['personal-pronouns-accusative', ['меня', 'σε'], ['Με βλέπεις;', 'Δεν με καταλαβαίνεις.', 'Σ’ αγαπάω.', 'Σ’ ευχαριστώ.']],
+  ] as const
+  const router = createRouter({ history: createMemoryHistory(), routes: theoryRoutes })
+  for (const [id, searchTerms, forms] of reviewed) {
+    const article = getTheoryTopic(id)
+    assert.ok(article, id)
+    assert.equal(router.resolve('/theory/' + id).name, 'theory-topic')
+    for (const term of searchTerms) assert.ok(article.keywords.includes(term), term)
+    for (const link of article.related) assert.ok(getTheoryTopic(link), link)
+    const summary = await readFile(resolve('src/data/theory', article.summary), 'utf8')
+    const explanation = await readFile(resolve('src/data/theory', article.explanation), 'utf8')
+    assert.match(renderTheoryMarkdown(summary), /<p>/u)
+    const rendered = renderTheoryMarkdown(explanation)
+    for (const form of forms) assert.ok(rendered.includes(form), id + ' ' + form)
   }
 })

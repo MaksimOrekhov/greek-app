@@ -45,10 +45,16 @@ test('trainer topics and all their pair sets are registered', () => {
     'object-pronouns',
     'se-article',
     'adjective-agreement',
+    'present-tense-actions',
+    'directions-and-movement',
+    'days-and-parts-of-day',
+    'age-and-numbers',
   ])
   assert.deepEqual(trainerTopics.map((topic) => topic.availableExercises), [
     ['match-pairs', 'multi-select', 'fill-gaps'], ['match-pairs', 'multi-select', 'fill-gaps'],
     ['match-pairs', 'multi-select', 'fill-gaps'], ['match-pairs', 'multi-select', 'fill-gaps', 'order-items'],
+    ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
+    ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
     ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
     ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
   ])

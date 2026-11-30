@@ -135,13 +135,13 @@ function rendererText(node: TestRendererNode): string {
 test('T10 bank contains reviewed dictionary nouns with balanced article counts', async () => {
   const candidateCount = words.filter((word) => word.partOfSpeech.includes('noun')).length
   assert.ok(candidateCount >= verifiedArticleNounRecords.length)
-  assert.equal(verifiedArticleNounRecords.length, 170)
+  assert.equal(verifiedArticleNounRecords.length, 208)
   assert.equal(verifiedArticleNounRecords.length, Object.keys(ARTICLE_GENDER_REFERENCE).length)
   assert.ok(verifiedArticleNounRecords.length >= 90)
   assert.equal(articleGenderNouns.length, verifiedArticleNounRecords.length)
   assert.deepEqual(
     Object.fromEntries(NOMINATIVE_ARTICLES.map((article) => [article, verifiedArticleNounRecords.filter((noun) => noun.article === article).length])),
-    { ο: 44, η: 56, το: 70 },
+    { ο: 46, η: 73, το: 89 },
   )
   assert.deepEqual(articleGenderNouns.map((noun) => noun.wordId), verifiedArticleNounRecords.map((noun) => noun.wordId))
   assert.equal(new Set(verifiedArticleNounRecords.map((noun) => noun.wordId)).size, verifiedArticleNounRecords.length)
@@ -152,13 +152,14 @@ test('T10 bank contains reviewed dictionary nouns with balanced article counts',
     assert.ok(word.partOfSpeech.includes('noun'), noun.wordId)
     assert.equal(noun.greek, word.greek)
     assert.equal(noun.russian, word.russian)
-    assert.ok(noun.greek.trim() && !/\s/.test(noun.greek), noun.wordId)
+    assert.equal(noun.greek.trim(), noun.greek, noun.wordId)
+    if (/\s/u.test(noun.greek)) assert.equal(noun.wordId, 'σούπερ μάρκετ')
     assert.ok(NOMINATIVE_ARTICLES.includes(noun.article), noun.wordId)
     const source = new URL(noun.sourceUrl)
     assert.equal(source.protocol, 'https:')
     if (source.hostname === 'christikolexiko.academyofathens.gr') {
       assert.equal(source.pathname, '/index.php/anazitisi')
-      assert.equal(source.searchParams.get('st'), noun.wordId)
+      assert.equal(source.searchParams.get('st'), noun.wordId === 'αρνάκι' ? 'αρνί' : noun.wordId)
     } else {
       assert.equal(source.hostname, 'www.greek-language.gr')
       assert.match(source.pathname, /triantafyllides\/search\.html$/)
@@ -170,7 +171,7 @@ test('T10 bank contains reviewed dictionary nouns with balanced article counts',
     article,
     articleGenderNouns.filter((noun) => noun.article === article).length,
   ]))
-  assert.deepEqual(distribution, { ο: 44, η: 56, το: 70 })
+  assert.deepEqual(distribution, { ο: 46, η: 73, το: 89 })
   assert.ok(Object.values(distribution).every((count) => count >= 25))
   assert.deepEqual(
     Object.fromEntries(Object.entries(ARTICLE_GENDER_REFERENCE).sort()),
@@ -319,7 +320,7 @@ test('sequential sessions cover the expanded bank; 100 fixed seeds preserve bala
   const ids = articleGenderNouns.map((noun) => noun.wordId)
   let history = createArticleGenderHistory(ids, seeded(44))
   const seen = new Set<string>()
-  for (let run = 0; run < 12; run += 1) {
+  for (let run = 0; run < 14; run += 1) {
     const session = createArticleGenderSession(articleGenderNouns, history, seeded(100 + run))
     for (const question of flatQuestions(session)) {
       seen.add(question.noun.wordId)
@@ -330,7 +331,7 @@ test('sequential sessions cover the expanded bank; 100 fixed seeds preserve bala
     }
   }
   assert.equal(seen.size, ids.length)
-  assert.ok(history.sessionCount >= 12)
+  assert.ok(history.sessionCount >= 14)
   assert.ok(history.cycle >= 1)
 
   const optionOrders = new Set<string>()
@@ -584,6 +585,6 @@ test('P65/W31 adds reviewed nouns while preserving actual P59/W28 completion and
   const expanded = loadArticleGenderHistory(articleGenderNouns, seeded(66), storage)
   assert.deepEqual(expanded.completedIds, checked.completedIds)
   assert.deepEqual(expanded.mistakeQueue, checked.mistakeQueue)
-  assert.equal(new Set(expanded.order).size, 170)
+  assert.equal(new Set(expanded.order).size, 208)
   assert.ok(expanded.order.includes('κρεβάτι'))
 })
