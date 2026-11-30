@@ -5,15 +5,18 @@ import {
   planWordIds, shuffleRemaining, studyDay, type DailyPortion, type PlanMode, type StudyLimits,
 } from '../lib/dailyStudy'
 import { getBrowserStorage, readPortion, writeLocalValue } from '../lib/studyPlanStorage'
+import { wordFrequency, type WordFrequency } from '../lib/wordPreferences'
 import {
   extraBudget, planStorageScope, planSyncPending, studyReviews, studySettings, updateExtraBudget, updateStudySettings,
 } from './studyPlanState'
 import { refreshLocalProgress, useSpacedRepetition, type ReviewRating } from './useSpacedRepetition'
+import { mergeWordPreferences, setWordFrequency, wordPreferences } from './wordPreferenceState'
 
 export function useDailyStudy(wordIds: readonly string[], sync: {
   review: (id: string) => Promise<void>
   introduction: (id: string) => Promise<void>
   plan: () => void
+  preferences: () => void
   canStudy: () => boolean
 }) {
   const { progress, introductions, now, refreshNow, rateWord, markWordIntroduced, getNextIntervalDays, nextDueDate } = useSpacedRepetition()
@@ -21,10 +24,15 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const extra = computed(() => extraBudget.value?.day === day.value ? extraBudget.value.value : 0)
   const completed = computed(() => completedReviews(studyReviews.value.values(), day.value, studySettings.value.timeZone, introductions.value))
   const available = computed(() => dailyAvailability(wordIds, progress.value, introductions.value,
-    completed.value, studySettings.value, extra.value, now.value))
+    completed.value, studySettings.value, extra.value, now.value, wordPreferences.value))
   const portion = shallowRef<DailyPortion | null>(null)
   const mode = computed(() => portion.value?.mode ?? 'today')
   const activeId = computed(() => portion.value?.ids[portion.value.position])
+  const activeProgress = computed(() => activeId.value ? progress.value[activeId.value] : undefined)
+  const frequency = computed(() => activeId.value ? wordFrequency(wordPreferences.value, activeId.value) : 'normal')
+  const pauseUndo = shallowRef<{ id: string; previous: WordFrequency; revision: string } | null>(null)
+  const canUndoPause = computed(() => !!pauseUndo.value &&
+    wordPreferences.value[pauseUndo.value.id]?.frequency?.revision === pauseUndo.value.revision)
   const flipped = shallowRef(false)
   const notice = shallowRef('')
   const frontLanguage = shallowRef<StudyLanguage>('greek')
@@ -44,10 +52,11 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     if (!canAct()) return
     refreshNow()
     refreshLocalProgress(now.value)
+    mergeWordPreferences()
   }
 
   function eligible(id: string, selectedMode: PlanMode) {
-    if (!validIds.has(id)) return false
+    if (!validIds.has(id) || wordFrequency(wordPreferences.value, id) === 'paused') return false
     const plan = available.value
     if (selectedMode === 'retry') return plan.retries.includes(id)
     if (selectedMode !== 'new' && plan.remainingReviews > 0 && plan.primary.includes(id)) return true
@@ -61,6 +70,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     portion.value = next
     flipped.value = false
     notice.value = ''
+    pauseUndo.value = null
     inspectedProgress.value = progress.value
     writeLocalValue(getBrowserStorage(), planStorageScope.value + 'portion', next)
   }
@@ -90,12 +100,12 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   function start(selectedMode: PlanMode) {
     if (!canAct()) return
     refresh()
-    const ids = planWordIds(selectedMode, available.value, progress.value, now.value)
+    const ids = planWordIds(selectedMode, available.value, progress.value, now.value, wordPreferences.value)
     const previous = portion.value
-    const skipped = previous?.mode === selectedMode
-      ? previous.ids.filter((id) => eligible(id, selectedMode)) : []
-    // Revisit skipped words before drawing new ones, within the current budget.
     const primary = new Set(available.value.primary)
+    const skipped = previous?.mode === selectedMode
+      ? previous.ids.filter((id) => primary.has(id) && eligible(id, selectedMode)) : []
+    // Retain skipped primary reviews. New words use the current priority order.
     const ordered = [...new Set([...skipped, ...ids])]
     let remainingReviews = available.value.remainingReviews
     let remainingNew = available.value.fresh.length
@@ -188,7 +198,37 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     sync.plan()
   }
 
+  function changeFrequency(next: WordFrequency) {
+    const id = activeId.value
+    if (!canAct() || !id) return
+    const previous = frequency.value
+    const field = setWordFrequency(id, next)
+    if (!field) return
+    if (next === 'paused') pauseUndo.value = { id, previous, revision: field.revision }
+    sync.preferences()
+  }
+
+  function undoPause() {
+    if (!canAct() || !pauseUndo.value) return
+    mergeWordPreferences()
+    if (!canUndoPause.value) return
+    const { id, previous } = pauseUndo.value
+    setWordFrequency(id, previous)
+    pauseUndo.value = null
+    notice.value = 'Слово возвращено в повторения'
+    sync.preferences()
+  }
+
   watch(frontLanguage, () => { flipped.value = false })
+  watch([activeId, frequency], ([id, next], [previousId, previousFrequency]) => {
+    if (!canAct() || !id || id !== previousId || next === previousFrequency || eligible(id, mode.value)) return
+    const undo = pauseUndo.value
+    const currentMode = mode.value
+    move(1)
+    if (!activeId.value && planWordIds(currentMode, available.value, progress.value, now.value, wordPreferences.value).length) start(currentMode)
+    if (next === 'paused' && undo?.id === id) pauseUndo.value = undo
+    notice.value = next === 'paused' ? 'Слово исключено из повторения' : 'Следующий повтор ещё не наступил'
+  })
   watch([sync.canStudy, planStorageScope], ([ready, scope]) => {
     restoredScope = ready ? scope : null
     if (ready) restorePortion()
@@ -196,6 +236,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
       portion.value = null
       flipped.value = false
       notice.value = ''
+      pauseUndo.value = null
     }
   }, { immediate: true })
   watch(day, () => {
@@ -228,8 +269,9 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   })
 
   return {
-    activeId, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
+    activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
     notice, planSyncPending, portion, scope: planStorageScope, settings: studySettings,
+    frequency, canUndoPause, changeFrequency, undoPause,
     getNextIntervalDays, nextDueDate, start, move, flip, rate, shuffle, addExtra, saveLimits,
     finish: () => { if (canAct()) setPortion(null) },
   }

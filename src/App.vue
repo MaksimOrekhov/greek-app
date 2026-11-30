@@ -17,6 +17,7 @@ const {
   syncRatedWord,
   syncIntroducedWord,
   syncStudySettings,
+  syncWordPreferences,
 } = useCloudProgressSync()
 const accountEmail = computed(() => cloudUser.value?.email ?? null)
 const route = useRoute()
@@ -59,8 +60,15 @@ const route = useRoute()
         :can-study="canStudy"
         :retry-study-profile="retryStudyProfile"
         :sync-study-settings="syncStudySettings"
+        :sync-word-preferences="syncWordPreferences"
         :sync-rated-word="syncRatedWord"
         :sync-introduced-word="syncIntroducedWord"
+      />
+      <component
+        :is="Component"
+        v-else-if="route.name === 'dictionary'"
+        :can-study="canStudy"
+        :sync-word-preferences="syncWordPreferences"
       />
       <component :is="Component" v-else />
     </RouterView>

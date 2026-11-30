@@ -4,6 +4,8 @@ import { canImportAnonymousProgress, formatInterval, mergeProgressSnapshots, nex
 import { activateStudyPlan, confirmStudyReviews, recordStudyReview, refreshStudyStorage, studyReviews, volatileReviewIds } from './studyPlanState'
 import { DAY_MS, type StudyReview } from '../lib/dailyStudy'
 import { getBrowserStorage, readLocalValue, studyScopeKey, writeLocalValue } from '../lib/studyPlanStorage'
+import { effectiveInterval, effectiveSchedule, wordFrequency } from '../lib/wordPreferences'
+import { clearIntroducedPriorities, wordPreferences } from './wordPreferenceState'
 
 export { formatInterval, nextInterval }
 export type { ProgressByWord, ReviewRating, WordProgress }
@@ -199,6 +201,7 @@ export function refreshLocalProgress(now = Date.now()) {
   }
   const next = mergeIntroductionMaps(introductions.value, readIntroductions(activeIntroductionsKey), introductionsFromProgress(merged))
   if (JSON.stringify(next) !== JSON.stringify(introductions.value)) mergeIntroductions(next)
+  clearIntroducedPriorities(next, merged)
 }
 
 export function getIntroductionsSnapshot(): IntroductionsByWord { return { ...introductions.value } }
@@ -221,6 +224,7 @@ export function markWordIntroduced(wordId: string, timestamp = Date.now()) {
     localStorage.setItem(activeIntroductionsKey, JSON.stringify(next))
     if (scopedUserId === null && localStorage.getItem(ANONYMOUS_IMPORT_KEY) === null) localStorage.setItem(ANONYMOUS_IMPORT_KEY, 'pending')
   } catch { /* local session remains usable */ }
+  clearIntroducedPriorities(next, progress.value)
 }
 
 export function mergeProgress(remoteProgress: ProgressByWord): ProgressByWord {
@@ -250,14 +254,15 @@ export function useSpacedRepetition() {
   function getWordLearningStatus(wordId: string): WordLearningStatus {
     const item = progress.value[wordId]
     if (!item) return 'new'
-    if (item.dueAt <= now.value) return 'due'
+    const schedule = effectiveSchedule(item, wordFrequency(wordPreferences.value, wordId))
+    if (schedule && schedule.dueAt <= now.value) return 'due'
     if (item.intervalDays >= 21) return 'learned'
     return 'learning'
   }
 
   function getNextIntervalDays(wordId: string, rating: ReviewRating) {
-    if (rating === 'again') return 0
-    return nextInterval(rating, progress.value[wordId]?.intervalDays ?? 0)
+    const base = nextInterval(rating, progress.value[wordId]?.intervalDays ?? 0)
+    return effectiveInterval(base, wordFrequency(wordPreferences.value, wordId)) ?? base
   }
 
   function rateWord(wordId: string, rating: ReviewRating, review: StudyReview) {
@@ -283,12 +288,11 @@ export function useSpacedRepetition() {
   }
 
   function nextDueDate(wordIds?: string[]) {
-    const items = wordIds
-      ? wordIds.map((wordId) => progress.value[wordId]).filter((item) => item !== undefined)
-      : Object.values(progress.value)
-    const futureDates = items
-      .map((item) => item.dueAt)
-      .filter((dueAt) => dueAt > now.value)
+    const futureDates = (wordIds ?? Object.keys(progress.value)).flatMap((id) => {
+      const item = progress.value[id]
+      const schedule = item && effectiveSchedule(item, wordFrequency(wordPreferences.value, id))
+      return schedule && schedule.dueAt > now.value ? [schedule.dueAt] : []
+    })
     return futureDates.length ? Math.min(...futureDates) : null
   }
 
