@@ -31,20 +31,20 @@
 
 | Состояние | До | После |
 | --- | --- | --- |
-| Карточка и режимы, 320 px | [До](study-2-4a-screenshots/before/cards-320.png) | [После](study-2-4a-screenshots/after/cards-320.png) · [Текст 200%](study-2-4a-screenshots/after/cards-text-200-320.png) |
-| Карточка и план, 390 px | [До](study-2-4a-screenshots/before/cards-390.png) | [После](study-2-4a-screenshots/after/cards-390.png) |
-| Карточка и план, 1440 px | [До](study-2-4a-screenshots/before/cards-1440.png) | [После](study-2-4a-screenshots/after/cards-1440.png) |
-| Обратная сторона и оценки, 390 px | [До](study-2-4a-screenshots/before/card-back-390.png) | [После](study-2-4a-screenshots/after/card-back-390.png) |
-| Длинный перевод, 390 px | [До](study-2-4a-screenshots/before/card-long-translation-390.png) | [После](study-2-4a-screenshots/after/card-long-translation-390.png) |
-| Настройки, 390 px | [До](study-2-4a-screenshots/before/study-settings-390.png) | [После](study-2-4a-screenshots/after/study-settings-390.png) |
-| Частота слова, 390 px | [До](study-2-4a-screenshots/before/word-frequency-390.png) | [После](study-2-4a-screenshots/after/word-frequency-390.png) |
-| Повторные попытки, 390 px | [До](study-2-4a-screenshots/before/retry-ready-390.png) | [Действие](study-2-4a-screenshots/after/retry-ready-390.png) · [Возврат](study-2-4a-screenshots/after/retry-active-390.png) |
-| Активное закрепление, 320 и 1440 px | | [320 px](study-2-4a-screenshots/after/retry-active-320.png) · [1440 px](study-2-4a-screenshots/after/retry-active-1440.png) |
-| Гостевой аккаунт, 390 px | [До](study-2-4a-screenshots/before/account-390.png) | [После](study-2-4a-screenshots/after/account-390.png) |
-| Ожидание синхронизации, 390 px | [До](study-2-4a-screenshots/before/account-pending-390.png) | [После](study-2-4a-screenshots/after/account-pending-390.png) |
-| Завершение тематической порции, 1440 px | [До](study-2-4a-screenshots/before/complete-1440.png) | [После](study-2-4a-screenshots/after/complete-1440.png) |
-| Мобильная навигация, 390 px | [До](study-2-4a-screenshots/before/cards-390.png) | [Все разделы](study-2-4a-screenshots/after/mobile-more-390.png) |
-| Шапка и нижняя навигация, 320 px и текст 200% | [До](https://github.com/MaksimOrekhov/greek-app/blob/56c9edfedebadde57ad3f510afd97ed18d8b73aa/docs/study-2-4a-screenshots/after/cards-text-200-320.png) | [После](study-2-4a-screenshots/after/shell-text-200-320.png) |
+| Карточка и режимы, 320 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/cards-320.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/cards-320.png) · [Текст 200%](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/cards-text-200-320.png) |
+| Карточка и план, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/cards-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/cards-390.png) |
+| Карточка и план, 1440 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/cards-1440.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/cards-1440.png) |
+| Обратная сторона и оценки, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/card-back-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/card-back-390.png) |
+| Длинный перевод, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/card-long-translation-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/card-long-translation-390.png) |
+| Настройки, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/study-settings-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/study-settings-390.png) |
+| Частота слова, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/word-frequency-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/word-frequency-390.png) |
+| Повторные попытки, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/retry-ready-390.png) | [Действие](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/retry-ready-390.png) · [Возврат](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/retry-active-390.png) |
+| Активное закрепление, 320 и 1440 px | | [320 px](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/retry-active-320.png) · [1440 px](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/retry-active-1440.png) |
+| Гостевой аккаунт, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/account-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/account-390.png) |
+| Ожидание синхронизации, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/account-pending-390.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/account-pending-390.png) |
+| Завершение тематической порции, 1440 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/complete-1440.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/complete-1440.png) |
+| Мобильная навигация, 390 px | [До](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/before/cards-390.png) | [Все разделы](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/mobile-more-390.png) |
+| Шапка и нижняя навигация, 320 px и текст 200% | [До](https://github.com/MaksimOrekhov/greek-app/blob/56c9edfedebadde57ad3f510afd97ed18d8b73aa/docs/study-2-4a-screenshots/after/cards-text-200-320.png) | [После](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-4a-screenshots/after/shell-text-200-320.png) |
 
 ## Проверки
 
@@ -55,7 +55,11 @@
 - Chromium с эмуляцией iPhone и Pixel использовался для мобильных проверок. Safari iOS, Chrome Android на устройстве, экранная клавиатура и физические safe area остались без проверки на реальных устройствах.
 - Браузерный сценарий с перехватом ответов Supabase покрывает вход, загрузку, сохранение, ожидание, офлайн, ошибку и смену тестовых аккаунтов. Голосовое воспроизведение инициировано браузером. Качество устройств, голосов и доставки реальной почты требует отдельной проверки.
 
-Для воспроизведения браузерных наборов используйте Node 22 и доступный через `NODE_PATH` пакет `playwright-core`. По умолчанию используется установленный Chrome. Переменные `STUDY_CHROME_PATH` и `STUDY_SCREENSHOTS_DIR` задают браузер и каталог снимков.
+Для воспроизведения браузерных наборов используйте Node 22 и доступный через `NODE_PATH` пакет `playwright-core`. По умолчанию используется установленный Chrome. `STUDY_CHROME_PATH` позволяет указать другой путь к браузеру. Для сохранения снимков укажите `STUDY_SCREENSHOTS_DIR=artifacts/screenshots`. В `artifacts/browser-tests/` и `artifacts/reports/` можно хранить временные результаты и отчёты.
+
+```bash
+STUDY_SCREENSHOTS_DIR=artifacts/screenshots node --experimental-strip-types --test --test-concurrency=1 tests/browser/study-2-3.test.mts tests/browser/study-2-4a.test.mts
+```
 
 ```sh
 node --experimental-strip-types --test --test-concurrency=1 tests/browser/study-2-3.test.mts tests/browser/study-2-4a.test.mts

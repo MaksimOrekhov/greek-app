@@ -90,7 +90,7 @@ Chrome на macOS, мобильная эмуляция на 320, 360, 375, 390 �
 
 | Сценарий | 390 px | 1440 px |
 | --- | --- | --- |
-| Карточка и интервалы оценок | [Мобильный](study-2-2-screenshots/card-390.png) | [Десктоп](study-2-2-screenshots/card-1440.png) |
-| Меню частоты и сроки | [Мобильный](study-2-2-screenshots/frequency-menu-390.png) | [Десктоп](study-2-2-screenshots/frequency-menu-1440.png) |
-| Словарь | [Мобильный](study-2-2-screenshots/dictionary-390.png) | [Десктоп](study-2-2-screenshots/dictionary-1440.png) |
-| Исключённое слово | [Мобильный](study-2-2-screenshots/paused-word-390.png) | [Десктоп](study-2-2-screenshots/paused-word-1440.png) |
+| Карточка и интервалы оценок | [Мобильный](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/card-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/card-1440.png) |
+| Меню частоты и сроки | [Мобильный](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/frequency-menu-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/frequency-menu-1440.png) |
+| Словарь | [Мобильный](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/dictionary-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/dictionary-1440.png) |
+| Исключённое слово | [Мобильный](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/paused-word-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-2-screenshots/paused-word-1440.png) |

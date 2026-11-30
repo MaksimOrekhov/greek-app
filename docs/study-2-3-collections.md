@@ -60,10 +60,10 @@ NODE_PATH="$study_regression_deps/node_modules" node --experimental-strip-types 
 
 | Сценарий | 390 px | 1440 px |
 | --- | --- | --- |
-| Список тем | [Скриншот](study-2-3-screenshots/topics-390.png) | [Скриншот](study-2-3-screenshots/topics-1440.png) |
-| Массовое добавление | [Скриншот](study-2-3-screenshots/bulk-actions-390.png) | [Скриншот](study-2-3-screenshots/bulk-actions-1440.png) |
-| Занятие по расписанию | [Скриншот](study-2-3-screenshots/scheduled-study-390.png) | [Скриншот](study-2-3-screenshots/scheduled-study-1440.png) |
-| Свободная практика | [Скриншот](study-2-3-screenshots/free-practice-390.png) | [Скриншот](study-2-3-screenshots/free-practice-1440.png) |
+| Список тем | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/topics-390.png) | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/topics-1440.png) |
+| Массовое добавление | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/bulk-actions-390.png) | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/bulk-actions-1440.png) |
+| Занятие по расписанию | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/scheduled-study-390.png) | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/scheduled-study-1440.png) |
+| Свободная практика | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/free-practice-390.png) | [Скриншот](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-3-screenshots/free-practice-1440.png) |
 
 ### Масштабирование
 

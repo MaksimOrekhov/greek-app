@@ -92,7 +92,7 @@ Chrome на macOS, мобильная эмуляция и десктоп. Про
 
 | Сценарий | 390 px | 1440 px |
 | --- | --- | --- |
-| Первоначальная загрузка | [Мобильный экран](study-2-1-screenshots/profile-loading-390.png) | [Десктоп](study-2-1-screenshots/profile-loading-1440.png) |
-| Карточка и оценки | [Мобильный экран](study-2-1-screenshots/card-390.png) | [Десктоп](study-2-1-screenshots/card-1440.png) |
-| Настройки | [Мобильный экран](study-2-1-screenshots/settings-390.png) | [Десктоп](study-2-1-screenshots/settings-1440.png) |
-| Дневная цель выполнена | [Мобильный экран](study-2-1-screenshots/complete-390.png) | [Десктоп](study-2-1-screenshots/complete-1440.png) |
+| Первоначальная загрузка | [Мобильный экран](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/profile-loading-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/profile-loading-1440.png) |
+| Карточка и оценки | [Мобильный экран](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/card-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/card-1440.png) |
+| Настройки | [Мобильный экран](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/settings-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/settings-1440.png) |
+| Дневная цель выполнена | [Мобильный экран](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/complete-390.png) | [Десктоп](https://github.com/MaksimOrekhov/greek-app/blob/c55884acd654e0f8dd5d8107cf81c7faab73c368/docs/study-2-1-screenshots/complete-1440.png) |
