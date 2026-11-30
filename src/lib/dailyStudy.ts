@@ -27,12 +27,14 @@ export interface StudyReviewRecord extends StudyReview {
   progress?: WordProgress
 }
 
-export interface DailyPortion {
+interface PortionPosition {
   day: string
-  mode: PlanMode
   ids: string[]
   position: number
 }
+
+export type PrimaryPortion = PortionPosition & { mode: Exclude<PlanMode, 'retry'> }
+export type DailyPortion = PrimaryPortion | (PortionPosition & { mode: 'retry'; resume?: PrimaryPortion })
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 

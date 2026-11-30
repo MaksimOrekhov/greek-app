@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from 'vue'
+import { Check, ChevronsDown, ChevronsUp, CirclePause, RefreshCw } from '@lucide/vue'
+import { computed, shallowRef, watch } from 'vue'
 import type { WordProgress } from '../../lib/studyRules'
 import { formatPreferenceDue, WORD_FREQUENCIES, type WordFrequency } from '../../lib/wordPreferences'
+import ResponsiveDialog from '../ui/ResponsiveDialog.vue'
+import { Button } from '../ui/button'
 
 const props = defineProps<{
   word: string
@@ -12,21 +15,28 @@ const props = defineProps<{
   prioritized?: boolean
 }>()
 const emit = defineEmits<{ frequency: [value: WordFrequency]; priority: [enabled: boolean]; closed: [] }>()
-const titleId = useId()
-const dialog = useTemplateRef<HTMLDialogElement>('word-dialog')
+const isOpen = shallowRef(false)
+const trigger = shallowRef<HTMLElement | null>(null)
+const icons = { often: ChevronsUp, normal: RefreshCw, rare: ChevronsDown, paused: CirclePause }
 const frequencies = Object.entries(WORD_FREQUENCIES) as [WordFrequency, typeof WORD_FREQUENCIES[WordFrequency]][]
 const options = computed(() => frequencies.map(([value, option]) => ({
   value,
   ...option,
+  icon: icons[value],
   due: props.progress ? formatPreferenceDue(props.progress, value, props.now) : null,
 })))
 
-function open() {
-  if (props.word && !dialog.value?.open) dialog.value?.showModal()
+watch(isOpen, (opened) => { if (!opened) emit('closed') })
+
+function open(source?: EventTarget | null) {
+  if (!props.word || isOpen.value) return
+  const active = source ?? document.activeElement
+  trigger.value = active instanceof HTMLElement ? active : null
+  isOpen.value = true
 }
 
 function close() {
-  dialog.value?.close()
+  isOpen.value = false
 }
 
 function changeFrequency(frequency: WordFrequency) {
@@ -43,35 +53,47 @@ defineExpose({ open, close })
 </script>
 
 <template>
-  <dialog ref="word-dialog" class="study-settings-dialog word-preference-dialog" :aria-labelledby="titleId" @close="emit('closed')">
-    <div class="word-preference-content">
-      <header>
-        <h2 :id="titleId">Повторение слова <span lang="el">{{ word }}</span></h2>
-        <button type="button" class="secondary-action settings-close" aria-label="Закрыть настройки слова" autofocus @click="close">×</button>
-      </header>
-      <p v-if="!progress" class="word-preference-timing">Срок появится после первой оценки</p>
-      <div class="word-frequency-options" role="group" aria-label="Частота повторения">
-        <button
-          v-for="option in options"
-          :key="option.value"
-          type="button"
-          :aria-pressed="frequency === option.value"
-          @click="changeFrequency(option.value)"
-        >
-          <span>
-            <strong>{{ option.label }}</strong>
-            <small>{{ option.description }}</small>
-            <small v-if="option.due" class="word-preference-due"><span class="visually-hidden">До повторения </span>{{ option.due }}</small>
-          </span>
-          <span v-if="frequency === option.value" class="word-frequency-check" aria-hidden="true">✓</span>
-        </button>
-      </div>
-      <button
-        v-if="newWord && (frequency !== 'paused' || prioritized)"
+  <ResponsiveDialog
+    v-model:open="isOpen"
+    title="Повторение слова"
+    close-label="Закрыть настройки слова"
+    :restore-focus="trigger"
+    :description="progress ? undefined : 'Срок появится после первой оценки'"
+  >
+    <template #title-detail><span class="word-preference-title" lang="el">{{ word }}</span></template>
+    <div class="word-frequency-list" role="group" aria-label="Частота повторения">
+      <Button
+        v-for="option in options"
+        :key="option.value"
+        :variant="frequency === option.value ? 'secondary' : 'outline'"
+        class="frequency-option"
         type="button"
-        class="secondary-action word-priority-action"
-        @click="togglePriority"
-      >{{ prioritized ? 'Убрать из приоритетной очереди' : 'Изучить следующим' }}</button>
+        :aria-pressed="frequency === option.value"
+        @click="changeFrequency(option.value)"
+      >
+        <component :is="option.icon" :size="18" aria-hidden="true" />
+        <span class="frequency-option-text">
+          <strong>{{ option.label }}</strong>
+          <span>{{ option.description }}</span>
+          <span v-if="option.due" class="word-preference-due"><span class="visually-hidden">До повторения </span>{{ option.due }}</span>
+        </span>
+        <Check v-if="frequency === option.value" :size="18" aria-hidden="true" />
+      </Button>
     </div>
-  </dialog>
+    <Button
+      v-if="newWord && (frequency !== 'paused' || prioritized)"
+      type="button"
+      variant="outline"
+      @click="togglePriority"
+    >{{ prioritized ? 'Убрать из приоритетной очереди' : 'Изучить следующим' }}</Button>
+  </ResponsiveDialog>
 </template>
+
+<style scoped>
+.word-preference-title { display: block; color: var(--primary); }
+.word-frequency-list { display: grid; gap: var(--ui-space-2); }
+.frequency-option { justify-content: start; text-align: start; gap: var(--ui-space-3); }
+.frequency-option-text { flex: 1; display: grid; gap: 2px; font-size: .8125rem; font-weight: 400; color: var(--muted-foreground); }
+.frequency-option-text strong { font-size: .9375rem; color: var(--foreground); }
+.word-preference-due { color: var(--primary); font-weight: 650; }
+</style>

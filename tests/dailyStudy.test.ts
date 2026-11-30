@@ -316,7 +316,9 @@ test('Study 2.1 leaves offline pending progress untouched when the new starting 
 
 test('Study 2.1 language choices do not submit the settings form', async () => {
   const source = await readFile(new URL('../src/components/StudyModeToggle.vue', import.meta.url), 'utf8')
-  const choices = [...source.matchAll(/<button\b[^>]*\bclass="mode-option"[^>]*>/g)]
-  assert.equal(choices.length, 2)
-  for (const [button] of choices) assert.match(button, /\btype="button"/)
+  assert.match(source, /value: 'greek'/)
+  assert.match(source, /value: 'russian'/)
+  assert.match(source, /<ToggleGroup[^>]+:options="options"/)
+  const group = await readFile(new URL('../src/components/ui/ToggleGroup.vue', import.meta.url), 'utf8')
+  assert.match(group, /<Button[^>]+type="button"/)
 })

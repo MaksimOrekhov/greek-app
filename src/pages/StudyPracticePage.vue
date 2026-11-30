@@ -105,7 +105,7 @@ watch(card, () => wordDialog.value?.close())
         <div class="study-card-frame" :key="card.greek">
           <Flashcard :word="card" :flipped="flipped" :front-language="firstLanguage" @flip="flip" />
           <button type="button" class="word-menu-trigger card-word-menu" aria-label="Настройки слова" aria-haspopup="dialog"
-            @click="wordDialog?.open()"><span aria-hidden="true">⋯</span></button>
+            @click="wordDialog?.open($event.currentTarget)"><span aria-hidden="true">⋯</span></button>
         </div>
         <div v-if="flipped" class="practice-ratings" role="group" aria-label="Локальная оценка">
           <button type="button" class="rating-button rating-again" @click="rate('unknown')"><strong>Не знаю</strong></button>

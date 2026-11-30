@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Check, Layers, RefreshCw } from '@lucide/vue'
+import Card from '../ui/Card.vue'
+import { Button } from '../ui/button'
 import type { PlanMode, dailyAvailability } from '../../lib/dailyStudy'
 
 const props = defineProps<{
@@ -10,6 +13,7 @@ const props = defineProps<{
   started: boolean
   canContinue: boolean
   canAddExtra: boolean
+  canResumePrimary: boolean
 }>()
 
 const emit = defineEmits<{ start: [mode: PlanMode]; extra: []; finish: [] }>()
@@ -17,6 +21,7 @@ const emit = defineEmits<{ start: [mode: PlanMode]; extra: []; finish: [] }>()
 const canReview = computed(() => props.available.primary.length > 0 && props.available.remainingReviews > 0)
 const canLearn = computed(() => props.available.fresh.length > 0 || props.available.unfinished.length > 0)
 const heading = computed(() => {
+  if (props.mode === 'retry') return 'Закрепление завершено'
   if (props.started && props.canContinue) return 'Порция завершена'
   if (props.canContinue) return 'Занятие на сегодня'
   if (props.completed >= props.available.goal) return 'План на сегодня выполнен'
@@ -27,23 +32,50 @@ const heading = computed(() => {
 </script>
 
 <template>
-  <section class="session-complete" aria-labelledby="study-summary-title">
-    <span class="complete-icon" aria-hidden="true">{{ canContinue ? '✳' : '✓' }}</span>
-    <h2 id="study-summary-title" tabindex="-1">{{ heading }}</h2>
+  <Card role="region" class="study-plan-summary" aria-labelledby="study-summary-title">
+    <div class="study-summary-icon">
+      <RefreshCw v-if="mode === 'retry'" :size="24" aria-hidden="true" />
+      <Layers v-else-if="canContinue" :size="24" aria-hidden="true" />
+      <Check v-else :size="24" aria-hidden="true" />
+    </div>
+    <h2 id="study-summary-title" tabindex="-1" data-ui-focus>{{ heading }}</h2>
     <p v-if="!started && available.primary.length >= 2 * available.goal">
       Накопилось повторений: {{ available.due }}. Можно начать с дневного плана.
     </p>
-    <p v-else-if="started">Повторено {{ completed }} · новых открыто {{ available.newCount }} · в очереди {{ available.due }}</p>
     <p v-if="available.newPaused">Новые слова появятся, когда очередь повторений сократится.</p>
     <p v-if="available.newDeferred">Оставшиеся новые слова отложены в темах.</p>
-    <p v-if="!canContinue && available.due === 0 && nextReview" class="next-review-note">Ближайший повтор {{ nextReview }}</p>
-    <div class="completion-actions">
-      <button v-if="canContinue && (!started || mode === 'today')" type="button" class="primary-action" @click="emit('start', 'today')">Продолжить обучение</button>
-      <button v-if="canReview && started && mode !== 'today'" type="button" class="primary-action" @click="emit('start', 'review')">Продолжить повторение</button>
-      <button v-if="canAddExtra" type="button" class="primary-action" @click="emit('extra')">Повторить ещё 10 слов</button>
-      <button v-if="canLearn && started && mode !== 'today'" type="button" class="secondary-action" @click="emit('start', 'new')">Продолжить новые слова</button>
-      <button v-if="available.retries.length" type="button" class="secondary-action" @click="emit('start', 'retry')">Повторные попытки · {{ available.retries.length }}</button>
-      <button v-if="started" type="button" class="secondary-action" @click="emit('finish')">Завершить занятие</button>
+    <p v-if="!canContinue && available.due === 0 && nextReview">Ближайший повтор {{ nextReview }}</p>
+    <div v-if="!canResumePrimary" class="study-summary-actions">
+      <Button v-if="canContinue && (!started || mode === 'today')" type="button" @click="emit('start', 'today')">Продолжить обучение</Button>
+      <Button v-if="canReview && started && mode !== 'today'" type="button" @click="emit('start', 'review')">Продолжить повторение</Button>
+      <Button v-if="canAddExtra" type="button" @click="emit('extra')">Повторить ещё 10 слов</Button>
+      <Button v-if="canLearn && started && mode !== 'today'" variant="outline" type="button" @click="emit('start', 'new')">Продолжить новые слова</Button>
+      <Button v-if="started" variant="ghost" type="button" @click="emit('finish')">Завершить занятие</Button>
     </div>
-  </section>
+  </Card>
 </template>
+
+<style scoped>
+.study-plan-summary {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-5) var(--ui-space-4);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.study-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--ui-space-1);
+  border-radius: var(--ui-radius-panel);
+  background: var(--secondary);
+  color: var(--primary);
+}
+.study-plan-summary h2 { margin: 0; font-size: 1.25rem; font-weight: 650; }
+.study-plan-summary p { margin: 0; color: var(--muted-foreground); font-size: .875rem; }
+.study-summary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-space-2); }
+.study-summary-actions:not(:empty) { margin-top: var(--ui-space-2); }
+</style>

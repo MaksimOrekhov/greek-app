@@ -66,7 +66,7 @@ async function openWordSettings(id: string, event: MouseEvent) {
   trigger = event.currentTarget as HTMLButtonElement
   selectedId.value = id
   await nextTick()
-  if (props.canManage() && selectedScope === planStorageScope.value) dialog.value?.open()
+  if (props.canManage() && selectedScope === planStorageScope.value) dialog.value?.open(trigger)
 }
 
 function canEditSelected() {

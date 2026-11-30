@@ -43,6 +43,10 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const session = shallowRef<StudySession | null>(null)
   const portion = shallowRef<DailyPortion | null>(null)
   const mode = computed(() => portion.value?.mode ?? 'today')
+  const suspendedPortion = computed(() => {
+    const current = portion.value
+    return current?.mode === 'retry' && current.resume?.day === day.value ? current.resume : undefined
+  })
   const activeId = computed(() => portion.value?.ids[portion.value.position])
   const activeProgress = computed(() => activeId.value ? progress.value[activeId.value] : undefined)
   const frequency = computed(() => activeId.value ? wordFrequency(wordPreferences.value, activeId.value) : 'normal')
@@ -128,6 +132,17 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   function startPortion(context: StudySession, selectedMode: PlanMode) {
     const ids = planWordIds(selectedMode, available.value, progress.value, now.value, wordPreferences.value)
     const previous = portion.value
+    if (selectedMode === 'retry') {
+      if (!ids.length) return
+      const resume = previous && previous.mode !== 'retry' && previous.day === day.value && previous.position < previous.ids.length
+        ? previous : suspendedPortion.value
+      setPortion(context, { day: day.value, mode: 'retry', ids, position: 0, resume })
+      return
+    }
+    if (suspendedPortion.value?.mode === selectedMode) {
+      resumePrimary(context)
+      return
+    }
     const primary = new Set(available.value.primary)
     const skipped = previous?.mode === selectedMode
       ? previous.ids.filter((id) => primary.has(id) && eligible(id, selectedMode)) : []
@@ -136,12 +151,16 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     let remainingReviews = available.value.remainingReviews
     let remainingNew = available.value.fresh.length
     const selected = ordered.filter((id) => {
-      if (selectedMode === 'retry') return true
       if (primary.has(id)) return remainingReviews-- > 0
       if (introductions.value[id] !== undefined) return true
       return remainingNew-- > 0
     })
     setPortion(context, { day: day.value, mode: selectedMode, ids: selected, position: 0 })
+  }
+
+  function resumePrimary(context: StudySession) {
+    const saved = suspendedPortion.value
+    if (saved) setPortion(context, { ...saved, position: positionFrom(saved, saved.position, 1) })
   }
 
   function moveWithinPortion(context: StudySession, step: 1 | -1) {
@@ -315,6 +334,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
 
     return {
       start: inSession(startPortion),
+      resumePrimary: inSession(resumePrimary),
       move: inSession((active, step: 1 | -1) => {
         if (current === portion.value) moveWithinPortion(active, step)
       }),
@@ -327,14 +347,17 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
       undoPause: inSession(() => undoPause()),
       addExtra: inSession(addExtra),
       saveLimits: inSession((_, limits: StudyLimits) => saveLimits(limits)),
-      finish: inSession(active => setPortion(active, null)),
+      finish: inSession(active => {
+        if (suspendedPortion.value) resumePrimary(active)
+        else setPortion(active, null)
+      }),
     }
   })
 
   return {
     activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
     notice, planSyncPending, portion, scope: portionScope, settings: studySettings,
-    frequency, canUndoPause, actions,
+    frequency, canUndoPause, suspendedPortion, actions,
     getNextIntervalDays, nextDueDate: () => {
       const theme = sync.theme?.()
       return theme === null ? null : nextDueDate(theme ? [...theme.ids] : undefined)

@@ -338,7 +338,9 @@ test('trainer routes resolve the catalog and a session using hash-compatible pat
   assert.equal(orderItemsRoute.params.topicId, 'numbers')
 
   const app = await readFile('src/App.vue', 'utf8')
-  assert.match(app, /to="\/trainers"[^>]*>.*Тренажёры/s)
+  assert.match(app, /<AppHeader>/)
+  const header = await readFile('src/components/layout/AppHeader.vue', 'utf8')
+  assert.match(header, /to: '\/trainers', label: 'Тренажёры'/)
   const topicCard = await readFile('src/components/trainers/TrainerTopicCard.vue', 'utf8')
   assert.match(topicCard, /includes\('fill-gaps'\)/)
   assert.match(topicCard, /\/fill-gaps/)
