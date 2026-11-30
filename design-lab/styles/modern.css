@@ -1,0 +1,143 @@
+[data-concept='b'] {
+  --background: #f2f3fb;
+  --foreground: #242645;
+  --surface: #fcfcff;
+  --muted: #e5e7f7;
+  --muted-foreground: #50547b;
+  --primary: #5144b8;
+  --primary-hover: #47399e;
+  --primary-active: #3c318b;
+  --primary-foreground: #fff;
+  --secondary: #e1dff8;
+  --accent: #e9e5fe;
+  --border: #d7d8ec;
+  --control-border: #888ab5;
+  --focus-ring: #5c42cb;
+  --success: #356052;
+  --destructive: #9b3548;
+  --warning: #784719;
+  --warning-surface: #f8e8d4;
+  --overlay: #2723438f;
+  --card-front: radial-gradient(ellipse at 87% 17%,#fcfaff 0,transparent 57%), linear-gradient(145deg,#e9e7ff 4%,#c9cbf5 63%,#dce4f9);
+  --card-back: radial-gradient(ellipse at 13% 5%,#fff6e6 0,transparent 60%),linear-gradient(137deg,#fdebe0,#e6e1fa 79%);
+  --card-ink: #302b63;
+  --card-muted: #504980;
+  --card-control: #fcfbffad;
+  --badge: #fbfaffd9;
+  --badge-text: #403580;
+  --elevation: 0 14px 42px #47449c21, 0 4px 12px #45407115;
+  --font-app: 'Inter Variable', 'Noto Sans Variable', sans-serif;
+  --heading-font: var(--font-app);
+  --word-weight: 710;
+  --word-tracking: -.055em;
+  --turn-speed: 420ms;
+  --turn-curve: cubic-bezier(.29,.74,.31,1);
+  --content-width: 1320px;
+  --panel-radius: 20px;
+  --card-radius: 30px;
+  --button-radius: 12px;
+  background-image: radial-gradient(ellipse at 82% 9%,#fdfbff 0,transparent 61%),radial-gradient(ellipse at 33% 80%,#e6e8fd 0,transparent 57%);
+}
+[data-concept='b'] .product-header { background: #e8e9f8; border-bottom: 1px solid var(--border); }
+[data-concept='b'] .lambda { background: linear-gradient(155deg,#7b6cde,#4941a9); border-radius: 13px; box-shadow: 0 5px 11px #5549ac45; }
+[data-concept='b'] .product-menu button[aria-current='page'] { color: var(--primary-foreground); background: var(--primary); box-shadow: 0 4px 8px #4236a82e; }
+[data-concept='b'] .product-account button { background: var(--surface); }
+[data-concept='b'] .study-metrics { gap: 9px; }
+[data-concept='b'] .metric {
+  min-width: 0;
+  border-radius: 15px;
+  background: #eeedfb;
+  padding: 8px 11px;
+}
+[data-concept='b'] .metric-new { background: #e6e9fb; }
+[data-concept='b'] .metric-queue { background: #f6e7da; }
+[data-concept='b'] .metric-reviews strong { color: var(--primary); }
+[data-concept='b'] .metric-queue strong { color: #74472a; }
+[data-concept='b'] .metric-new [data-slot='progress-indicator'] { background: #6978cb; }
+[data-concept='b'] .study-modes button { background: #f0effb; border: 1px solid #e2e0f4; }
+[data-concept='b'] .study-modes button[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: transparent;
+  box-shadow: 0 3px 9px #4b44ba38;
+}
+[data-concept='b'] .study-card { margin-block: 0 8px; }
+[data-concept='b'] .study-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 8px 9px -8px;
+  border-radius: inherit;
+  background: #b9bbe8;
+  box-shadow: 0 15px 42px #777ac43f;
+}
+[data-concept='b'] .study-face {
+  box-shadow: inset 0 0 0 1px #fcfbffb8, inset 0 -3px 5px #8182b833;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-concept='b'] .study-face::before,
+[data-concept='b'] .study-face::after {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+}
+[data-concept='b'] .study-face::before { width: 74%; aspect-ratio: 1; right: -35%; top: -54%; background: #f3f0ffa1; box-shadow: inset 0 0 0 1px #fff8; }
+[data-concept='b'] .study-face::after { width: 63%; aspect-ratio: 1; left: -35%; bottom: -63%; background: #a9a9e478; }
+[data-concept='b'] .study-face .face-language { font-weight: 630; letter-spacing: .03em; }
+[data-concept='b'] .study-example { background: linear-gradient(138deg,#fff,#edf0ff); border: 1px solid #dedff3; }
+[data-concept='b'] .retry-action button { background: #e6e2fc; color: #4739a0; }
+[data-concept='b'] .dictionary-entry { border: 1px solid #dedff1; border-radius: 18px; box-shadow: 0 3px 10px #3836830c; }
+[data-concept='b'] .dictionary-entry:nth-child(3n + 2) { background: #f2f3ff; }
+[data-concept='b'] .theory-intro { padding: 16px 19px; background: #e8e7fc; border-radius: 15px; }
+[data-concept='b'] .theory-table, [data-concept='b'] .theory-examples { padding: 15px; background: var(--surface); border-radius: var(--panel-radius); }
+[data-concept='b'] .trainer-prompt { background: linear-gradient(147deg,#fff,#dfdffc 80%); box-shadow: var(--elevation); }
+[data-concept='b'] .trainer-options button { border-radius: 16px; }
+
+@container lab (width >= 650px) {
+  [data-concept='b'] .study-screen {
+    grid-template-columns: minmax(0,1.72fr) minmax(210px,.85fr);
+    grid-template-areas: 'heading heading' 'metrics metrics' 'deck context';
+    column-gap: clamp(18px,3cqi,35px);
+    row-gap: 18px;
+  }
+  [data-concept='b'] .metric { padding: 13px 17px; }
+  [data-concept='b'] .study-context { margin-top: 55px; }
+  [data-concept='b'] .dictionary-filters { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); }
+  [data-concept='b'] .dictionary-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  [data-concept='b'] .theory-layout { grid-template-columns: minmax(0,1.6fr) minmax(240px,1fr); grid-template-areas: 'intro intro' 'table rule' 'examples examples'; }
+  [data-concept='b'] .trainer-layout { grid-template-columns: minmax(0,1.55fr) minmax(210px,1fr); }
+}
+@container lab (width >= 950px) {
+  [data-concept='b'] .product-shell { display: grid; grid-template-columns: 182px minmax(0,1fr); }
+  [data-concept='b'] .product-header {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    border-right: 1px solid var(--border);
+    border-bottom: none;
+    background: linear-gradient(170deg,#ecebfc,#e5e9f9);
+    padding: 26px 15px 22px;
+    gap: 28px;
+  }
+  [data-concept='b'] .product-logo { margin-inline-start: 5px; }
+  [data-concept='b'] .product-menu { margin: 0; flex-direction: column; gap: 6px; }
+  [data-concept='b'] .product-menu [data-slot='button'] { justify-content: flex-start; }
+  [data-concept='b'] .product-account { margin: auto 0 0; }
+  [data-concept='b'] .product-account button { width: 100%; }
+  [data-concept='b'] .study-card-sides { min-height: 366px; }
+}
+@container lab (width >= 1170px) {
+  [data-concept='b'] .dictionary-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container lab (width < 650px) {
+  [data-concept='b'] .product-header { padding-block: 10px; }
+  [data-concept='b'] .product-menu {
+    background: #f5f3fe;
+    border: 1px solid #dad9f1;
+    border-radius: 15px;
+    padding: 3px;
+  }
+  [data-concept='b'] .product-menu button[aria-current='page'] { background: #e1dcff; color: #4736a3; box-shadow: none; }
+}

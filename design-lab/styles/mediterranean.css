@@ -1,0 +1,162 @@
+[data-concept='a'] {
+  --background: #f4e9da;
+  --foreground: #32261e;
+  --surface: #fff9ef;
+  --muted: #e9dbca;
+  --muted-foreground: #654f42;
+  --primary: #894735;
+  --primary-hover: #713829;
+  --primary-active: #623123;
+  --primary-foreground: #fffaf1;
+  --secondary: #ead4b8;
+  --accent: #f1dcc4;
+  --border: #dfcdb8;
+  --control-border: #a58d76;
+  --focus-ring: #526749;
+  --success: #40583b;
+  --destructive: #8d352a;
+  --warning: #715126;
+  --warning-surface: #f0dfc2;
+  --overlay: #3e2b20a8;
+  --card-front: radial-gradient(ellipse at 13% 3%, #fffaee 0, transparent 68%), linear-gradient(142deg,#fbefd9,#ead2ad);
+  --card-back: radial-gradient(ellipse at 16% 8%, #fff9ee 0, transparent 72%), linear-gradient(140deg,#f8e9d4,#efcbb4);
+  --card-ink: #3d2d25;
+  --card-muted: #694c3b;
+  --card-control: #fff9ecb8;
+  --badge: #e7c6a4;
+  --badge-text: #663e2b;
+  --olive: #657753;
+  --sea: #466779;
+  --elevation: 0 20px 48px #74462322, 0 3px 10px #8d5d2918;
+  --heading-font: 'Alegreya Variable', 'Noto Serif Variable', Georgia, serif;
+  --word-font: var(--heading-font);
+  --word-weight: 670;
+  --word-tracking: -.035em;
+  --content-width: 1210px;
+  --turn-speed: 510ms;
+  background-image: radial-gradient(ellipse at 73% 0%, #fff9eaa8 0, transparent 62%), linear-gradient(143deg,#f5ecdf,#f3e6d4 68%,#ecdbc5);
+}
+[data-concept='a'] .product-header {
+  background: #fcf3e7de;
+  border-bottom: 1px solid #e8d6c0;
+  box-shadow: 0 5px 18px #7457310b;
+}
+[data-concept='a'] .lambda {
+  background: linear-gradient(145deg,#c48063,#98513b);
+  border-radius: 50% 50% 41% 50%;
+  box-shadow: inset 0 1px #fff5, 0 3px 6px #70432d39;
+}
+[data-concept='a'] .product-menu button svg { color: var(--olive); }
+[data-concept='a'] .product-menu button:nth-child(2) svg { color: var(--sea); }
+[data-concept='a'] .product-menu button[aria-current='page'] { background: #f0dbc4; color: #7f412d; }
+
+[data-concept='a'] .study-metrics {
+  align-self: start;
+  padding: clamp(10px, 2cqi, 20px);
+  border-radius: var(--panel-radius);
+  background: linear-gradient(125deg,#fffaf0,#f3e0c8);
+  border: 1px solid #dbc7ad;
+  box-shadow: var(--elevation);
+}
+[data-concept='a'] .metric strong { color: #4b3a2b; }
+[data-concept='a'] .metric-new [data-slot='progress-indicator'] { background: var(--olive); }
+[data-concept='a'] .metric-queue strong { color: var(--sea); }
+[data-concept='a'] .study-modes {
+  padding: 3px;
+  background: #e6d5c0;
+  border-radius: 15px;
+}
+[data-concept='a'] .study-modes button[aria-pressed='true'] {
+  background: linear-gradient(160deg,#a75d42,#884632);
+  box-shadow: inset 0 1px #efae8d5c, 0 2px 5px #a36a434d;
+}
+[data-concept='a'] .study-card { margin-inline: 0 5px; margin-bottom: 10px; }
+[data-concept='a'] .study-card::before,
+[data-concept='a'] .study-card::after {
+  content: '';
+  position: absolute;
+  inset: 5px 0 -7px 8px;
+  border-radius: inherit;
+  transform: rotate(1.6deg);
+  background: #cc9d76;
+  box-shadow: 0 15px 32px #79513525;
+  z-index: -1;
+}
+[data-concept='a'] .study-card::after {
+  inset: 9px 5px -5px -3px;
+  transform: rotate(-1.2deg);
+  background: #ecd0aa;
+}
+[data-concept='a'] .study-face {
+  isolation: isolate;
+  box-shadow: inset 0 1px #fffc, inset 0 0 0 1px #cba47d7a, 0 11px 34px #7d513027;
+  overflow: hidden;
+}
+[data-concept='a'] .study-face::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 17% -8% -24% 49%;
+  border-radius: 50% 50% 0 0;
+  transform: rotate(-28deg);
+  background: repeating-linear-gradient(22deg,transparent 0 9px,#a66f4f26 10px 11px);
+  opacity: .36;
+  mask-image: linear-gradient(#000 10%,transparent 89%);
+  pointer-events: none;
+}
+[data-concept='a'] .study-face::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 1px 1px,#99745118 .65px,transparent 1px) 0 0 / 5px 5px;
+  opacity: .63;
+}
+[data-concept='a'] .card-corner-actions button { border-radius: 50%; }
+[data-concept='a'] .study-example {
+  border-inline-start: 3px solid #bc8361;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+  box-shadow: var(--elevation);
+}
+[data-concept='a'] .retry-action button { background: #dfe3cd; color: #374730; border: 1px solid #bfc9a8; }
+[data-concept='a'] .retry-action button:hover { background: #d4ddc2; }
+[data-concept='a'] .dictionary-filters {
+  padding: 14px;
+  border-radius: var(--panel-radius);
+  background: #ead9c4;
+  align-self: start;
+}
+[data-concept='a'] .dictionary-entry { box-shadow: 0 4px 13px #76533110; border: 1px solid #eadac5; }
+[data-concept='a'] .trainer-prompt {
+  background: radial-gradient(ellipse at 9% 0,#fffcf2,transparent 70%), linear-gradient(133deg,#fff2dc,#ead3b2);
+  box-shadow: var(--elevation);
+}
+[data-concept='a'] .theory-intro { border-left: 3px solid #b77f60; padding-inline-start: 15px; }
+[data-concept='a'] .theory-table { padding: 17px; border-radius: var(--panel-radius); background: var(--surface); box-shadow: var(--elevation); }
+[data-concept='a'] .theory-rule { background: #e2e5d2; }
+
+@container lab (width >= 650px) {
+  [data-concept='a'] .study-screen {
+    grid-template-columns: minmax(0, 1.72fr) minmax(240px, 1fr);
+    grid-template-areas: 'heading heading' 'deck metrics' 'deck context';
+    grid-template-rows: auto auto minmax(0,1fr);
+    column-gap: clamp(24px, 3.7cqi, 54px);
+    row-gap: clamp(15px,2cqi,25px);
+  }
+  [data-concept='a'] .study-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  [data-concept='a'] .metric strong { font-size: 2rem; }
+  [data-concept='a'] .metric-queue {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 11px;
+  }
+  [data-concept='a'] .study-example { padding: 22px; }
+  [data-concept='a'] .dictionary-layout { grid-template-columns: minmax(165px,.55fr) minmax(0,2fr); gap: 22px; }
+  [data-concept='a'] .dictionary-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  [data-concept='a'] .theory-layout { grid-template-columns: minmax(0,1.8fr) minmax(225px,1fr); grid-template-areas: 'intro intro' 'table rule' 'table examples'; }
+  [data-concept='a'] .trainer-layout { grid-template-columns: minmax(0,1.6fr) minmax(225px,1fr); }
+}

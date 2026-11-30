@@ -1,0 +1,171 @@
+[data-concept='c'] {
+  --background: #fbf5ea;
+  --foreground: #292e3c;
+  --surface: #fffbf4;
+  --muted: #ece3d4;
+  --muted-foreground: #575664;
+  --primary: #344861;
+  --primary-hover: #293b51;
+  --primary-active: #233144;
+  --primary-foreground: #fffaf0;
+  --secondary: #e9dfce;
+  --accent: #eee5d8;
+  --border: #d9cdbc;
+  --control-border: #99866c;
+  --focus-ring: #516986;
+  --success: #385e4e;
+  --destructive: #8b3b43;
+  --warning: #775424;
+  --warning-surface: #f0e2cb;
+  --overlay: #332c2a9c;
+  --card-front: linear-gradient(110deg,#fffdf7 10%,#faf1df 93%);
+  --card-back: linear-gradient(111deg,#f3f4f8 7%,#e6e7ec 100%);
+  --card-ink: #29364b;
+  --card-muted: #5d5d67;
+  --card-control: #faf8f0cc;
+  --badge: #f2e7d4;
+  --badge-text: #604828;
+  --gold: #a47c49;
+  --elevation: 0 13px 38px #5950421c, 0 4px 9px #3d393016;
+  --heading-font: 'Noto Serif Variable', Georgia, 'Noto Sans Variable', serif;
+  --word-font: var(--heading-font);
+  --word-weight: 630;
+  --word-tracking: -.044em;
+  --button-radius: 7px;
+  --panel-radius: 12px;
+  --card-radius: 14px;
+  --content-width: 1270px;
+  --flip: rotateX(180deg);
+  --turn-speed: 580ms;
+  --turn-curve: cubic-bezier(.26,.7,.26,1);
+  background-image: linear-gradient(90deg,#e6d6ba32 0,transparent 35%,transparent 70%,#e9dbc62a);
+}
+[data-concept='c'] .product-header {
+  display: grid;
+  grid-template-areas: 'brand account' 'menu menu';
+  justify-items: start;
+  gap: 5px 8px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
+  background: #fdf8ed;
+}
+[data-concept='c'] .product-logo {
+  grid-area: brand;
+  font-size: 1.8rem;
+}
+[data-concept='c'] .lambda {
+  background: transparent;
+  border-radius: 50%;
+  color: var(--primary);
+  border: 1px solid var(--gold);
+  font-size: 1.5rem;
+  width: 34px;
+  height: 34px;
+}
+[data-concept='c'] .product-menu { grid-area: menu; justify-self: stretch; justify-content: center; border-top: 1px solid var(--border); margin: 3px 0 0; }
+[data-concept='c'] .product-menu [data-slot='button'] {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+[data-concept='c'] .product-menu [data-slot='button'][aria-current='page'] {
+  border-bottom-color: var(--gold);
+  background: transparent;
+  font-weight: 690;
+}
+[data-concept='c'] .product-account { grid-area: account; justify-self: end; align-self: center; }
+[data-concept='c'] .product-account button { background: transparent; }
+
+[data-concept='c'] .screen-heading h1 { letter-spacing: -.047em; font-weight: 610; }
+[data-concept='c'] .study-metrics {
+  padding-block: 9px 12px;
+  border-block: 1px solid var(--border);
+  column-gap: 10px;
+}
+[data-concept='c'] .study-metrics strong { color: var(--primary); }
+[data-concept='c'] .metric [data-slot='progress'] { height: 3px; }
+[data-concept='c'] .metric-new [data-slot='progress-indicator'] { background: var(--gold); }
+[data-concept='c'] .study-modes { gap: 6px; padding: 0 0 1px; border-bottom: 1px solid var(--border); }
+[data-concept='c'] .study-modes button { border-radius: 0; border-bottom: 2px solid transparent; }
+[data-concept='c'] .study-modes button[aria-pressed='true'] { border-bottom-color: var(--gold); background: #f2e8d7; color: var(--primary); }
+[data-concept='c'] .study-card { margin-bottom: 7px; }
+[data-concept='c'] .study-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 7px 4px -7px;
+  background: #e6dac7;
+  border: 1px solid #dacbb7;
+  border-radius: inherit;
+}
+[data-concept='c'] .study-face {
+  border-inline-start: 5px solid #9d794d;
+  box-shadow: inset 0 0 0 1px #cfbfa7a0, 0 8px 24px #554c3b19;
+  isolation: isolate;
+}
+[data-concept='c'] .study-face.back { border-inline-start-color: #63728a; }
+[data-concept='c'] .study-face::after {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  inset: 42px 22px 42px;
+  border-block: 1px solid #8e73462d;
+  pointer-events: none;
+}
+[data-concept='c'] .card-category { border-radius: 4px; }
+[data-concept='c'] .study-face .face-language { font-weight: 500; letter-spacing: .015em; }
+[data-concept='c'] .card-corner-actions button { box-shadow: inset 0 0 0 1px #e4d6bf; }
+[data-concept='c'] .flip-trigger span { border-radius: 3px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #a47c4970; }
+[data-concept='c'] .study-example {
+  border-radius: 0;
+  border-block: 1px solid var(--border);
+  padding-inline: 0;
+  background: transparent;
+}
+[data-concept='c'] .study-example h2 { font-family: var(--heading-font); font-size: 1.17rem; }
+[data-concept='c'] .study-example blockquote { font-style: normal; color: var(--primary); }
+[data-concept='c'] .retry-action button { background: #f3e8d6; color: var(--primary); border: 1px solid var(--border); }
+[data-concept='c'] .dictionary-layout { gap: 14px; }
+[data-concept='c'] .dictionary-filters { border-block: 1px solid var(--border); padding: 12px 0; }
+[data-concept='c'] .dictionary-list { border-top: 1px solid var(--border); gap: 0; }
+[data-concept='c'] .dictionary-entry { background: transparent; border-radius: 0; border-bottom: 1px solid var(--border); }
+[data-concept='c'] .dictionary-entry:nth-child(even) { background: #f5ecdf; }
+[data-concept='c'] .dictionary-word strong { font-size: 1.44rem; color: var(--primary); }
+[data-concept='c'] .dictionary-status { border-radius: 3px; }
+[data-concept='c'] .theory-intro { color: var(--primary); font-family: var(--heading-font); }
+[data-concept='c'] .theory-rule { border-left: 3px solid var(--gold); border-radius: 0; background: #f1e6d2; }
+[data-concept='c'] .theory-table { border-block: 1px solid var(--border); padding-block: 12px; }
+[data-concept='c'] .trainer-prompt { border-block: 1px solid var(--border); border-radius: 0; background: #fffaf1; }
+[data-concept='c'] .trainer-options button { border-radius: 7px; }
+[data-concept='c'] .trainer-options button[aria-pressed='true'] { border-left: 4px solid var(--gold); }
+
+@container lab (width >= 650px) {
+  [data-concept='c'] .product-header { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); grid-template-areas: '. brand account' 'menu menu menu'; padding-top: 13px; }
+  [data-concept='c'] .product-logo { font-size: 2rem; }
+  [data-concept='c'] .product-menu { gap: 14px; }
+  [data-concept='c'] .study-screen {
+    grid-template-columns: minmax(200px,.77fr) minmax(0,1.95fr);
+    grid-template-areas: 'heading heading' 'metrics deck' 'context deck';
+    grid-template-rows: auto auto minmax(0,1fr);
+    gap: 18px clamp(22px,4.4cqi,65px);
+  }
+  [data-concept='c'] .study-metrics { grid-template-columns: minmax(0,1fr); gap: 0; border: none; padding: 0; }
+  [data-concept='c'] .metric {
+    grid-template-columns: minmax(0,1fr) max-content;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 6px;
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+  [data-concept='c'] .metric:last-child { border-bottom: 1px solid var(--border); }
+  [data-concept='c'] .metric [data-slot='progress'] { grid-column: 1 / -1; }
+  [data-concept='c'] .study-context { gap: 12px; }
+  [data-concept='c'] .study-card-sides { min-height: 370px; }
+  [data-concept='c'] .dictionary-filters { grid-template-columns: minmax(0,1.4fr) minmax(0,.75fr) minmax(0,1fr); }
+  [data-concept='c'] .dictionary-entry { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(100px,.75fr) 44px; align-items: center; }
+  [data-concept='c'] .dictionary-meaning, [data-concept='c'] .dictionary-meta, [data-concept='c'] .dictionary-check { grid-column: auto; grid-row: auto; }
+  [data-concept='c'] .theory-layout { grid-template-columns: minmax(0,1.8fr) minmax(200px,1fr); grid-template-areas: 'intro rule' 'table rule' 'examples examples'; }
+  [data-concept='c'] .theory-examples { max-width: 72ch; }
+  [data-concept='c'] .trainer-layout { max-width: 820px; }
+  [data-concept='c'] .trainer-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
