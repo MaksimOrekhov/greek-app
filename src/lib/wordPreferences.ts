@@ -40,15 +40,14 @@ export function effectiveSchedule(progress: WordProgress, frequency: WordFrequen
 export function formatPreferenceDue(progress: WordProgress, frequency: WordFrequency, now: number) {
   const schedule = effectiveSchedule(progress, frequency)
   if (!schedule) return null
-  if (schedule.dueAt <= now) return 'Срок уже наступил'
-  const minutes = Math.ceil((schedule.dueAt - now) / 60_000)
-  const days = Math.floor(minutes / 1440)
-  const hours = Math.floor(minutes / 60) % 24
-  const parts = []
-  if (days) parts.push(formatInterval(days))
-  if (hours) parts.push(`${hours} ч`)
-  else if (minutes % 60) parts.push(`${minutes % 60} мин`)
-  return `Через ${parts.join(' ')}`
+  const remaining = schedule.dueAt - now
+  if (remaining <= 0) return '0 дней'
+  if (remaining >= DAY_MS) return formatInterval(Math.ceil(remaining / DAY_MS))
+  const minutes = Math.ceil(remaining / 60_000)
+  const hours = Math.floor(minutes / 60)
+  if (!hours) return `${minutes} мин`
+  const rest = minutes % 60
+  return rest ? `${hours} ч ${rest} мин` : `${hours} ч`
 }
 
 export function wordFrequency(preferences: WordPreferences, id: string): WordFrequency {

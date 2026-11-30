@@ -61,7 +61,7 @@ defineExpose({ open, close })
           <span>
             <strong>{{ option.label }}</strong>
             <small>{{ option.description }}</small>
-            <small v-if="option.due" class="word-preference-due">{{ option.due }}</small>
+            <small v-if="option.due" class="word-preference-due"><span class="visually-hidden">До повторения </span>{{ option.due }}</small>
           </span>
           <span v-if="frequency === option.value" class="word-frequency-check" aria-hidden="true">✓</span>
         </button>

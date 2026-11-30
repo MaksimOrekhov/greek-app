@@ -62,12 +62,14 @@ test('Study 2.2 preserves legacy due dates and restores the base schedule after 
 
 test('Study 2.2 frequency menu previews the time remaining from existing progress', () => {
   const word = progress(14, now - 5 * DAY_MS)
-  assert.equal(formatPreferenceDue(word, 'often', now), 'Через 2 дня')
-  assert.equal(formatPreferenceDue(word, 'normal', now), 'Через 9 дней')
-  assert.equal(formatPreferenceDue(word, 'rare', now), 'Через 23 дня')
+  assert.equal(formatPreferenceDue(word, 'often', now), '2 дня')
+  assert.equal(formatPreferenceDue(word, 'normal', now), '9 дней')
+  assert.equal(formatPreferenceDue(word, 'rare', now), '23 дня')
   assert.equal(formatPreferenceDue(word, 'paused', now), null)
-  assert.equal(formatPreferenceDue(word, 'often', now + 2 * DAY_MS), 'Срок уже наступил')
-  assert.equal(formatPreferenceDue(progress(0, now), 'rare', now), 'Через 10 мин')
+  assert.equal(formatPreferenceDue(word, 'often', now + 2 * DAY_MS), '0 дней')
+  assert.equal(formatPreferenceDue(word, 'often', now + 3 * DAY_MS), '0 дней')
+  assert.equal(formatPreferenceDue(word, 'often', now + DAY_MS - 60_000), '2 дня')
+  assert.equal(formatPreferenceDue(progress(0, now), 'rare', now), '10 мин')
 })
 
 test('Study 2.2 rating previews and schedules use the same calculation without feedback into SRS', () => {
