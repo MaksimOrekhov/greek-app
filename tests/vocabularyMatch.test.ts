@@ -44,17 +44,27 @@ function normalize(value: string): string {
 // to validate session pairings.
 const reviewedConflicts: readonly (readonly string[])[] = [
   ['καλά', 'εντάξει', 'μια χαρά'],
-  ['στο', 'στην'],
+  ['στο', 'στην', 'σε', 'επάνω'],
   ['είστε', 'είσαστε'],
   ['ώρα', 'καιρός', 'χρόνος'],
-  ['μα', 'αλλά'],
+  ['μα', 'αλλά', 'όμως'],
   ['χάρτης', 'κάρτα'],
   ['λέω', 'μιλάω'],
   ['και', 'κι'],
   ['παρακαλώ', 'ορίστε'],
-  ['άντρας', 'τύπος'],
+  ['άντρας', 'τύπος', 'κύριος'],
   ['κινηματογράφος', 'σινεμά'],
   ['φιλμ', 'σινεμά'],
+  ['όμορφος', 'ωραίος'],
+  ['νέος', 'καινούργιος'],
+  ['μαγαζί', 'κατάστημα'],
+  ['δρόμος', 'οδός'],
+  ['διαβάζω', 'μελετάω'],
+  ['σπουδάζω', 'μελετάω'],
+  ['φιλμ', 'έργο'],
+  ['πολύ', 'πάρα πολύ'],
+  ['καλά', 'ωραία'],
+  ['κύριε', 'κύριος'],
 ]
 
 function independentlyAmbiguous(left: TrainerPair, right: TrainerPair): boolean {
@@ -116,6 +126,17 @@ test('independent semantic cases stay out of the same round while the generator 
     ['και', 'κι'],
     ['παρακαλώ', 'ορίστε'],
     ['άντρας', 'τύπος'],
+    ['κύριε', 'κύριος'],
+    ['μαγαζί', 'κατάστημα'],
+    ['δρόμος', 'οδός'],
+    ['διαβάζω', 'μελετάω'],
+    ['σπουδάζω', 'μελετάω'],
+    ['φιλμ', 'έργο'],
+    ['αλλά', 'όμως'],
+    ['πολύ', 'πάρα πολύ'],
+    ['καλά', 'ωραία'],
+    ['στην', 'σε'],
+    ['επάνω', 'στο'],
   ] as const
   const allReviewedGreek = new Set(reviewedConflicts.flat())
 
@@ -241,6 +262,7 @@ test('the shared T1 engine accepts correct pairs, rejects wrong pairs and report
 
 test('completed sessions rotate through every dictionary entry before a new cycle', () => {
   const pairs = adaptWordsToTrainerPairs(words)
+  assert.equal(pairs.length, 587)
   const pairIds = pairs.map((pair) => pair.id)
   let history = createVocabularyMatchHistory(pairIds, seededRandom(100))
   const visited = new Set<string>()

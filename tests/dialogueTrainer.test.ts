@@ -429,7 +429,7 @@ test('history records only checked answers across early exit and re-entry', () =
 })
 
 test('reply roles match reviewed participants rather than a blanket user label', () => {
-  const roles = [ 'Άννα','Εσύ','Εσύ','Άννα','Ελένη','Άννα','Εσύ','Εσύ','Ελένη','Νίκος','Άννα','Μαρία','Νίκος','Άννα','Ελένη','Μαρία','Νίκος','Άννα','Νίκος','Εσύ','Οδηγός','Εσύ','Μαρία','Εσύ','Μαρία','Ελένη','Ελένη','Νίκος','Άννα','Ελένη','Εσύ','Άννα','Νίκος','Άννα','Εσύ','Εσύ','Πελάτης','Μαρία','Άννα','Ελένη','Μαρία','Πελάτης','Πελάτισσα','Υπάλληλος','Άννα' ]
+  const roles = [ 'Άννα','Εσύ','Εσύ','Άννα','Ελένη','Άννα','Εσύ','Εσύ','Ελένη','Νίκος','Άννα','Μαρία','Νίκος','Άννα','Ελένη','Μαρία','Νίκος','Άννα','Νίκος','Εσύ','Οδηγός','Εσύ','Μαρία','Εσύ','Μαρία','Ελένη','Ελένη','Νίκος','Άννα','Ελένη','Εσύ','Άννα','Νίκος','Άννα','Εσύ','Εσύ','Πελάτης','Μαρία','Άννα','Ελένη','Μαρία','Πελάτης','Πελάτισσα','Υπάλληλος','Άννα','Κάτοικος','Ελένη','Οδηγός','Μαρία','Σερβιτόρος','Άννα','Ελένη','Νίκος' ]
   assert.deepEqual(dialogueQuestions.map(q => q.replySpeaker), roles)
 })
 
@@ -469,7 +469,7 @@ test('P65/W31 dialogue keys and roles match the independent situational review',
     ['d-p65-hotel-key', 'Υπάλληλος', 'μόνο το κλειδί', 'Ορίστε το κλειδί σας.', 'Вот ваш ключ.'],
     ['d-p65-up-to-flat', 'Άννα', 'στον δεύτερο όροφο', 'Στον δεύτερο όροφο. Σε περιμένω εδώ.', 'На второй этаж. Я жду тебя здесь.'],
   ] as const
-  assert.equal(dialogueQuestions.length, 45)
+  assert.equal(dialogueQuestions.filter((q) => !q.id.startsWith('d-p73-')).length, 45)
   assert.equal(new Set(dialogueQuestions.filter((q) => q.id.startsWith('d-p65-')).map((q) => q.intentId)).size, 4)
   for (const [id, role, clue, el, ru] of reviewed) {
     const item = dialogueQuestions.find((q) => q.id === id)!
@@ -479,5 +479,30 @@ test('P65/W31 dialogue keys and roles match the independent situational review',
     const answer = item.options.find((option) => option.id === item.correctOptionId)!
     assert.equal(answer.greek, el)
     assert.equal(answer.translation, ru)
+  }
+})
+
+test('P73/W34 T6 contexts and answers keep eight distinct reviewed goals and roles', () => {
+  const checks = [
+    ['street-location', 'Κάτοικος', 'Πού είναι το ταχυδρομείο;', 'Απέναντι από το σχολείο, στη γωνία.', 'Напротив школы, на углу.'],
+    ['turn-confirmation', 'Ελένη', 'στρίβεις αριστερά', 'Στην πλατεία στρίβεις αριστερά.', 'На площади поворачиваешь налево.'],
+    ['bus-via-centre', 'Οδηγός', 'Περνάει από εκεί αυτό το λεωφορείο;', 'Ναι, περνάει από το κέντρο.', 'Да, он проезжает через центр.'],
+    ['tavern-invitation', 'Μαρία', 'Πού με περιμένεις;', 'Ναι, πάμε. Σε περιμένω έξω από την ταβέρνα.', 'Да, пойдём. Я жду тебя у таверны.'],
+    ['lunch-order', 'Σερβιτόρος', 'ούτε καφέ ούτε τσάι', 'Μια χωριάτικη σαλάτα κι ένα ποτήρι νερό.', 'Греческий салат и стакан воды.'],
+    ['class-language', 'Άννα', 'αλλά μιλάω αγγλικά', 'Μιλάμε αγγλικά.', 'Поговорим по-английски.'],
+    ['meeting-day', 'Ελένη', 'Το απόγευμα είμαι ελεύθερη.', 'Την Τετάρτη το απόγευμα.', 'В среду после полудня.'],
+    ['family-age', 'Νίκος', 'η κόρη μου έξι', 'Είναι έξι χρονών.', 'Ей шесть лет.'],
+  ] as const
+  const added = dialogueQuestions.filter(({ id }) => id.startsWith('d-p73-'))
+  assert.equal(added.length, checks.length)
+  assert.equal(new Set(added.map(({ intentId }) => intentId)).size, checks.length)
+  for (const [suffix, role, clue, greek, translation] of checks) {
+    const item = added.find(({ id }) => id === 'd-p73-' + suffix)
+    assert.ok(item, suffix)
+    assert.equal(item.replySpeaker, role)
+    assert.ok(item.context.some((line) => line.greek.includes(clue)), suffix)
+    const matchingAnswers = item.options.filter((option) => option.greek === greek)
+    assert.deepEqual(matchingAnswers.map(({ id }) => id), [item.correctOptionId], suffix)
+    assert.equal(matchingAnswers[0]!.translation, translation)
   }
 })

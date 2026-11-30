@@ -51,10 +51,10 @@ class MemoryStorage implements ReadingHistoryStorage {
 
 test('T7 bank matches its reviewed counts and keeps evidence inside each passage', () => {
   assert.equal(readingTexts.length, READING_TEXT_COUNT)
-  assert.equal(READING_TEXT_COUNT, 21)
-  assert.equal(readingTexts.filter((text) => text.level === 'A1').length, 12)
-  assert.equal(readingTexts.filter((text) => text.level === 'A2').length, 9)
-  assert.equal(readingTexts.flatMap((text) => text.questions).length, 63)
+  assert.equal(READING_TEXT_COUNT, 25)
+  assert.equal(readingTexts.filter((text) => text.level === 'A1').length, 14)
+  assert.equal(readingTexts.filter((text) => text.level === 'A2').length, 11)
+  assert.equal(readingTexts.flatMap((text) => text.questions).length, 75)
   assert.ok(readingTexts.filter((text) => text.level === 'A1').length >= 8)
   assert.ok(readingTexts.filter((text) => text.level === 'A2').length >= 9)
   assert.equal(new Set(readingTexts.map((text) => text.id)).size, READING_TEXT_COUNT)
@@ -253,10 +253,10 @@ test('T7.1 targeted content corrections keep questions independent and evidence 
     ]),
   )
   assert.deepEqual(skillCounts, {
-    'cause-effect': 10,
+    'cause-effect': 11,
     purpose: 4,
-    sequence: 4,
-    'specific-information': 45,
+    sequence: 5,
+    'specific-information': 55,
   })
 })
 
@@ -531,7 +531,7 @@ test('T7 history is versioned, bounded, reconciles removed content, and tolerate
   assert.doesNotThrow(() => createReadingSession(readingTexts, seeded(5), emptyReadingHistory()))
 })
 
-test('100 fixed seeds and twelve history-backed sessions cover the bank without within-session repeats', () => {
+test('100 fixed seeds and fourteen history-backed sessions cover the bank without within-session repeats', () => {
   for (let seed = 0; seed < 100; seed += 1) {
     const session = createReadingSession(readingTexts, seeded(seed + 1000))
     assert.equal(new Set(session.rounds.map((round) => round.text.id)).size, 5)
@@ -545,7 +545,7 @@ test('100 fixed seeds and twelve history-backed sessions cover the bank without 
   let repeatsInsideSession = 0
   const levelCoverage = new Set<string>()
   const genreCoverage = new Set<string>()
-  for (let launch = 0; launch < 12; launch += 1) {
+  for (let launch = 0; launch < 14; launch += 1) {
     let session = createReadingSession(readingTexts, random, history)
     const selectedTextIds = session.rounds.map((round) => round.text.id)
     repeatsInsideSession += selectedTextIds.length - new Set(selectedTextIds).size
@@ -570,16 +570,16 @@ test('100 fixed seeds and twelve history-backed sessions cover the bank without 
   assert.deepEqual(levelCoverage, new Set(['A1', 'A2']))
   assert.equal(genreCoverage.size, Object.keys(readingGenreLabels).length)
   assert.equal(repeatsInsideSession, 0)
-  assert.equal([...textOccurrences.values()].reduce((sum, count) => sum + count - 1, 0), 60 - READING_TEXT_COUNT)
+  assert.equal([...textOccurrences.values()].reduce((sum, count) => sum + count - 1, 0), 70 - READING_TEXT_COUNT)
 })
 
-test('history rotation covers the full text bank within six sessions across 100 fixed seeds', () => {
+test('history rotation covers the full text bank within seven sessions across 100 fixed seeds', () => {
   for (let seed = 0; seed < 100; seed += 1) {
     let history = emptyReadingHistory()
     const random = seeded(seed + 7000)
     const seenTextIds = new Set<string>()
 
-    for (let launch = 0; launch < 6; launch += 1) {
+    for (let launch = 0; launch < 7; launch += 1) {
       let session = createReadingSession(readingTexts, random, history)
       for (let roundIndex = 0; roundIndex < 5; roundIndex += 1) {
         const round = session.rounds[session.currentRoundIndex]!
@@ -593,7 +593,7 @@ test('history rotation covers the full text bank within six sessions across 100 
       }
     }
 
-    assert.equal(seenTextIds.size, READING_TEXT_COUNT, `Seed ${seed} did not cover every text in six sessions`)
+    assert.equal(seenTextIds.size, READING_TEXT_COUNT, `Seed ${seed} did not cover every text in seven sessions`)
   }
 })
 
@@ -737,6 +737,46 @@ test('P65/W31 new texts use separate facts and retain their reviewed keys and ev
         for (const copy of [other.promptRu, ...other.options.map((option) => option.textRu)]) {
           assert.ok(!normalized(copy).includes(normalized(answer)), copy)
         }
+      }
+    }
+  }
+})
+
+test('P73/W34 T7 facts are independently keyed to evidence without leakage between any questions', () => {
+  const reference = {
+    'r-p73-route-library': [
+      ['От почты.', 'Από το ταχυδρομείο'],
+      ['Повернуть направо.', 'Στην πλατεία στρίβεις δεξιά.'],
+      ['Напротив школы.', 'Η βιβλιοθήκη είναι απέναντι από το σχολείο.'],
+    ],
+    'r-p73-personal-week': [
+      ['В офисе.', 'δουλεύει στο γραφείο'],
+      ['Во второй половине дня.', 'το απόγευμα έχει μάθημα ελληνικών'],
+      ['Со своей сестрой.', 'με την αδελφή της'],
+    ],
+    'r-p73-tavern-lunch': [
+      ['Она хочет есть.', 'η Άννα πεινάει και προτείνει'],
+      ['Говядину в томатном соусе.', 'Διαλέγει μοσχάρι κοκκινιστό.'],
+      ['Воду.', 'Παίρνουν ένα μπουκάλι νερό.'],
+    ],
+    'r-p73-family-introduction': [
+      ['Шесть лет.', 'η κόρη μας έξι'],
+      ['Муж Марии.', 'ο άντρας μου μιλάει και γαλλικά στη δουλειά'],
+      ['Читает дома.', 'εγώ διαβάζω στο σπίτι'],
+    ],
+  }
+  const added = readingTexts.filter(({ id }) => id.startsWith('r-p73-'))
+  assert.deepEqual(added.map(({ id }) => id).sort(), Object.keys(reference).sort())
+  const normalize = (text: string) => text.toLowerCase().replace(/[.!?]/gu, '')
+  for (const [id, facts] of Object.entries(reference)) {
+    const passage = added.find((text) => text.id === id)!
+    for (const [index, [answer, clue]] of facts.entries()) {
+      const question = passage.questions[index]!
+      assert.equal(question.options.find(({ id }) => id === question.correctOptionId)?.textRu, answer)
+      assert.ok(question.evidenceEl.some((evidence) => evidence.includes(clue)), question.id)
+      for (const other of passage.questions.filter((entry) => entry !== question)) {
+        assert.ok(other.evidenceEl.every((evidence) => !evidence.includes(clue)), other.id)
+        assert.ok([other.promptRu, ...other.options.map(({ textRu }) => textRu)].every((copy) => !normalize(copy).includes(normalize(answer))), other.id)
       }
     }
   }
