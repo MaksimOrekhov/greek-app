@@ -181,17 +181,13 @@ test('Study 2.3 bulk undo preserves newer remote edits and consumed priorities',
   assert.deepEqual(undoWordPreferenceChanges(priority.patches, priority.undo, () => false), {})
 })
 
-test('Study 2.3 free practice tracks local marks, permits paused words, and retries only unknown words', () => {
-  const prefs = { [first]: { frequency: field('paused'), priority: field(now - 1000) } }
-  const protectedState = { progress: {}, introductions: {}, reviews: [], counters: { new: 0, reviews: 0 }, prefs }
-  const before = structuredClone(protectedState)
+test('Study 2.3 free practice tracks local marks and retries only unknown words', () => {
   let state = createPractice([first, second, third, first])
   state = ratePractice(state, 'unknown')
   state = ratePractice(state, 'known')
   state = practicePosition(state, state.ids.length)
   assert.deepEqual(practiceResult(state), { seen: 3, known: 1, unknown: 1 })
   assert.deepEqual(repeatUnknown(state).ids, [first])
-  assert.deepEqual(protectedState, before)
   assert.deepEqual(shufflePractice(createPractice([first, second, third]), () => 0).ids, [second, third, first])
 })
 
