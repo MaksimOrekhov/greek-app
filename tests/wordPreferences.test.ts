@@ -8,7 +8,10 @@ import {
   effectiveInterval, effectiveSchedule, formatPreferenceDue, mergeWordPreference, nextPreferenceField, pendingPreferenceChanges, wordFrequency,
   type WordFrequency, type WordPreference, type WordPreferences,
 } from '../src/lib/wordPreferences.ts'
-import { readWordPreferences, writeWordPreferences } from '../src/lib/wordPreferenceStorage.ts'
+import {
+  cacheLoadedWordPreferences, hasLoadedWordPreferences, readWordPreferences,
+  wordPreferenceStorageKey, writeWordPreferences,
+} from '../src/lib/wordPreferenceStorage.ts'
 import { preferencesFromCloud, synchronizePreferences, type WordPreferenceRow } from '../src/lib/wordPreferenceSync.ts'
 
 const now = Date.parse('2026-11-30T10:00:00Z')
@@ -180,6 +183,46 @@ test('Study 2.2 combines independent edits, uses a deterministic frequency versi
   assert.equal(mergeWordPreference(paused, tie).frequency?.value, 'rare')
   assert.equal(pendingPreferenceChanges({ word: { ...paused, ...queued } }, { word: paused })[0][1].frequency, undefined)
   assert.equal(mergeWordPreference(queued, { priority: { ...queued.priority, value: null } }).priority?.value, null)
+})
+
+test('Study 2.2 distinguishes a confirmed empty cloud cache from local edits and keeps it scoped to the account', () => {
+  const storage = memoryStorage()
+  assert.equal(hasLoadedWordPreferences(storage, 'first'), false)
+  writeWordPreferences(storage, 'first', { word: preference('often') })
+  assert.equal(hasLoadedWordPreferences(storage, 'first'), false)
+
+  assert.equal(cacheLoadedWordPreferences(storage, 'second', {}), true)
+  assert.deepEqual(readWordPreferences(storage, 'second'), {})
+  assert.equal(hasLoadedWordPreferences(storage, 'second'), true)
+  assert.equal(hasLoadedWordPreferences(storage, 'first'), false)
+  storage.removeItem(wordPreferenceStorageKey('second'))
+  assert.equal(hasLoadedWordPreferences(storage, 'second'), false)
+  assert.equal(cacheLoadedWordPreferences(undefined, 'second', {}), false)
+})
+
+test('Study 2.2 confirms a successful read before upload and ignores failed reads and superseded accounts', async () => {
+  const storage = memoryStorage()
+  const local = { word: preference('often') }
+  let active = true
+  const options = (id: string) => ({
+    isActive: () => active,
+    async read(): Promise<WordPreferenceRow[]> { return [] },
+    async send(): Promise<WordPreferenceRow[]> { throw Error('upload unavailable') },
+    reconcile: () => local,
+    onLoaded(preferences: WordPreferences) { cacheLoadedWordPreferences(storage, id, preferences) },
+  })
+
+  await assert.rejects(synchronizePreferences({ ...options('missing'), async read() { throw Error('missing table') } }), /missing table/)
+  assert.equal(hasLoadedWordPreferences(storage, 'missing'), false)
+  await synchronizePreferences({ ...options('previous'), async read() { active = false; return [] } })
+  assert.equal(hasLoadedWordPreferences(storage, 'previous'), false)
+
+  active = true
+  await assert.rejects(synchronizePreferences(options('current')), /upload unavailable/)
+  assert.equal(hasLoadedWordPreferences(storage, 'current'), true)
+  const cached = readWordPreferences(storage, 'current').word
+  assert.deepEqual(cached.frequency, local.word.frequency)
+  assert.equal(cached.priority, undefined)
 })
 
 test('Study 2.2 sync skips an inactive account, retries an offline upload, and idempotently merges two devices', async () => {

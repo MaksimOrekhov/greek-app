@@ -5,7 +5,10 @@ import { progressRow, syncDailyStudy } from '../lib/studyPlanSync'
 import { getBrowserStorage, readExtraBudget } from '../lib/studyPlanStorage'
 import { wordPreferenceStorageKey } from '../lib/wordPreferenceStorage'
 import { synchronizePreferences, type WordPreferenceRow } from '../lib/wordPreferenceSync'
-import { activateWordPreferences, clearIntroducedPriorities, mergeWordPreferences, wordPreferenceSyncStatus } from './wordPreferenceState'
+import {
+  activateWordPreferences, clearIntroducedPriorities, confirmWordPreferencesLoaded,
+  mergeWordPreferences, showWordPreferenceSyncStatus,
+} from './wordPreferenceState'
 import {
   confirmStudyReviews, extraBudget, planStorageScope, planSyncPending, studyReviews,
   studySettings, updateExtraBudget, updateStudySettings, volatileReviewIds, type StudyProfileStatus,
@@ -250,14 +253,15 @@ function syncPreferences(userId: string, revision: number): Promise<PlanLoadResu
           clearIntroducedPriorities(getIntroductionsSnapshot(), getUploadableProgress())
           return mergeWordPreferences()
         },
+        onLoaded: (preferences) => confirmWordPreferencesLoaded(userId, preferences),
       })
       if (!isActive()) return 'stale'
-      wordPreferenceSyncStatus.value = 'synced'
+      showWordPreferenceSyncStatus(navigator.onLine ? 'synced' : 'local')
       return 'loaded'
     } catch (error) {
       if (!isActive()) return 'stale'
       const result = planLoadFailure(error)
-      wordPreferenceSyncStatus.value = result === 'legacy' ? 'legacy' : 'local'
+      showWordPreferenceSyncStatus(result === 'legacy' ? 'legacy' : 'local')
       if (result !== 'legacy' && canStudy()) scheduleRetry(userId, revision)
       return result
     }
@@ -334,7 +338,7 @@ function syncAccount(userId: string, revision = sessionRevision) {
   if (!supabase || !isActiveAccount(userId, revision)) return
   if (!navigator.onLine) {
     planSyncPending.value = true
-    wordPreferenceSyncStatus.value = 'local'
+    showWordPreferenceSyncStatus('local')
     showProfileLoadError(userId, true)
     return
   }
@@ -441,7 +445,7 @@ function activateSession(nextUser: CloudUser | null, offline = false) {
 
   if (nextUserId && offline) {
     planSyncPending.value = true
-    wordPreferenceSyncStatus.value = 'local'
+    showWordPreferenceSyncStatus('local')
     showProfileLoadError(nextUserId, true)
     if (navigator.onLine) scheduleRetry(nextUserId, sessionRevision)
   } else if (nextUserId) {

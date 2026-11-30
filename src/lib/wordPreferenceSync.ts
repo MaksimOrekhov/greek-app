@@ -44,12 +44,15 @@ export async function synchronizePreferences(options: {
   read: () => Promise<WordPreferenceRow[]>
   send: (rows: WordPreferenceRow[]) => Promise<WordPreferenceRow[]>
   reconcile: (remote: WordPreferences) => WordPreferences
+  onLoaded?: (preferences: WordPreferences) => void
   isActive: () => boolean
 }) {
   if (!options.isActive()) return
   const remote = preferencesFromCloud(await options.read())
   if (!options.isActive()) return
-  const pending = preferenceRows(options.reconcile(remote), remote)
+  const local = options.reconcile(remote)
+  options.onLoaded?.(local)
+  const pending = preferenceRows(local, remote)
   for (let offset = 0; offset < pending.length; offset += 100) {
     const confirmed = await options.send(pending.slice(offset, offset + 100))
     if (!options.isActive()) return

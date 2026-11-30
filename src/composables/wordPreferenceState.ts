@@ -1,24 +1,39 @@
 import { computed, shallowRef } from 'vue'
 import { getBrowserStorage } from '../lib/studyPlanStorage'
 import { canonicalWordId, type IntroductionsByWord, type ProgressByWord } from '../lib/studyRules'
-import { readWordPreferences, writeWordPreferences } from '../lib/wordPreferenceStorage'
+import { cacheLoadedWordPreferences, hasLoadedWordPreferences, readWordPreferences, writeWordPreferences } from '../lib/wordPreferenceStorage'
 import {
   mergeWordPreference, nextPreferenceField, type WordFrequency, type WordPreference, type WordPreferences,
 } from '../lib/wordPreferences'
 
 let activeUserId: string | null = null
+let cloudPreferencesLoaded = false
 export const wordPreferences = shallowRef<WordPreferences>(readWordPreferences(getBrowserStorage(), null))
-export const wordPreferenceSyncStatus = shallowRef<'synced' | 'local' | 'legacy'>('synced')
+const wordPreferenceSyncStatus = shallowRef<'idle' | 'synced' | 'local' | 'unloaded' | 'legacy'>('idle')
 export const wordPreferenceSyncMessage = computed(() => ({
+  idle: '',
   synced: '',
   local: 'Настройки слов сохранены на устройстве. Синхронизация ожидается.',
+  unloaded: 'Настройки слов ещё не загружались из облака. Пока используется локальный план.',
   legacy: 'Синхронизация настроек слов пока недоступна. Они сохранены на устройстве.',
 }[wordPreferenceSyncStatus.value]))
 
 export function activateWordPreferences(userId: string | null) {
+  const storage = getBrowserStorage()
   activeUserId = userId
-  wordPreferences.value = readWordPreferences(getBrowserStorage(), userId)
-  wordPreferenceSyncStatus.value = 'synced'
+  wordPreferences.value = readWordPreferences(storage, userId)
+  cloudPreferencesLoaded = userId !== null && hasLoadedWordPreferences(storage, userId)
+  wordPreferenceSyncStatus.value = 'idle'
+}
+
+export function confirmWordPreferencesLoaded(userId: string, preferences: WordPreferences) {
+  if (activeUserId !== userId) return
+  cloudPreferencesLoaded = true
+  cacheLoadedWordPreferences(getBrowserStorage(), userId, preferences)
+}
+
+export function showWordPreferenceSyncStatus(status: 'synced' | 'local' | 'legacy') {
+  wordPreferenceSyncStatus.value = status === 'local' && !cloudPreferencesLoaded ? 'unloaded' : status
 }
 
 function mergeSnapshots(local: WordPreferences, incoming: WordPreferences): WordPreferences {

@@ -150,7 +150,7 @@ const visibleEntries = computed(() => {
 
     <p class="dictionary-note dictionary-activity">Активных слов {{ counts.total - counts.paused }} · исключено {{ counts.paused }}</p>
     <p v-if="wordPreferenceSyncMessage" class="dictionary-note" role="status">{{ wordPreferenceSyncMessage }}</p>
-    <p class="dictionary-note">«Выучено» — интервал до следующего повтора не меньше 21 дня. Слова, которым уже пора на повтор, показаны отдельно.</p>
+    <p class="dictionary-note">«Выучено» — базовый интервал повторения достиг 21 дня. Настройка частоты не меняет уровень знания слова. Слова, которым уже пора на повтор, показаны отдельно.</p>
 
     <section class="dictionary-panel" aria-label="Общий словарь">
       <div class="dictionary-toolbar">
