@@ -64,6 +64,7 @@ const reviewedConflicts: readonly (readonly string[])[] = [
   ['φιλμ', 'έργο'],
   ['πολύ', 'πάρα πολύ'],
   ['καλά', 'ωραία'],
+  ['εντάξει', 'ωραία'],
   ['κύριε', 'κύριος'],
 ]
 
@@ -135,6 +136,7 @@ test('independent semantic cases stay out of the same round while the generator 
     ['αλλά', 'όμως'],
     ['πολύ', 'πάρα πολύ'],
     ['καλά', 'ωραία'],
+    ['ωραία', 'εντάξει'],
     ['στην', 'σε'],
     ['επάνω', 'στο'],
   ] as const

@@ -34,6 +34,7 @@ function fixedQuestion(id: string, topicId: string, input: StaticQuestionInput):
 }
 
 const instruction = 'Вставь в пропуск подходящее слово.'
+const ageFormInstruction = 'Выбери форму по изученной модели выражения возраста.'
 
 export const trainerFillGapQuestions: FillGapQuestion[] = [
   fixedQuestion('pronouns-i-here', 'personal-pronouns', {
@@ -1239,6 +1240,36 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     choices: ['εννιά', 'έξι', 'οκτώ'], correct: 'εννιά',
     explanation: 'Εννιά означает девять. Έξι и οκτώ дают шесть и восемь.',
   }),
+  fixedQuestion('age-and-numbers-form-21', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Είμαι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Мне двадцать один год.',
+    choices: ['ενός', 'ένα', 'έναν'], correct: 'ενός',
+    explanation: 'При счёте 21 — είκοσι ένα. В полном ответе перед χρονών используется родительный падеж, поэтому είκοσι ενός χρονών.',
+  }),
+  fixedQuestion('age-and-numbers-form-41', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Ο φίλος μου είναι σαράντα ', sentenceAfter: ' χρονών.', hint: 'Моему другу сорок один год.',
+    choices: ['ένα', 'έναν', 'ενός'], correct: 'ενός',
+    explanation: 'При счёте 41 — σαράντα ένα. Для возраста с χρονών нужна форма ενός. Она одинакова для мужчины и женщины.',
+  }),
+  fixedQuestion('age-and-numbers-form-23', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Η φίλη μου είναι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Моей подруге двадцать три года.',
+    choices: ['τρία', 'τριών', 'τρεις'], correct: 'τριών',
+    explanation: 'При счёте 23 — είκοσι τρία. В полном ответе с χρονών число три принимает форму τριών.',
+  }),
+  fixedQuestion('age-and-numbers-form-43', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Η θεία μου είναι σαράντα ', sentenceAfter: ' χρονών.', hint: 'Моей тёте сорок три года.',
+    choices: ['τρεις', 'τρία', 'τριών'], correct: 'τριών',
+    explanation: 'При счёте 43 — σαράντα τρία. Перед χρονών в модели урока используется родительный падеж, поэтому σαράντα τριών χρονών.',
+  }),
+  fixedQuestion('age-and-numbers-form-24', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Η κόρη μου είναι είκοσι ', sentenceAfter: ' χρονών.', hint: 'Моей дочери двадцать четыре года.',
+    choices: ['τεσσάρων', 'τέσσερα', 'τέσσερις'], correct: 'τεσσάρων',
+    explanation: 'При счёте 24 — είκοσι τέσσερα. Перед χρονών число четыре принимает форму τεσσάρων, независимо от пола человека.',
+  }),
+  fixedQuestion('age-and-numbers-form-34', 'age-and-numbers', {
+    instruction: ageFormInstruction, sentenceBefore: 'Ο αδελφός μου είναι τριάντα ', sentenceAfter: ' χρονών.', hint: 'Моему брату тридцать четыре года.',
+    choices: ['τέσσερις', 'τεσσάρων', 'τέσσερα'], correct: 'τεσσάρων',
+    explanation: 'При счёте 34 — τριάντα τέσσερα. В полном ответе с χρονών число четыре стоит в родительном падеже: τριάντα τεσσάρων χρονών.',
+  }),
   fixedQuestion('object-pronouns-p73-see-reply', 'object-pronouns', {
     instruction, sentenceBefore: 'Με βλέπεις; — Ναι, ', sentenceAfter: ' βλέπω.', hint: 'Ты меня видишь? — Да, я тебя вижу.',
     choices: ['σε', 'με', 'τον'], correct: 'σε',
@@ -1272,12 +1303,12 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
   fixedQuestion('object-pronouns-p73-hear-short', 'object-pronouns', {
     instruction, sentenceBefore: '', sentenceAfter: ' ακούς τώρα;', hint: 'Ты меня сейчас слышишь?',
     choices: ['Μ’', 'Σ’', 'Τ’'], correct: 'Μ’',
-    explanation: 'Μ’ — сокращённое με перед ακούς. Σ’ — от σε, Τ’ — от το, оба меняют объект.',
+    explanation: 'Μ’ — сокращённое με. В вопросе «Ты меня слышишь?» имеется в виду говорящий. Σ’ означает σε («тебя»), а Τ’ может сокращать το или τα и указывает на кого-то или что-то, о чём уже говорили.',
   }),
   fixedQuestion('object-pronouns-p73-love-short', 'object-pronouns', {
     instruction, sentenceBefore: '', sentenceAfter: ' αγαπάω πολύ.', hint: 'Я тебя очень люблю.',
     choices: ['Σ’', 'Μ’', 'Τ’'], correct: 'Σ’',
-    explanation: 'Σ’ — сокращённое σε. Μ’ указывало бы на говорящего, Τ’ на третье лицо или предмет среднего рода.',
+    explanation: 'Σ’ — сокращённое σε. «Я тебя люблю» обращено к собеседнику. Μ’ означает με («меня»), а Τ’ может сокращать το или τα и указывает на кого-то или что-то, о чём уже говорили.',
   }),
   fixedQuestion('object-pronouns-p73-thanks', 'object-pronouns', {
     instruction, sentenceBefore: '', sentenceAfter: ' ευχαριστώ για το βιβλίο.', hint: 'Спасибо тебе за книгу.',

@@ -767,6 +767,12 @@ test('P73/W34 T7 facts are independently keyed to evidence without leakage betwe
   }
   const added = readingTexts.filter(({ id }) => id.startsWith('r-p73-'))
   assert.deepEqual(added.map(({ id }) => id).sort(), Object.keys(reference).sort())
+  const route = added.find(({ id }) => id === 'r-p73-route-library')!
+  const lunch = added.find(({ id }) => id === 'r-p73-tavern-lunch')!
+  assert.match(route.questions[2]!.explanationRu, /Η βιβλιοθήκη είναι απέναντι από το σχολείο/u)
+  assert.ok(lunch.greek.includes('Κάθονται έξω γιατί έχει καλό καιρό.'))
+  assert.match(lunch.questions[0]!.options.find(({ id }) => id === 'rain')!.feedbackRu, /Погода хорошая.*хочет есть/u)
+  assert.match(lunch.questions[2]!.options.find(({ id }) => id === 'lemonade')!.feedbackRu, /Παίρνουν ένα μπουκάλι νερό/u)
   const normalize = (text: string) => text.toLowerCase().replace(/[.!?]/gu, '')
   for (const [id, facts] of Object.entries(reference)) {
     const passage = added.find((text) => text.id === id)!

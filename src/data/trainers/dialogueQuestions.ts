@@ -657,13 +657,13 @@ export const dialogueQuestions: DialogueQuestion[] = [
   {
     id: 'd-p73-class-language', level: 'A1', categoryId: 'about-yourself', situationId: 'choose-common-language-with-beginner', intentId: 'choose-shared-language', replySpeaker: 'Άννα',
     context: [
-      { speaker: 'Άννα', greek: 'Μιλάω ελληνικά και αγγλικά.', translation: 'Я говорю по-гречески и по-английски.' },
+      { speaker: 'Άννα', greek: 'Μιλάω μόνο ελληνικά και αγγλικά.', translation: 'Я говорю только по-гречески и по-английски.' },
       { speaker: 'Πέτρος', greek: 'Δεν μιλάω ακόμα ελληνικά, αλλά μιλάω αγγλικά. Σε ποια γλώσσα μιλάμε;', translation: 'Я ещё не говорю по-гречески, но говорю по-английски. На каком языке мы поговорим?' },
     ],
     options: [
       { id: 'shared', greek: 'Μιλάμε αγγλικά.', translation: 'Поговорим по-английски.', explanation: 'Оба собеседника говорят по-английски.' },
       { id: 'greek', greek: 'Μιλάμε ελληνικά.', translation: 'Поговорим по-гречески.', explanation: 'Петрос сообщил, что ещё не говорит по-гречески.' },
-      { id: 'french', greek: 'Μιλάμε γαλλικά.', translation: 'Поговорим по-французски.', explanation: 'Французский не входит в список языков, которые назвала Анна.' },
+      { id: 'french', greek: 'Μιλάμε γαλλικά.', translation: 'Поговорим по-французски.', explanation: 'Анна говорит только по-гречески и по-английски, поэтому французский для неё не подходит.' },
     ],
     correctOptionId: 'shared', explanation: 'Задача — выбрать общий язык из названных. У Анны и Петроса это английский.',
   },

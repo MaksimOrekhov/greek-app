@@ -29,6 +29,7 @@ export const VOCABULARY_MATCH_CONFLICT_GROUPS: readonly (readonly string[])[] = 
   ['έργο', 'φιλμ'],
   ['πάρα πολύ', 'πολύ'],
   ['ωραία', 'καλά'],
+  ['ωραία', 'εντάξει'],
   ['κύριος', 'κύριε'],
 ]
 

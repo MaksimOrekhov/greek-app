@@ -504,5 +504,14 @@ test('P73/W34 T6 contexts and answers keep eight distinct reviewed goals and rol
     const matchingAnswers = item.options.filter((option) => option.greek === greek)
     assert.deepEqual(matchingAnswers.map(({ id }) => id), [item.correctOptionId], suffix)
     assert.equal(matchingAnswers[0]!.translation, translation)
+    if (suffix === 'class-language') {
+      assert.deepEqual(item.context[0], {
+        speaker: 'Άννα',
+        greek: 'Μιλάω μόνο ελληνικά και αγγλικά.',
+        translation: 'Я говорю только по-гречески и по-английски.',
+      })
+      assert.equal(item.correctOptionId, 'shared')
+      assert.match(item.options.find(({ id }) => id === 'french')!.explanation, /только по-гречески и по-английски/u)
+    }
   }
 })
