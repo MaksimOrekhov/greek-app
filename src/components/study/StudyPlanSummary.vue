@@ -11,6 +11,7 @@ const props = defineProps<{
   nextReview: string | null
   started: boolean
   finishedPortion: boolean
+  hasDailyRatings: boolean
   scoped: boolean
   newLimit: number
   completed: number
@@ -24,7 +25,7 @@ const canReview = computed(() => props.available.primary.length > 0 && props.ava
 const canLearn = computed(() => props.available.fresh.length > 0 || props.available.unfinished.length > 0)
 const reviewGoalMet = computed(() => props.available.remainingReviews === 0)
 const dailyPlanComplete = computed(() => !props.scoped && !props.canContinue && (
-  reviewGoalMet.value || (props.finishedPortion && props.available.globalPrimaryCount === 0)
+  reviewGoalMet.value || (props.hasDailyRatings && props.available.globalPrimaryCount === 0)
 ))
 const hasStudied = computed(() => props.finishedPortion || props.completed > 0 || props.available.newCount > 0)
 const showFinish = computed(() => props.started && (hasStudied.value || !props.available.newPaused))

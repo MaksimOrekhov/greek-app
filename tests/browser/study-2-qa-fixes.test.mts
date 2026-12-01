@@ -336,6 +336,9 @@ test('QA-03 shows completion only once the available required work is done and k
       assert.equal(await button(page, 'Завершить занятие').getAttribute('data-variant'), 'primary')
       assert.equal(await button(page, 'Повторить ещё 10 слов').getAttribute('data-variant'), 'outline')
       await shot(page, 'goal-met-new-words-paused')
+      await page.reload()
+      await page.getByRole('heading', { name: 'План на сегодня выполнен', exact: true }).waitFor()
+      assert.equal(await button(page, 'Завершить занятие').getAttribute('data-variant'), 'primary')
       await button(page, 'Повторить ещё 10 слов').click()
       assert.equal(await page.getByRole('progressbar', { name: 'Выполненные повторения' }).getAttribute('aria-valuemax'), '20')
       await activeWord(page).waitFor()
@@ -348,6 +351,114 @@ test('QA-03 shows completion only once the available required work is done and k
     assert.equal(reviews, 10)
     await context.close()
   }
+})
+
+for (const reviews of [12, 0]) {
+  test(`QA-03 restores the completed daily plan with ${reviews} reviews and five new words`, async t => {
+    const laterWord = fixtureWords[0]
+    const { page, context } = await open('/cards', {
+      [wordProgress]: {
+        ...dueWords(reviews),
+        [laterWord]: { dueAt: clock + 60_000, intervalDays: 3, repetitions: 4, lapses: 0, lastReviewedAt: clock - 3 * DAY_MS },
+      },
+    })
+    t.after(() => context.close())
+    const heading = page.getByRole('heading', { name: 'План на сегодня выполнен', exact: true })
+    const finish = button(page, 'Завершить занятие')
+    await button(page, 'Начать занятие').click()
+    for (let index = 0; index < reviews + 5; index++) {
+      await flipButton(page).click()
+      await page.locator('.rating-good').click()
+    }
+    await heading.waitFor()
+    const summary = page.locator('.study-plan-summary')
+    const completedSummary = await summary.innerText()
+    assert.match(completedSummary, /Дневной лимит новых слов использован/)
+    assert.doesNotMatch(completedSummary, /Цель повторений выполнена/)
+    assert.equal(await finish.getAttribute('data-variant'), 'primary')
+    const counters = await page.locator('.study-metrics [role="progressbar"]').evaluateAll(bars =>
+      bars.map(bar => [bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuemax')]))
+    assert.deepEqual(counters, [[String(reviews), '30'], ['5', '5']])
+
+    await page.reload()
+    await heading.waitFor()
+    assert.equal(await summary.innerText(), completedSummary)
+    if (reviews) await shot(page, 'day-completed-after-reload')
+    await go(page, '/dictionary')
+    await go(page, '/cards')
+    await heading.waitFor()
+    assert.equal(await summary.innerText(), completedSummary)
+    assert.equal(await finish.getAttribute('data-variant'), 'primary')
+
+    await finish.click()
+    await go(page, '/dictionary')
+    await go(page, '/cards')
+    await heading.waitFor()
+    assert.equal(await finish.count(), 0)
+    await page.reload()
+    await heading.waitFor()
+
+    await page.clock.setFixedTime(clock + 60_000)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.getByRole('heading', { name: 'Занятие на сегодня', exact: true }).waitFor()
+    await button(page, 'Продолжить обучение').click()
+    assert.equal(await activeWord(page).textContent(), laterWord)
+    await flipButton(page).click()
+    await page.locator('.rating-good').click()
+    await heading.waitFor()
+
+    await page.clock.setFixedTime(clock + DAY_MS)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.getByRole('heading', { name: 'Занятие на сегодня', exact: true }).waitFor()
+    await button(page, 'Начать занятие').waitFor()
+    await page.reload()
+    await button(page, 'Начать занятие').waitFor()
+    assert.equal(await heading.count(), 0)
+  })
+}
+
+test('QA-03 restores only rated thematic portions and excludes skipped cards and empty portions', async t => {
+  const outside = dueWords(1)
+  const progress = Object.values(outside)[0]
+  const { page, context } = await open(themedPlan, {
+    ...settingsSeed(30, 0),
+    [wordProgress]: { ...outside, [fixtureWords[0]]: progress, [fixtureWords[1]]: progress },
+  })
+  t.after(() => context.close())
+  const portionComplete = page.getByRole('heading', { name: 'Порция завершена', exact: true })
+  const dayComplete = page.getByRole('heading', { name: 'План на сегодня выполнен', exact: true })
+  const rate = async () => {
+    await flipButton(page).click()
+    await page.locator('.rating-good').click()
+  }
+  await button(page, 'Повторить').click()
+  await rate()
+  await button(page, 'Дальше').click()
+  await page.reload()
+  await button(page, 'Продолжить повторение').waitFor()
+  assert.equal(await portionComplete.count(), 0)
+  assert.equal(await dayComplete.count(), 0)
+
+  await button(page, 'Продолжить повторение').click()
+  await rate()
+  await portionComplete.waitFor()
+  await page.reload()
+  await portionComplete.waitFor()
+  await go(page, '/dictionary')
+  await go(page, themedPlan)
+  await portionComplete.waitFor()
+  assert.equal(await dayComplete.count(), 0)
+
+  await page.getByRole('link', { name: 'Общий план', exact: true }).click()
+  await button(page, 'Продолжить обучение').click()
+  await rate()
+  await dayComplete.waitFor()
+  await go(page, themedPlan)
+  await button(page, 'Новые').click()
+  await page.reload()
+  await page.getByRole('heading', { name: 'Пока нет доступных карточек', exact: true }).waitFor()
+  assert.equal(await portionComplete.count(), 0)
+  assert.equal(await dayComplete.count(), 0)
 })
 
 test('QA-03 distinguishes zero new limit, all learned, deferred words and completed retry work', async t => {
@@ -381,11 +492,22 @@ test('QA-03 distinguishes zero new limit, all learned, deferred words and comple
   const mainWord = await activeWord(page).textContent()
   await button(page, /Закрепить слова/).click()
   await flipButton(page).click()
-  await page.locator('.rating-good').click()
-  await page.getByRole('heading', { name: 'Закрепление завершено' }).waitFor()
+  await page.locator('.rating-again').click()
+  const retryComplete = page.getByRole('heading', { name: 'Закрепление завершено', exact: true })
+  await retryComplete.waitFor()
+  await page.reload()
+  await retryComplete.waitFor()
   await button(page, 'Вернуться к основному плану').click()
   assert.equal(await activeWord(page).textContent(), mainWord)
   assert.equal(await page.getByRole('progressbar', { name: 'Выполненные повторения' }).getAttribute('aria-valuenow'), '0')
+
+  await page.clock.setFixedTime(clock + 11 * 60_000)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await button(page, /Закрепить слова/).click()
+  await button(page, 'Дальше').click()
+  await page.reload()
+  await page.getByRole('heading', { name: 'В этой порции больше нет карточек', exact: true }).waitFor()
+  assert.equal(await retryComplete.count(), 0)
 })
 
 test('QA-06 fits intact settings labels at 200% in short portrait and landscape viewports', async t => {

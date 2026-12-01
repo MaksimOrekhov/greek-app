@@ -30,6 +30,13 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const day = computed(() => studyDay(now.value, studySettings.value.timeZone))
   const extra = computed(() => extraBudget.value?.day === day.value ? extraBudget.value.value : 0)
   const completed = computed(() => completedReviews(studyReviews.value.values(), day.value, studySettings.value.timeZone, introductions.value))
+  const hasDailyRatings = computed(() => {
+    if (completed.value.size > 0) return true
+    for (const review of studyReviews.value.values()) {
+      if (review.kind === 'initial' && studyDay(review.at, studySettings.value.timeZone) === day.value) return true
+    }
+    return false
+  })
   const available = computed(() => {
     const theme = sync.theme?.()
     return dailyAvailability(wordIds, progress.value, introductions.value,
@@ -60,10 +67,12 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const directionNotSaved = shallowRef(false)
   const inspectedProgress = shallowRef(progress.value)
   const validIds = new Set(wordIds)
-  const ratedPortions = new WeakMap<DailyPortion['ids'], string>()
   const finishedPortion = computed(() => {
     const current = portion.value
-    return !!current && current.position === current.ids.length && ratedPortions.get(current.ids) === current.day
+    if (!current?.lastRatingId || current.day !== day.value || current.position !== current.ids.length) return false
+    const review = studyReviews.value.get(current.lastRatingId)
+    return !!review && studyDay(review.at, studySettings.value.timeZone) === day.value
+      && current.ids.includes(review.wordId) && !current.ids.some(id => eligible(id, current.mode))
   })
 
   const canContinue = computed(() => available.value.primary.length > 0 && available.value.remainingReviews > 0
@@ -170,11 +179,13 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     if (saved) setPortion(context, { ...saved, position: positionFrom(saved, saved.position, 1) })
   }
 
-  function moveWithinPortion(context: StudySession, step: 1 | -1) {
+  function moveWithinPortion(context: StudySession, step: 1 | -1, lastRatingId?: string) {
     const current = portion.value
     if (!current) return
     const position = positionFrom(current, current.position + step, step)
-    if (position !== current.position) setPortion(context, { ...current, day: day.value, position })
+    if (position !== current.position || lastRatingId) {
+      setPortion(context, { ...current, day: day.value, position, lastRatingId: lastRatingId ?? current.lastRatingId })
+    }
   }
 
   function skipBlockedWord(context: StudySession) {
@@ -185,9 +196,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   function shuffle(context: StudySession, current: DailyPortion) {
     const ids = [...current.ids.slice(0, current.position),
       ...current.ids.slice(current.position).filter((id) => eligible(id, current.mode))]
-    const shuffled = shuffleRemaining({ ...current, day: day.value, ids })
-    if (ratedPortions.get(current.ids) === shuffled.day) ratedPortions.set(shuffled.ids, shuffled.day)
-    setPortion(context, shuffled)
+    setPortion(context, shuffleRemaining({ ...current, day: day.value, ids }))
   }
 
   function requireEligible(context: StudySession, id: string) {
@@ -225,9 +234,9 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     const at = now.value
     const timeZone = studySettings.value.timeZone
     const kind = classifyReview(progress.value[id], introductions.value[id], day.value, timeZone, completed.value.has(id))
-    rateWord(id, rating, { id: crypto.randomUUID(), wordId: id, at, day: day.value, kind })
-    if (portion.value) ratedPortions.set(portion.value.ids, day.value)
-    moveWithinPortion(context, 1)
+    const reviewId = crypto.randomUUID()
+    rateWord(id, rating, { id: reviewId, wordId: id, at, day: day.value, kind })
+    moveWithinPortion(context, 1, reviewId)
     void sync.review(id)
   }
 
@@ -380,7 +389,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
 
   return {
     activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
-    notice, planSyncPending, portion, finishedPortion, scope: portionScope, settings: studySettings, directionNotSaved,
+    notice, planSyncPending, portion, finishedPortion, hasDailyRatings, scope: portionScope, settings: studySettings, directionNotSaved,
     frequency, canUndoPause, suspendedPortion, actions,
     getNextIntervalDays, nextDueDate: () => {
       const theme = sync.theme?.()

@@ -36,7 +36,7 @@ const currentTheme = computed(() => route.query.theme === undefined ? undefined
   : studyThemes.value.find((theme) => theme.key === route.query.theme) ?? null)
 const {
   activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious,
-  mode, notice, planSyncPending, portion, finishedPortion, scope, settings, directionNotSaved, getNextIntervalDays, nextDueDate, actions,
+  mode, notice, planSyncPending, portion, finishedPortion, hasDailyRatings, scope, settings, directionNotSaved, getNextIntervalDays, nextDueDate, actions,
   frequency, canUndoPause,
 } = useDailyStudy([...wordsById.keys()], {
   review: props.syncRatedWord,
@@ -211,6 +211,7 @@ const controls = computed(() => {
           :completed="completed.size"
           :started="Boolean(portion)"
           :finished-portion="finishedPortion"
+          :has-daily-ratings="hasDailyRatings"
           :scoped="Boolean(currentTheme)"
           :new-limit="settings.newLimit"
           :can-continue="canContinue"

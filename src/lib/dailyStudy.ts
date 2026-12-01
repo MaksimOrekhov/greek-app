@@ -31,6 +31,7 @@ interface PortionPosition {
   day: string
   ids: string[]
   position: number
+  lastRatingId?: string
 }
 
 export type PrimaryPortion = PortionPosition & { mode: Exclude<PlanMode, 'retry'> }

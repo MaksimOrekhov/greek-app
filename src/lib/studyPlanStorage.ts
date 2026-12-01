@@ -42,7 +42,8 @@ function parsePortion(value: unknown): DailyPortion | null {
     || new Set(item.ids).size !== item.ids.length || !Number.isInteger(item.position)
     || item.position! < 0 || item.position! > item.ids.length) return null
   const { day, mode, ids, position } = item as DailyPortion
-  return { day, mode, ids, position }
+  const lastRatingId = typeof item.lastRatingId === 'string' ? item.lastRatingId : undefined
+  return lastRatingId ? { day, mode, ids, position, lastRatingId } : { day, mode, ids, position }
 }
 
 export function readPortion(storage: Storage | undefined, scope: string): DailyPortion | null {
