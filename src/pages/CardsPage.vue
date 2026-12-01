@@ -99,7 +99,7 @@ const controls = computed(() => {
 </script>
 
 <template>
-  <section class="study-area daily-study study-cards" aria-labelledby="page-title">
+  <section class="study-area daily-study study-learning study-cards" aria-labelledby="page-title">
     <header class="study-cards-heading">
       <h1 id="page-title">План на сегодня</h1>
       <StudySettings
@@ -230,4 +230,5 @@ const controls = computed(() => {
   </section>
 </template>
 
+<style src="../styles/study-learning.css"></style>
 <style src="../styles/study-cards.css"></style>

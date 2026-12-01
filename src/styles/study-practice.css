@@ -1,0 +1,43 @@
+.practice-page { overflow-wrap: anywhere; }
+.practice-header { display: grid; justify-items: start; gap: var(--ui-space-1); }
+.practice-header h1 {
+  margin: 0;
+  font: 600 clamp(1.4375rem, 6vw, 2.125rem)/1.15 var(--font-heading);
+  letter-spacing: -.035em;
+}
+.practice-header > p { margin: 0; color: var(--muted-foreground); font-size: .9375rem; }
+.practice-back[data-slot='button'] { color: var(--primary); }
+.practice-loading { min-height: 220px; }
+
+.practice-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding-inline: var(--ui-space-2);
+}
+.practice-progress { display: grid; gap: var(--ui-space-1); }
+.practice-progress p { margin: 0; color: var(--muted-foreground); font-size: .875rem; font-weight: 650; }
+.practice-ratings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-2); }
+.practice-navigation button { flex-wrap: wrap; }
+.practice-navigation button span { white-space: nowrap; }
+.practice-navigation button:last-child { color: var(--primary); }
+.practice-finish { justify-self: center; }
+
+.practice-summary { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-4); box-shadow: var(--ui-shadow-panel); }
+.practice-summary p { margin: 0; }
+.practice-word-count { font-weight: 600; }
+.practice-word-count strong { margin-inline-start: var(--ui-space-1); color: var(--primary); }
+.practice-note { color: var(--muted-foreground); font-size: .875rem; }
+.practice-paused { display: flex; align-items: center; gap: var(--ui-space-2); cursor: pointer; }
+.practice-result-title { margin: 0; font: 650 1.25rem/1.3 var(--font-heading); }
+.practice-result-counts { margin: 0; }
+.practice-result-counts div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ui-space-2);
+  padding-block: var(--ui-space-2);
+  border-bottom: 1px solid var(--border);
+}
+.practice-result-counts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); }
+.practice-summary-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }

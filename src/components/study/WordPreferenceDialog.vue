@@ -14,11 +14,16 @@ const props = defineProps<{
   now: number
   newWord?: boolean
   prioritized?: boolean
+  practice?: boolean
 }>()
 const emit = defineEmits<{ frequency: [value: WordFrequency]; priority: [enabled: boolean]; closed: [] }>()
 const isOpen = shallowRef(false)
 const trigger = shallowRef<HTMLElement | null>(null)
 const frequencies = Object.entries(WORD_FREQUENCIES) as [WordFrequency, typeof WORD_FREQUENCIES[WordFrequency]][]
+const description = computed(() => {
+  if (props.practice) return 'Частота влияет на автоматические занятия. Оценки свободной практики сохраняются отдельно.'
+  return props.progress ? undefined : 'Срок появится после первой оценки'
+})
 const options = computed(() => frequencies.map(([value, option]) => ({
   value,
   ...option,
@@ -58,7 +63,7 @@ defineExpose({ open, close })
     title="Повторение слова"
     close-label="Закрыть настройки слова"
     :restore-focus="trigger"
-    :description="progress ? undefined : 'Срок появится после первой оценки'"
+    :description="description"
   >
     <template #title-detail><span class="word-preference-title" lang="el">{{ word }}</span></template>
     <div class="word-frequency-list" role="group" aria-label="Частота повторения">

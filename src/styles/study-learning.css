@@ -1,0 +1,117 @@
+.study-area.study-learning {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-3);
+  width: min(var(--ui-study-width), calc(100% - 28px));
+  max-width: 100%;
+  margin-inline: auto;
+  padding: var(--ui-space-4) 0 var(--ui-space-5);
+  color: var(--foreground);
+  font: 400 1rem/1.5 var(--font-app);
+}
+.study-learning .study-card-session {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--ui-radius-panel);
+  background: rgb(255 255 255 / 66%);
+  box-shadow: var(--ui-shadow-panel);
+}
+.study-learning .study-card-frame { --card-control-space: 56px; position: relative; min-width: 0; }
+.study-learning .flashcard {
+  min-width: 0;
+  min-height: clamp(222px, 32dvh, 310px);
+  border-radius: var(--ui-radius-card);
+}
+.study-learning .flashcard .card-face {
+  min-width: 0;
+  overflow: visible;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--ui-radius-card);
+  background-color: #e8ede4;
+  background-image: radial-gradient(circle at calc(100% - 33px) 154px,
+    transparent 79px, rgb(103 122 91 / 7%) 79px 80px,
+    transparent 80px 104px, rgb(103 122 91 / 8%) 104px 105px, transparent 105px);
+  border-color: #dce3d7;
+  color: #353a31;
+}
+.study-learning .flashcard .card-front {
+  border-color: #e7e9e1;
+  background-color: #f1f2ed;
+}
+.study-learning .card-face::before, .study-learning .card-face::after { content: none; }
+.study-learning .study-card-frame .card-topline {
+  padding-inline-end: var(--card-control-space);
+  gap: var(--ui-space-2);
+  flex-wrap: wrap;
+}
+.study-learning .card-category {
+  gap: 6px;
+  border-color: transparent;
+  background: rgb(255 255 255 / 72%);
+  color: var(--muted-foreground);
+  font-size: .75rem;
+}
+.study-learning .card-category::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: #95a487;
+}
+.study-learning .face-label, .study-learning .card-hint, .study-learning .pronunciation {
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+  letter-spacing: 0;
+}
+.study-learning .card-hint { align-self: center; text-align: center; }
+.study-learning .card-hint svg { flex-shrink: 0; }
+.study-learning .card-center { min-width: 0; gap: var(--ui-space-2); }
+.study-learning .card-center .word-text {
+  color: inherit;
+  font: 600 clamp(1.8125rem, 7.5vw, 2.875rem)/1.12 var(--font-heading);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.study-learning .card-center .word-text.is-greek { font: 500 clamp(2rem, 10.75vw, 3.25rem)/1.12 var(--font-greek); }
+.study-learning .pronunciation { text-wrap: pretty; }
+.study-learning .speech-message { color: var(--warning); font-size: .8125rem; }
+.study-learning .speech-button { border-color: #dfe3d8; color: var(--primary); }
+.study-learning .card-word-options {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--primary);
+}
+.study-learning .card-word-options:hover { background: var(--secondary); }
+.study-learning .study-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.study-card-actions button:first-child { justify-self: start; }
+.study-card-actions button:last-child { justify-self: end; }
+
+@media (prefers-reduced-motion: reduce) {
+  .study-learning .flashcard { perspective: none; }
+  .study-learning .flashcard .card-face { transform: none; transition: none; }
+  .study-learning .flashcard .card-face[inert] { visibility: hidden; }
+}
+@media (min-width: 640px) {
+  .study-area.study-learning { padding-top: var(--ui-space-6); }
+  .study-learning .flashcard .card-face { padding: var(--ui-space-5); }
+  .study-learning .card-word-options { inset: 14px 14px auto auto; }
+}
+@media (max-width: 349px) {
+  .study-learning .study-card-session { padding-inline: 0; }
+}

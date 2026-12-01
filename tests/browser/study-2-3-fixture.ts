@@ -2,6 +2,7 @@ import { computed, createApp, shallowRef } from 'vue'
 import { words } from '../../src/data/words'
 import { studyThemes } from '../../src/composables/studyCollectionState'
 import { useDailyStudy } from '../../src/composables/useDailyStudy'
+import { useStudyPractice } from '../../src/composables/useStudyPractice'
 import { getIntroductionsSnapshot, getProgressSnapshot } from '../../src/composables/useSpacedRepetition'
 import { planStorageScope, studyReviews, studySettings } from '../../src/composables/studyPlanState'
 import { wordPreferences } from '../../src/composables/wordPreferenceState'
@@ -51,4 +52,22 @@ export function mountDailyStudy(initialTheme: ThemeKey) {
   })
   app.mount(host)
   return { study, selectedTheme, ready, calls, dispose: () => app.unmount() }
+}
+
+export function mountPractice(initialTheme: ThemeKey) {
+  const selectedTheme = shallowRef(initialTheme)
+  const calls: string[] = []
+  let practice!: ReturnType<typeof useStudyPractice>
+  const app = createApp({
+    setup() {
+      practice = useStudyPractice({
+        themeKey: () => selectedTheme.value,
+        canStudy: () => true,
+        syncWordPreferences: () => calls.push('frequency'),
+      })
+      return () => null
+    },
+  })
+  app.mount(document.createElement('div'))
+  return { practice, selectedTheme, calls, dispose: () => app.unmount() }
 }
