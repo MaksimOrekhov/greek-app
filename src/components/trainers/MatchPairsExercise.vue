@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
 
       <div class="match-column" role="group" aria-label="Подсказки">
         <h3 class="match-column-title">Подсказка</h3>
-        <div class="trainer-option match-options">
+        <div class="match-options">
           <Button
             v-for="pair in orderedPairs(leftOrder)"
             :key="`left-${pair.id}`"
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
 
       <div class="match-column" role="group" aria-label="Ответы на греческом">
         <h3 class="match-column-title">Ответ</h3>
-        <div class="trainer-option match-options">
+        <div class="match-options">
           <Button
             v-for="pair in orderedPairs(rightOrder)"
             :key="`right-${pair.id}`"

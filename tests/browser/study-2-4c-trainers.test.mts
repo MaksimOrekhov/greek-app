@@ -311,18 +311,15 @@ async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fro
 
 async function assertMatchLine(page: Page) {
   await page.waitForFunction(() => {
-    const board = document.querySelector('.match-board')?.getBoundingClientRect()
-    const line = document.querySelector('.match-connector')
+    const line = document.querySelector<SVGLineElement>('.match-connector')
     const left = document.querySelector('.match-column:first-of-type .is-matched')?.getBoundingClientRect()
     const right = [...document.querySelectorAll('.match-column')].at(-1)?.querySelector('.is-matched')?.getBoundingClientRect()
-    if (!board || !line || !left || !right) return false
-    const coordinates = [
-      ['x1', left.right - board.left],
-      ['y1', left.top - board.top + left.height / 2],
-      ['x2', right.left - board.left],
-      ['y2', right.top - board.top + right.height / 2],
-    ] as const
-    return coordinates.every(([key, target]) => Math.abs(Number(line.getAttribute(key)) - target) < 1)
+    const matrix = line?.getScreenCTM()
+    if (!line || !matrix || !left || !right) return false
+    const start = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value).matrixTransform(matrix)
+    const end = new DOMPoint(line.x2.baseVal.value, line.y2.baseVal.value).matrixTransform(matrix)
+    return Math.abs(start.x - left.right) < 1 && Math.abs(start.y - left.top - left.height / 2) < 1
+      && Math.abs(end.x - right.left) < 1 && Math.abs(end.y - right.top - right.height / 2) < 1
   })
 }
 
@@ -336,6 +333,7 @@ for (const kind of ['t1', 't5'] as const) {
     const initialPrompt = page.locator('.match-column').first().locator('.match-option:not(:disabled)').first()
     for (let round = 1; round <= 5; round += 1) {
       const pairs = await page.locator('.match-column').first().locator('.match-option').count()
+      assert.equal(await page.locator('.match-board .trainer-option:not(button)').count(), 0)
       totalPairs += pairs
       await verifyProgress(page, 'Найдено пар: 0 из ' + pairs, 0, pairs)
       for (let index = 0; index < pairs; index += 1) {
