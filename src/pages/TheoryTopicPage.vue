@@ -52,7 +52,7 @@ watch(topic, async (current, _, onCleanup) => {
 
 function target(id: string) {
   const hash = '#' + id
-  return { path: route.path, hash, query: shouldOpenTheoryExplanation(undefined, hash)
+  return { path: route.path, hash, query: hash !== route.hash && shouldOpenTheoryExplanation(undefined, hash)
     ? { ...route.query, explanation: '1' } : route.query }
 }
 
