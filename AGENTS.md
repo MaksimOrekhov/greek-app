@@ -13,11 +13,12 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `npm run dev` starts the local development server.
 - `npm run build` runs Vue/TypeScript checks and creates the production build.
 - `npm test` runs focused core-logic tests with Node.js 22's TypeScript stripping.
+- `npm run test:browser` runs the Study browser regressions with the locked Playwright Core development dependency and a local Chrome. See the [final Study 2.4 audit](docs/study-2-4d-final-audit.md) for a pinned browser, focused runs, and opt-in artifacts.
 
 ## App structure
 
 - `src/App.vue` composes the app shell, `src/components/layout/AppHeader.vue`, the account panel, and the page outlet. The header provides desktop navigation and a mobile bottom bar with additional routes in a dialog.
-- `src/components/ui/` contains shared components. `src/styles/design-system.css` provides the tokens and Tailwind utilities, `src/styles/fonts.css` provides the local Noto Sans subsets, and `src/styles/study-learning.css` provides the shared card presentation for scheduled study and free practice. `src/style.css` continues to serve screens awaiting migration.
+- `src/components/ui/` contains shared components. `src/styles/design-system.css` provides the tokens and Tailwind utilities. `src/styles/fonts.css` defines the local font subsets. `src/styles/study-learning.css` provides the shared card presentation for scheduled study and free practice. `src/style.css` holds the reset, the shell, and styles still shared by the card, rating, and example controls.
 - `src/router.ts` maps the hash-based URLs to pages so direct links work on GitHub Pages.
 - `src/pages/CardsPage.vue` composes the daily plan, flashcards, and settings. `src/composables/useDailyStudy.ts` manages the current portion. `src/lib/dailyStudy.ts` calculates study days, daily budgets, and review priority.
 - `src/pages/ReadingPage.vue` presents the pronunciation guide page.

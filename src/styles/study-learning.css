@@ -101,6 +101,13 @@
 }
 .study-card-actions button:first-child { justify-self: start; }
 .study-card-actions button:last-child { justify-self: end; }
+.study-card-actions > button > span { white-space: nowrap; }
+
+@container (width < 17rem) {
+  .study-card-actions > button:is(:first-child, :last-child) { padding-inline: var(--ui-space-1); }
+  .study-card-actions > button:first-child { flex-direction: column; }
+  .study-card-actions > button:last-child { flex-direction: column-reverse; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .study-learning .flashcard { perspective: none; }

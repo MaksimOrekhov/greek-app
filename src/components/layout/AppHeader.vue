@@ -19,6 +19,8 @@ const moreSections = [...sections.slice(4), { to: '/theory/reading', label: 'П�
 const route = useRoute()
 const moreOpen = shallowRef(false)
 const mobileNav = useTemplateRef<HTMLElement>('mobile-nav')
+const desktopNav = useTemplateRef<HTMLElement>('desktop-nav')
+const resizeFocus = shallowRef<HTMLElement | null>(null)
 let openedAt: string | undefined
 const mobileMoreActive = computed(() => sections.slice(4).some(item => isCurrent(item.to)))
 
@@ -26,6 +28,7 @@ function isCurrent(path: string) {
   return route.path === path || route.path.startsWith(path + '/')
 }
 function setMoreOpen(open: boolean) {
+  if (open) resizeFocus.value = null
   openedAt = open ? window.location.href : undefined
   moreOpen.value = open
 }
@@ -38,6 +41,10 @@ watch(() => route.fullPath, () => {
 useResizeObserver(mobileNav, () => {
   const height = mobileNav.value?.offsetHeight ?? 0
   document.documentElement.style.setProperty('--ui-nav-height', `${height}px`)
+  if (!height && moreOpen.value) {
+    resizeFocus.value = desktopNav.value?.querySelector('[aria-current]') ?? desktopNav.value?.querySelector('a') ?? null
+    setMoreOpen(false)
+  }
 }, { box: 'border-box' })
 
 onBeforeUnmount(() => document.documentElement.style.removeProperty('--ui-nav-height'))
@@ -51,7 +58,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--ui-nav-he
         <span lang="el" aria-hidden="true">λέξη<span class="app-brand-period">.</span></span>
       </RouterLink>
 
-      <nav class="app-desktop-nav" aria-label="Главное меню">
+      <nav ref="desktop-nav" class="app-desktop-nav" aria-label="Главное меню">
         <RouterLink
           v-for="item in sections"
           :key="item.to"
@@ -79,7 +86,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--ui-nav-he
       <component :is="item.icon" :size="20" aria-hidden="true" />
       <span>{{ item.label }}</span>
     </RouterLink>
-    <ResponsiveDialog :open="moreOpen" title="Ещё разделы" @update:open="setMoreOpen">
+    <ResponsiveDialog :open="moreOpen" :restore-focus="resizeFocus" title="Ещё разделы" @update:open="setMoreOpen">
       <template #trigger>
         <Button type="button" variant="ghost" :data-selected="mobileMoreActive" :aria-current="mobileMoreActive ? 'location' : undefined">
           <Ellipsis :size="20" aria-hidden="true" /><span>Ещё</span>

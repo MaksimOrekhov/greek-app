@@ -61,6 +61,7 @@ const intervalLabels = computed(() => Object.fromEntries(
 }
 .rating-buttons .rating-button[data-slot='button']:hover { background: var(--secondary); border-color: var(--primary); }
 .rating-buttons .rating-button[data-slot='button']:active { background: var(--accent); }
+.rating-buttons .rating-button strong { font-size: .75rem; }
 .rating-buttons .rating-button span { color: var(--muted-foreground); font-size: .75rem; font-weight: 500; }
 @media (min-width: 600px) {
   .rating-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }

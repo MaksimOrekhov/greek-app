@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { useTemplateRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 const props = defineProps<{ html: string }>()
 const root = useTemplateRef('markdown')
+const router = useRouter()
+
+function followInternalLink(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]')
+  const href = anchor?.getAttribute('href')
+  if (!href?.startsWith('#/') || anchor?.hasAttribute('download') || (anchor?.target && anchor.target !== '_self')) return
+  event.preventDefault()
+  // The app shell displays route-load failures reported to the router.
+  void router.push(href.slice(1)).catch(() => undefined)
+}
 
 watch([root, () => props.html], ([element], _, onCleanup) => {
   if (!element) return
@@ -34,5 +46,5 @@ watch([root, () => props.html], ([element], _, onCleanup) => {
 </script>
 
 <template>
-  <div ref="markdown" class="theory-markdown" v-html="html"></div>
+  <div ref="markdown" class="theory-markdown" v-html="html" @click="followInternalLink"></div>
 </template>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, useTemplateRef } from 'vue'
+import { useRouter } from 'vue-router'
 import AccountPanel from './components/AccountPanel.vue'
 import AppHeader from './components/layout/AppHeader.vue'
+import Alert from './components/ui/Alert.vue'
+import { Button } from './components/ui/button'
 import { planSyncPending } from './composables/studyPlanState'
 import { collectionSyncMessage } from './composables/studyCollectionState'
 import { wordPreferenceSyncMessage } from './composables/wordPreferenceState'
@@ -25,11 +28,31 @@ const {
 } = useCloudProgressSync()
 const accountEmail = computed(() => cloudUser.value?.email ?? null)
 const cloudPending = computed(() => planSyncPending.value || Boolean(collectionSyncMessage.value || wordPreferenceSyncMessage.value))
+const router = useRouter()
+const main = useTemplateRef<HTMLElement>('main')
+const failedPath = shallowRef<string>()
+const unregisterError = router.onError((_, to) => { failedPath.value = to.fullPath })
+const unregisterNavigation = router.afterEach((_, __, failure) => {
+  if (!failure) failedPath.value = undefined
+})
+
+onBeforeUnmount(() => {
+  unregisterError()
+  unregisterNavigation()
+})
+
+function reloadSection() {
+  if (!failedPath.value) return
+  const target = router.resolve(failedPath.value).href
+  if (new URL(target, location.href).href !== location.href) history.pushState(null, '', target)
+  location.reload()
+}
 </script>
 
 <template>
   <div class="page-shell">
     <div class="page-decoration" aria-hidden="true"><span>α</span><span>ω</span></div>
+    <a class="app-skip-link" href="#app-content" data-ui-focus @click.prevent="main?.focus()">К основному содержимому</a>
     <AppHeader>
       <AccountPanel
         :configured="cloudConfigured"
@@ -43,7 +66,13 @@ const cloudPending = computed(() => planSyncPending.value || Boolean(collectionS
       />
     </AppHeader>
 
-    <main id="app-content" class="app-content">
+    <main id="app-content" ref="main" class="app-content" tabindex="-1">
+      <div v-if="failedPath" class="app-route-error">
+        <Alert role="alert" variant="error">
+          <strong>Не удалось открыть раздел</strong>
+          <Button type="button" variant="outline" @click="reloadSection">Повторить загрузку</Button>
+        </Alert>
+      </div>
       <RouterView v-slot="{ Component, route }">
         <component
           :is="Component"
@@ -78,6 +107,19 @@ const cloudPending = computed(() => planSyncPending.value || Boolean(collectionS
 </template>
 
 <style scoped>
+.app-skip-link {
+  position: absolute;
+  z-index: 3;
+  inset: 12px auto auto 12px;
+  padding: var(--ui-space-3);
+  max-width: calc(100% - 24px);
+  border-radius: var(--ui-radius-control);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  overflow-wrap: anywhere;
+}
+.app-skip-link:not(:focus) { clip-path: inset(50%); }
+.app-route-error { width: min(100% - 28px, var(--ui-study-width)); margin: var(--ui-space-4) auto 0; }
 .page-decoration {
   position: absolute;
   inset: 0;

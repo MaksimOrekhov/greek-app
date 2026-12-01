@@ -98,7 +98,11 @@ async function assertFits(locator: Locator) {
 
 async function assertTarget(locator: Locator, checkNavigation = false) {
   if (checkNavigation) {
-    await locator.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    await locator.scrollIntoViewIfNeeded()
+    await locator.evaluate(async element => {
+      element.scrollIntoView({ block: 'center' })
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
     const aboveNav = await locator.evaluate(element => {
       const nav = document.querySelector('.app-mobile-nav')
       return !nav || getComputedStyle(nav).display === 'none' || element.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top + 1
