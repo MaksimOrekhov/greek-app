@@ -4,10 +4,9 @@ import {
   dialogueExactQuestionSignature,
   type DialogueQuestionHistory,
 } from './dialogueHistory.ts'
+import { DIALOGUE_QUESTIONS_PER_ROUND, DIALOGUE_ROUND_COUNT, DIALOGUE_SESSION_QUESTION_COUNT } from './sessionSize.ts'
 
-export const DIALOGUE_ROUND_COUNT = 5
-export const DIALOGUE_QUESTIONS_PER_ROUND = 2
-export const DIALOGUE_SESSION_QUESTION_COUNT = DIALOGUE_ROUND_COUNT * DIALOGUE_QUESTIONS_PER_ROUND
+export { DIALOGUE_QUESTIONS_PER_ROUND, DIALOGUE_ROUND_COUNT, DIALOGUE_SESSION_QUESTION_COUNT } from './sessionSize.ts'
 
 export interface DialogueQuestionState {
   question: DialogueQuestion

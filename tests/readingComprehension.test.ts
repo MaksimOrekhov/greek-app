@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createSSRApp } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { compileScript, parse } from '@vue/compiler-sfc'
-import ts from 'typescript'
+import { loadTrainerView } from './fixtures/loadTrainerView.ts'
 import { useReadingComprehensionSession } from '../src/composables/useReadingComprehensionSession.ts'
 import { READING_TEXT_COUNT, readingTexts, readingGenreLabels } from '../src/data/trainers/readingTexts.ts'
 import { trainerRoutes } from '../src/data/trainers/routes.ts'
@@ -603,30 +602,23 @@ test('the T7 route and UI keep both answers together and hide the translation un
   const source = readFileSync(filename, 'utf8')
   assert.match(source, /<fieldset[^>]*:disabled="round\.checked"/)
   assert.match(source, /aria-pressed="item\.selectedOptionId === option\.id"/)
-  assert.match(source, /role="status" aria-live="polite"/)
+  const feedbackView = readFileSync(new URL('../src/components/trainers/TrainerFeedback.vue', import.meta.url), 'utf8')
+  const styles = readFileSync(new URL('../src/styles/trainers.css', import.meta.url), 'utf8')
+  assert.match(source, /<TrainerFeedback/)
+  assert.match(feedbackView, /role="status" aria-live="polite"/)
   assert.match(source, /lang="el"/)
-  assert.match(source, /@media \(max-width: 520px\)/)
-  assert.match(source, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.match(styles, /@media \(max-width: 500px\)/)
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(source, /Проверить ответы/)
   assert.doesNotMatch(source, /<input\b/)
 
-  const { descriptor } = parse(source, { filename: filename.pathname })
-  const compiled = compileScript(descriptor, { id: 'reading-comprehension-regression', inlineTemplate: true })
-  let code = ts.transpileModule(compiled.content, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText
-  code = code
-    .replaceAll('"vue"', JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'vue'", JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'../../data/trainers/readingTexts.ts'", JSON.stringify(new URL('../src/data/trainers/readingTexts.ts', import.meta.url).href))
-    .replaceAll("'../../lib/trainers/readingComprehension/readingSession.ts'", JSON.stringify(new URL('../src/lib/trainers/readingComprehension/readingSession.ts', import.meta.url).href))
-  const component = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)).default
+  const component = await loadTrainerView(filename)
   const session = createReadingSession(readingTexts, seeded(18))
   const round = session.rounds[0]!
   const props = { round, totalRounds: 5 }
   const before = await renderToString(createSSRApp(component, props))
   assert.ok(before.includes(round.text.greek))
-  assert.ok(before.includes('<h2 class="reading-title" tabindex="-1">Прочитай текст</h2>'))
+  assert.match(before, /<h2(?=[^>]*class="reading-title")(?=[^>]*tabindex="-1")[^>]*>Прочитай текст<\/h2>/)
   assert.ok(!before.includes(round.text.translationRu))
   for (const item of round.questions) {
     assert.ok(!before.includes(item.question.explanationRu))

@@ -11,12 +11,12 @@
 | Study 2.4B.3 | Общие учебные карточки, мобильные настройки свободной практики и надёжное восстановление локальных сеансов |
 | Study 2.4C.1 | Каталог теории, поиск по учебным материалам, оглавление, адаптивные таблицы и правила чтения |
 | Study 2.4C.2 | Справочник глаголов, поиск по формам, адаптивные парадигмы и доступность примечаний |
-| Study 2.4C | Модернизация оставшихся разделов и тренажёров |
+| Study 2.4C.3 | Каталог тренажёров, поиск по темам и общая подача восьми упражнений и их результатов |
 | Study 2.4D | Финальная проверка UX, адаптивности, доступности и производительности |
 
 Study 2.4 модернизирует существующий интерфейс. Визуальный эталон для всех этапов — оригинальный GreekApp из `d5d51b172dde311a60baeefa112532c70883831b`.
 
-[Ежедневный план Study 2.1](study-2-1-daily-plan.md) · [Настройки слов Study 2.2](study-2-2-word-preferences.md) · [Темы и практика Study 2.3](study-2-3-collections.md) · [Дизайн-система Study 2.4A](study-2-4a-design-system.md) · [Каталог тем Study 2.4B.1](study-2-4b-topics.md) · [Словарь Study 2.4B.2](study-2-4b-dictionary.md) · [Свободная практика Study 2.4B.3](study-2-4b-practice.md) · [Теория и чтение Study 2.4C.1](study-2-4c-theory.md) · [Справочник глаголов Study 2.4C.2](study-2-4c-verbs.md).
+[Ежедневный план Study 2.1](study-2-1-daily-plan.md) · [Настройки слов Study 2.2](study-2-2-word-preferences.md) · [Темы и практика Study 2.3](study-2-3-collections.md) · [Дизайн-система Study 2.4A](study-2-4a-design-system.md) · [Каталог тем Study 2.4B.1](study-2-4b-topics.md) · [Словарь Study 2.4B.2](study-2-4b-dictionary.md) · [Свободная практика Study 2.4B.3](study-2-4b-practice.md) · [Теория и чтение Study 2.4C.1](study-2-4c-theory.md) · [Справочник глаголов Study 2.4C.2](study-2-4c-verbs.md) · [Тренажёры Study 2.4C.3](study-2-4c-trainers.md).
 
 ## Mobile-first как критерий приёмки
 

@@ -19,6 +19,11 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/cards' },
   ],
   scrollBehavior(to, from, savedPosition) {
+    if (to.name === 'trainers' && from.path.startsWith('/trainers/') && !savedPosition) {
+      return import('./lib/trainers/catalogNavigation').then(({ readTrainerCatalogContext }) =>
+        router.currentRoute.value === to ? { top: readTrainerCatalogContext().top } : false,
+      )
+    }
     const returningToTheory = to.name === 'theory' && (from.name === 'theory-topic' || from.name === 'theory-reading')
     const theoryAnchor = to.hash && (to.name === 'theory-topic' || to.name === 'theory-reading')
     if (returningToTheory || theoryAnchor || (to.name === 'theory-topic' && savedPosition)) {

@@ -4,8 +4,7 @@ import test from 'node:test'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createRenderer, createSSRApp, defineComponent, h, nextTick, reactive } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { compileScript, parse } from '@vue/compiler-sfc'
-import ts from 'typescript'
+import { loadTrainerView } from './fixtures/loadTrainerView.ts'
 import { articleGenderNouns, verifiedArticleNounRecords } from '../src/data/trainers/verifiedArticleNouns.ts'
 import { words } from '../src/data/words.ts'
 import { useArticleGenderSession } from '../src/composables/useArticleGenderSession.ts'
@@ -129,6 +128,7 @@ function findRendererNodes(root: TestRendererNode, predicate: (node: TestRendere
 }
 
 function rendererText(node: TestRendererNode): string {
+  if (node.tag === '#comment') return ''
   return node.text + node.children.map(rendererText).join('')
 }
 
@@ -391,36 +391,30 @@ test('starting a composable session does not save progress; each accepted answer
 test('T10 route, catalog entry, and button-only accessible UI are registered', async () => {
   const router = createRouter({ history: createMemoryHistory(), routes: trainerRoutes })
   assert.equal(router.resolve('/trainers/noun-articles').name, 'trainer-noun-articles')
-  const catalog = await readFile(new URL('../src/pages/TrainersPage.vue', import.meta.url), 'utf8')
+  const catalog = await readFile(new URL('../src/components/trainers/StandaloneTrainers.vue', import.meta.url), 'utf8')
   assert.match(catalog, /Выбери правильный артикль/)
-  assert.match(catalog, /to="\/trainers\/noun-articles"/)
+  assert.match(catalog, /route: 'trainer-noun-articles'/)
 
   const exercisePath = new URL('../src/components/trainers/ArticleGenderExercise.vue', import.meta.url)
   const exerciseSource = await readFile(exercisePath, 'utf8')
   assert.doesNotMatch(exerciseSource, /<(?:input|textarea)\b/i)
-  assert.match(exerciseSource, /role="status" aria-live="polite" aria-atomic="true"/)
+  const feedbackView = await readFile(new URL('../src/components/trainers/TrainerFeedback.vue', import.meta.url), 'utf8')
+  const styles = await readFile(new URL('../src/styles/trainers.css', import.meta.url), 'utf8')
+  assert.match(exerciseSource, /<TrainerFeedback/)
+  assert.match(feedbackView, /role="status" aria-live="polite" aria-atomic="true"/)
   assert.match(exerciseSource, /lang="el"/)
   assert.match(exerciseSource, /:disabled="question\.answered"/)
-  assert.match(exerciseSource, /@media \(max-width: 420px\)/)
-  assert.match(exerciseSource, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.match(styles, /@media \(max-width: 500px\)/)
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
 
-  const { descriptor } = parse(exerciseSource, { filename: exercisePath.pathname })
-  const compiled = compileScript(descriptor, { id: 'article-gender-regression', inlineTemplate: true })
-  let code = ts.transpileModule(compiled.content, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText
-  code = code
-    .replaceAll('"vue"', JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'vue'", JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'../../lib/trainers/articleGender/articleGenderTypes.ts'", JSON.stringify(new URL('../src/lib/trainers/articleGender/articleGenderTypes.ts', import.meta.url).href))
-  const component = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)).default
+  const component = await loadTrainerView(exercisePath)
   const session = createArticleGenderSession(
     articleGenderNouns,
     createArticleGenderHistory(articleGenderNouns.map((noun) => noun.wordId), seeded(47)),
     seeded(48),
   )
   const question = currentArticleGenderQuestion(session)!
-  const props = { question, questionNumber: 1, roundNumber: 1, totalQuestions: 20, totalRounds: 5 }
+  const props = { question, continueLabel: 'Следующее слово' }
   const before = await renderToString(createSSRApp(component, props))
   assert.ok(before.includes(question.noun.greek))
   assert.ok(before.includes(question.noun.russian))
@@ -438,16 +432,7 @@ test('T10 route, catalog entry, and button-only accessible UI are registered', a
   assert.match(after, /Правильный артикль/)
 
   const resultsPath = new URL('../src/components/trainers/ArticleGenderResults.vue', import.meta.url)
-  const resultsSource = await readFile(resultsPath, 'utf8')
-  const { descriptor: resultsDescriptor } = parse(resultsSource, { filename: resultsPath.pathname })
-  const compiledResults = compileScript(resultsDescriptor, { id: 'article-gender-results-regression', inlineTemplate: true })
-  let resultsCode = ts.transpileModule(compiledResults.content, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText
-  resultsCode = resultsCode
-    .replaceAll('"vue"', JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'vue'", JSON.stringify(import.meta.resolve('vue')))
-  const resultsComponent = (await import(`data:text/javascript;base64,${Buffer.from(resultsCode).toString('base64')}`)).default
+  const resultsComponent = await loadTrainerView(resultsPath)
   const resultView = await renderToString(createSSRApp(resultsComponent, {
     results: {
       totalWords: 20,
@@ -472,17 +457,8 @@ test('T10 route, catalog entry, and button-only accessible UI are registered', a
 
 test('article choice names separate Russian from Greek and focus moves to the available next action', async () => {
   const exercisePath = new URL('../src/components/trainers/ArticleGenderExercise.vue', import.meta.url)
-  const exerciseSource = await readFile(exercisePath, 'utf8')
-  const { descriptor } = parse(exerciseSource, { filename: exercisePath.pathname })
-  const compiled = compileScript(descriptor, { id: 'article-gender-accessibility', inlineTemplate: true })
-  let code = ts.transpileModule(compiled.content, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText
-  code = code
-    .replaceAll('"vue"', JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'vue'", JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'../../lib/trainers/articleGender/articleGenderTypes.ts'", JSON.stringify(new URL('../src/lib/trainers/articleGender/articleGenderTypes.ts', import.meta.url).href))
-  const component = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)).default
+  const styles = await readFile(new URL('../src/style.css', import.meta.url), 'utf8')
+  const component = await loadTrainerView(exercisePath)
   const session = createArticleGenderSession(
     articleGenderNouns,
     createArticleGenderHistory(articleGenderNouns.map((noun) => noun.wordId), seeded(71)),
@@ -494,10 +470,7 @@ test('article choice names separate Russian from Greek and focus moves to the av
   const wrapper = defineComponent({
     setup: () => () => h(component, {
       question,
-      questionNumber: 1,
-      roundNumber: 1,
-      totalQuestions: 20,
-      totalRounds: 5,
+      continueLabel: 'Следующее слово',
       onAnswer: (article: typeof NOMINATIVE_ARTICLES[number]) => {
         answerCount += 1
         question.selectedArticle = article
@@ -519,7 +492,7 @@ test('article choice names separate Russian from Greek and focus moves to the av
     assert.equal(option.props.type, 'button')
     assert.equal(option.props.lang, undefined)
     assert.equal(option.props['aria-label'], undefined)
-    const russianLabel = option.children.find((node) => String(node.props.class).includes('article-gender-visually-hidden'))
+    const russianLabel = option.children.find((node) => String(node.props.class).includes('visually-hidden'))
     const greekArticle = option.children.find((node) => node.props.lang === 'el')
     assert.ok(russianLabel)
     assert.equal(russianLabel.props.lang, 'ru')
@@ -529,7 +502,7 @@ test('article choice names separate Russian from Greek and focus moves to the av
     assert.ok(NOMINATIVE_ARTICLES.includes(articleText as typeof NOMINATIVE_ARTICLES[number]))
     assert.equal(rendererText(option), `Артикль ${articleText}`)
   }
-  assert.match(exerciseSource, /\.article-gender-visually-hidden\s*\{[^}]*clip-path:\s*inset\(50%\)/s)
+  assert.match(styles, /\.visually-hidden\s*\{[^}]*clip:\s*rect\(0, 0, 0, 0\)/s)
 
   const wrongChoice = options.find((option) => {
     const article = option.children.find((node) => node.props.lang === 'el')
@@ -556,7 +529,7 @@ test('article choice names separate Russian from Greek and focus moves to the av
   assert.equal(nextButton.props.disabled, undefined)
   assert.equal(nextButton.props.tabindex, undefined)
   assert.equal(getFocusedNode(), nextButton)
-  assert.equal(rendererText(nextButton), 'Следующее слово')
+  assert.equal(rendererText(nextButton).trim(), 'Следующее слово')
   assert.equal(nextButton.parent, feedback.parent, 'focus moves outside the live region while its announcement remains available')
 
   for (const option of optionButtons()) assert.equal(option.props.disabled, true)

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { Check, CircleDot, X } from '@lucide/vue'
+import Button from '../ui/button/Button.vue'
+import { trainerButtonElement } from '../../lib/trainers/buttonElement.ts'
 import type { TrainerPair } from '../../data/trainers/types.ts'
 
 const props = defineProps<{
@@ -42,8 +45,14 @@ function orderedPairs(ids: string[]): TrainerPair[] {
 
 function setButtonElement(side: Side, id: string, element: unknown): void {
   const buttons = side === 'left' ? leftButtons : rightButtons
-  if (typeof HTMLElement !== 'undefined' && element instanceof HTMLElement) buttons.set(id, element as HTMLButtonElement)
-  else buttons.delete(id)
+  const previous = buttons.get(id)
+  const button = trainerButtonElement(element)
+  if (previous === button) return
+  if (previous) resizeObserver?.unobserve(previous)
+  if (button) {
+    buttons.set(id, button)
+    resizeObserver?.observe(button)
+  } else buttons.delete(id)
 }
 
 function clearErrorTimer(): void {
@@ -145,14 +154,17 @@ onMounted(() => {
   if (board.value && typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => measureConnections())
     resizeObserver.observe(board.value)
+    for (const button of [...leftButtons.values(), ...rightButtons.values()]) resizeObserver.observe(button)
   }
   window.addEventListener('resize', measureConnections)
-  document.fonts?.ready.then(() => measureConnections())
+  document.fonts?.addEventListener('loadingdone', measureConnections)
+  void document.fonts?.ready.then(measureConnections)
 })
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   window.removeEventListener('resize', measureConnections)
+  document.fonts?.removeEventListener('loadingdone', measureConnections)
   clearErrorTimer()
 })
 </script>
@@ -184,16 +196,17 @@ onBeforeUnmount(() => {
       <div class="match-column" role="group" aria-label="Подсказки">
         <h3 class="match-column-title">Подсказка</h3>
         <div class="match-options">
-          <button
+          <Button
             v-for="pair in orderedPairs(leftOrder)"
             :key="`left-${pair.id}`"
             :ref="(element) => setButtonElement('left', pair.id, element)"
-            class="match-option"
+            class="trainer-option match-option"
             :class="{
               'is-selected': selectedLeftId === pair.id,
               'is-matched': matchedPairIds.includes(pair.id),
               'is-error': errorLeftId === pair.id,
             }"
+            variant="outline"
             type="button"
             :disabled="matchedPairIds.includes(pair.id)"
             :aria-pressed="selectedLeftId === pair.id"
@@ -201,24 +214,28 @@ onBeforeUnmount(() => {
             aria-describedby="match-instructions"
             @click="choose('left', pair.id)"
           >
-            <span class="match-option-label">{{ pair.prompt }}</span>
-          </button>
+            <span class="match-option-label" lang="ru">{{ pair.prompt }}</span>
+            <Check v-if="matchedPairIds.includes(pair.id)" :size="16" aria-hidden="true" />
+            <X v-else-if="errorLeftId === pair.id" :size="16" aria-hidden="true" />
+            <CircleDot v-else-if="selectedLeftId === pair.id" :size="16" aria-hidden="true" />
+          </Button>
         </div>
       </div>
 
       <div class="match-column" role="group" aria-label="Ответы на греческом">
         <h3 class="match-column-title">Ответ</h3>
         <div class="match-options">
-          <button
+          <Button
             v-for="pair in orderedPairs(rightOrder)"
             :key="`right-${pair.id}`"
             :ref="(element) => setButtonElement('right', pair.id, element)"
-            class="match-option match-option-greek"
+            class="trainer-option match-option match-option-greek"
             :class="{
               'is-selected': selectedRightId === pair.id,
               'is-matched': matchedPairIds.includes(pair.id),
               'is-error': errorRightId === pair.id,
             }"
+            variant="outline"
             type="button"
             :disabled="matchedPairIds.includes(pair.id)"
             :aria-pressed="selectedRightId === pair.id"
@@ -226,8 +243,11 @@ onBeforeUnmount(() => {
             aria-describedby="match-instructions"
             @click="choose('right', pair.id)"
           >
-            <span class="match-option-label">{{ pair.answer }}</span>
-          </button>
+            <span class="match-option-label" lang="el">{{ pair.answer }}</span>
+            <Check v-if="matchedPairIds.includes(pair.id)" :size="16" aria-hidden="true" />
+            <X v-else-if="errorRightId === pair.id" :size="16" aria-hidden="true" />
+            <CircleDot v-else-if="selectedRightId === pair.id" :size="16" aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </div>
@@ -237,33 +257,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.match-exercise { min-width: 0; }
-.match-instructions { margin: 0 0 12px; color: #777a70; font-size: 12px; line-height: 1.55; text-align: center; }
-.match-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(12px, 5vw, 62px); position: relative; isolation: isolate; }
+.match-exercise { display: grid; min-width: 0; gap: var(--ui-space-3); }
+.match-instructions, .match-live-message { color: var(--muted-foreground); font-size: .9375rem; }
+.match-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 4vw, 52px); position: relative; isolation: isolate; }
 .match-overlay { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.match-connector { stroke: #849879; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .8; }
-.match-column { min-width: 0; }
-.match-column-title { margin: 0 0 8px; color: #999a91; font-size: 10px; font-weight: 700; letter-spacing: .9px; text-align: center; text-transform: uppercase; }
-.match-options { display: grid; gap: 8px; }
-.match-option { min-width: 0; min-height: 49px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative; padding: 8px 29px; border: 1px solid #e4e5dd; border-radius: 11px; background: rgba(255, 255, 255, .97); box-shadow: 0 2px 5px rgba(50, 53, 43, .025); color: #4a4e43; cursor: pointer; font-size: 13px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; transition: border-color .15s, background .15s, box-shadow .15s, transform .15s; }
-.match-option:hover:not(:disabled) { border-color: #bdc8b4; background: #fbfcf9; }
-.match-option.is-error:hover:not(:disabled) { border-color: #c77d6b; background: #fbefec; color: #85483b; }
-.match-option.is-selected { border-color: #718665; background: #edf1e9; box-shadow: 0 0 0 2px rgba(113, 134, 101, .16); color: #40533a; }
-.match-option.is-matched { border-color: #c7d2bf; background: #eef2ea; color: #44543e; cursor: default; box-shadow: none; }
-.match-option.is-matched::after { content: '✓'; position: absolute; top: 50%; right: 8px; width: 16px; height: 16px; display: grid; place-items: center; transform: translateY(-50%); border: 1px solid #b9c8af; border-radius: 50%; background: #e3ebdd; color: #43583b; font: 700 10px/1 'DM Sans', sans-serif; }
-.match-option.is-error { border-color: #c77d6b; background: #fbefec; color: #85483b; animation: match-shake .22s ease-in-out; }
-.match-option:disabled { opacity: 1; }
-.match-option-greek { font-family: 'Noto Sans Greek', 'DM Sans', sans-serif; font-size: 16px; }
-.match-live-message { min-height: 20px; margin: 12px 0 0; color: #7c806f; font-size: 11px; line-height: 1.5; text-align: center; }
-@keyframes match-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
-@media (max-width: 460px) {
-  .match-board { gap: 9px; }
-  .match-options { gap: 7px; }
-  .match-option { min-height: 46px; padding: 7px 24px; font-size: 12px; }
-  .match-option-greek { font-size: 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .match-option { transition: none; }
-  .match-option.is-error { animation: none; }
-}
+.match-connector { stroke: var(--success); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.match-column { display: grid; min-width: 0; align-content: start; gap: var(--ui-space-2); }
+.match-column-title { color: var(--muted-foreground); text-align: center; }
+.match-options { display: grid; gap: var(--ui-space-2); }
+.match-exercise .match-option { width: 100%; flex-direction: column; padding: var(--ui-space-2) var(--ui-space-1); text-align: center; }
+.match-option-label { display: block; min-width: 0; max-width: 100%; text-wrap: balance; }
+.match-option-greek .match-option-label { font-weight: 650; }
 </style>
