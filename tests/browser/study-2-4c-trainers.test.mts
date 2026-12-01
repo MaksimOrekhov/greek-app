@@ -1,0 +1,868 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { after, before, test } from 'node:test'
+import type { Browser, Locator, Page } from 'playwright-core'
+import { createServer } from 'vite'
+import { trainerTopics } from '../../src/data/trainers/topicRegistry.ts'
+import { trainerPairSets } from '../../src/data/trainers/pairSets.ts'
+import { trainerMultiSelectQuestions } from '../../src/data/trainers/multiSelectQuestions.ts'
+import { completeFillGapSentence, trainerFillGapQuestions } from '../../src/data/trainers/fillGapQuestions.ts'
+import { dialogueQuestions } from '../../src/data/trainers/dialogueQuestions.ts'
+import { readingTexts } from '../../src/data/trainers/readingTexts.ts'
+import { articleGenderNouns } from '../../src/data/trainers/verifiedArticleNouns.ts'
+import { words } from '../../src/data/words.ts'
+import { createMultiSelectSession } from '../../src/lib/trainers/multiSelectSession.ts'
+import { generateMultiSelectQuestions } from '../../src/lib/trainers/generation/multiSelectGenerator.ts'
+import { VERIFIED_COUNTING_NUMBERS } from '../../src/data/trainers/generation/verifiedContent.ts'
+import { VERIFIED_ORDER_PRICES } from '../../src/data/trainers/orderItemsContent.ts'
+import { orderItemsQuestions } from '../../src/data/trainers/orderItemsQuestions.ts'
+import { buildOrderItemsExplanation, type OrderItemsItem, type OrderItemsQuestion } from '../../src/lib/trainers/orderItems/orderItems.ts'
+import { adaptWordsToTrainerPairs } from '../../src/lib/trainers/vocabularyMatch.ts'
+import { VOCABULARY_MATCH_HISTORY_KEY } from '../../src/lib/trainers/vocabularyMatchHistory.ts'
+import { ORDER_ITEMS_HISTORY_STORAGE_KEY } from '../../src/lib/trainers/orderItems/orderItemsHistory.ts'
+import { DIALOGUE_HISTORY_KEY } from '../../src/lib/trainers/dialogue/dialogueHistory.ts'
+import { READING_HISTORY_KEY } from '../../src/lib/trainers/readingComprehension/readingHistory.ts'
+import { ARTICLE_GENDER_HISTORY_KEY } from '../../src/lib/trainers/articleGender/articleGenderHistory.ts'
+
+const { chromium, devices } = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core')
+const seed = 261
+const widths = [320, 360, 375, 390, 430, 768, 1024, 1440]
+
+const routes = {
+  t1: '/trainers/directions-and-movement',
+  t2: '/trainers/numbers/multi-select',
+  t3: '/trainers/object-pronouns/fill-gaps',
+  t4: '/trainers/numbers/order-items',
+  t5: '/trainers/vocabulary/match-pairs',
+  t6: '/trainers/dialogues',
+  t7: '/trainers/reading-comprehension',
+  t10: '/trainers/noun-articles',
+}
+
+const trainerHistories = {
+  t2: 'greek-app:multi-select-question-history',
+  t3: 'greek-app:fill-gap-question-history',
+  t4: ORDER_ITEMS_HISTORY_STORAGE_KEY,
+  t5: VOCABULARY_MATCH_HISTORY_KEY,
+  t6: DIALOGUE_HISTORY_KEY,
+  t7: READING_HISTORY_KEY,
+  t10: ARTICLE_GENDER_HISTORY_KEY,
+}
+
+let browser: Browser
+let server: Awaited<ReturnType<typeof createServer>>
+let root: string
+
+before(async () => {
+  process.env.VITE_SUPABASE_URL = ''
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = ''
+  server = await createServer({ envDir: false, server: { host: '127.0.0.1', port: 0, hmr: false } })
+  await server.listen()
+  root = server.resolvedUrls!.local[0]
+  const executablePath = process.env.STUDY_CHROME_PATH
+  browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' })
+})
+
+after(async () => {
+  try { await browser?.close() } finally { await server?.close() }
+})
+
+function randomSource(initial: number) {
+  let state = initial
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 2 ** 32
+  }
+}
+
+async function setup(path = '/trainers', width = 390, height = 844, pickedSeed = seed) {
+  const device = width < 500 ? devices['iPhone 13'] : undefined
+  const context = await browser.newContext({ ...device, viewport: { width, height }, reducedMotion: 'reduce' })
+  const externalRequests: string[] = []
+  await context.route(url => url.origin !== new URL(root).origin, route => {
+    externalRequests.push(route.request().url())
+    return route.abort()
+  })
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'warning' && /(?:Vue warn|Vue Router warn)/.test(message.text())) errors.push(message.text())
+  })
+  page.setDefaultTimeout(7500)
+  await page.addInitScript(randomSeed => {
+    let state = randomSeed
+    Math.random = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      return state / 2 ** 32
+    }
+    const prefix = 'greek-flashcards:study-plan:v1:guest:'
+    if (localStorage.getItem('greek-flashcards:spaced-repetition:v1') === null) {
+      localStorage.setItem('greek-flashcards:spaced-repetition:v1', '{}')
+      localStorage.setItem('greek-flashcards:word-introductions:v1', '{}')
+      localStorage.setItem(prefix + 'extra:2026-12-01', '3')
+      localStorage.setItem(prefix + 'collections', '{"collections":{},"words":{},"categories":{}}')
+      localStorage.setItem(prefix + 'settings', '{"dailyReviewGoal":34,"dailyNewGoal":7,"adaptiveNew":true}')
+      localStorage.setItem(prefix + 'portion', '{"day":"2026-12-01","mode":"new","ids":["μένω"],"position":0}')
+    }
+  }, pickedSeed)
+  await page.goto(root + '#/trainers')
+  await page.getByRole('heading', { name: 'Тренажёры', exact: true }).waitFor()
+  const before = await storageSnapshot(page)
+  if (path !== '/trainers') {
+    await page.evaluate(randomSeed => {
+      let state = randomSeed
+      Math.random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        return state / 2 ** 32
+      }
+    }, pickedSeed)
+    await open(page, path)
+  }
+  await page.evaluate(() => document.fonts.ready)
+  return { context, page, before, errors, externalRequests }
+}
+
+async function open(page: Page, path: string, exercise = true) {
+  await page.goto(root + '#' + path)
+  await page.locator(exercise ? '.trainer-session .trainer-panel' : '.trainer-catalog').waitFor()
+}
+
+function button(scope: Page | Locator, name: string | RegExp) {
+  return scope.getByRole('button', { name, exact: typeof name === 'string' })
+}
+
+function byText(scope: Locator, text: string) {
+  return scope.filter({ hasText: new RegExp('^' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'u') })
+}
+
+async function snapshot(page: Page, name: string, target?: Locator) {
+  const dir = process.env.TRAINER_SCREENSHOTS_DIR
+  if (!dir) return
+  await mkdir(dir, { recursive: true })
+  if (target) await target.evaluate(el => el.scrollIntoView({ block: 'start' }))
+  else await page.evaluate(() => window.scrollTo(0, 0))
+  await settleLayout(page)
+  if (target) await target.evaluate(el => el.scrollIntoView({ block: 'start' }))
+  await page.screenshot({ path: dir + '/' + name + '.png', scale: 'css', animations: 'disabled' })
+}
+
+async function settleLayout(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  })
+}
+
+async function storageSnapshot(page: Page) {
+  return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map(key => [key, localStorage.getItem(key)])))
+}
+
+async function assertIsolation(page: Page, before: Record<string, string | null>, ownKey?: string) {
+  const after = await storageSnapshot(page)
+  const independent = (entries: Record<string, string | null>) => Object.fromEntries(
+    Object.entries(entries).filter(([key]) => key !== ownKey),
+  )
+  assert.deepEqual(independent(after), independent(before))
+}
+
+async function assertFocused(target: Locator) {
+  await target.evaluate(async el => {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    if (document.activeElement !== el) throw Error('Expected focus on ' + el.textContent?.trim() + '; got ' + document.activeElement?.textContent?.trim().slice(0, 120))
+  })
+}
+
+async function results(page: Page, expected: Record<string, string | number>) {
+  const title = page.getByRole('heading', { name: 'Тренировка завершена', exact: true })
+  await title.waitFor()
+  await assertFocused(title)
+  const measured = await page.locator('.trainer-result-metrics > div').evaluateAll(nodes =>
+    Object.fromEntries(nodes.map(el => [el.querySelector('dt')!.textContent, el.querySelector('dd')!.textContent])),
+  )
+  assert.deepEqual(measured, Object.fromEntries(Object.entries(expected).map(([key, value]) => [key, String(value)])))
+}
+
+async function verifyProgress(page: Page, name: string, value: number, max: number) {
+  const progress = page.getByRole('progressbar', { name, exact: true })
+  assert.equal(await progress.getAttribute('aria-valuenow'), String(value))
+  assert.equal(await progress.getAttribute('aria-valuemax'), String(max))
+}
+
+async function assertNoAnswerLeak(page: Page) {
+  assert.equal(await page.locator('.trainer-option:is(.is-correct,.is-missed,.is-incorrect,.is-wrong), .trainer-feedback').count(), 0)
+  assert.equal(await page.locator('.trainer-panel input:not([type=hidden]), .trainer-panel textarea').count(), 0)
+}
+
+async function finishAndRestart(page: Page, prompt: Locator) {
+  await button(page, 'Повторить тренировку').press('Enter')
+  await prompt.waitFor()
+  await assertFocused(prompt)
+  const progress = page.getByRole('progressbar')
+  assert.match(await progress.getAttribute('aria-valuenow') ?? '', /^[01]$/)
+  const back = page.getByRole('link', { name: 'К тренажёрам', exact: true })
+  await back.click()
+  await page.waitForURL('**/#/trainers')
+  await page.locator('.trainer-catalog').waitFor()
+}
+
+function selectedCopy(page: Page | Locator, selector: string, text: string) {
+  return byText(page.locator(selector), text).locator('..').locator('..')
+}
+
+test('trainer catalog preserves query, multiple sections, scroll, and only links registered exercises', async t => {
+  const { context, page, errors } = await setup()
+  t.after(() => context.close())
+  await snapshot(page, 'catalog-390')
+  if (process.env.TRAINER_SCREENSHOTS_DIR) {
+    const desktop = await setup('/trainers', 1440, 960)
+    t.after(() => desktop.context.close())
+    await snapshot(desktop.page, 'catalog-1440')
+  }
+  await page.setViewportSize({ width: 390, height: 670 })
+  const search = page.getByRole('textbox', { name: 'Поиск по темам', exact: true })
+  assert.equal(await page.locator('.trainer-standalone-card').count(), 4)
+  assert.equal(await page.locator('.trainer-topic-card').count(), 12)
+  await search.fill('  ЕИМАI  ')
+  await page.getByText('По запросу ничего не найдено.').waitFor()
+  await search.fill('ΕΙΜΑΙ')
+  assert.equal(await page.locator('.trainer-topic-card').count(), 1)
+  await button(page, /Глагол είμαι/).press('Space')
+  assert.equal(await page.locator('.trainer-topic-links a').count(), 3)
+  await button(page, 'Очистить поиск').click()
+  await assertFocused(search)
+  await search.fill('найди все правильные')
+  assert.equal(await page.locator('.trainer-topic-card').count(), 4)
+  const numbers = button(page, /Числа 0–200/)
+  await numbers.click()
+  const eimai = button(page, /Глагол είμαι/)
+  assert.equal(await eimai.getAttribute('aria-expanded'), 'true')
+  assert.equal(await numbers.getAttribute('aria-expanded'), 'true')
+  const launch = page.getByRole('link', { name: 'Расставь по порядку' })
+  await launch.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  const top = await page.evaluate(() => scrollY)
+  assert.ok(top > 400)
+  await launch.click()
+  await page.getByRole('heading', { name: 'Расставь по порядку', exact: true }).waitFor()
+  await page.getByRole('link', { name: 'К тренажёрам', exact: true }).click()
+  await page.waitForFunction(scroll => Math.abs(scrollY - scroll) <= 3, top)
+  assert.equal(await search.inputValue(), 'найди все правильные')
+  assert.equal(await numbers.getAttribute('aria-expanded'), 'true')
+  assert.equal(await eimai.getAttribute('aria-expanded'), 'true')
+  await button(page, 'Очистить поиск').click()
+  await page.setViewportSize({ width: 320, height: 570 })
+  for (const topic of trainerTopics) {
+    const card = page.locator('.trainer-topic-card').filter({ has: page.getByRole('heading', { name: topic.title, exact: true }) })
+    const trigger = card.getByRole('button')
+    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.press('Enter')
+    const expected = topic.availableExercises.map(kind => '#/trainers/' + topic.id + (kind === 'match-pairs' ? '' : '/' + kind))
+    const links = await card.getByRole('link').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).hash))
+    assert.deepEqual(links, expected)
+    for (const href of links) {
+      await open(page, href.slice(1))
+      await page.getByRole('progressbar').waitFor()
+      await assertGeometry(page)
+    }
+    await open(page, '/trainers', false)
+  }
+  for (const [path, title] of [
+    ['/trainers/unknown-topic', 'Тема не найдена'],
+    ['/trainers/verb-eimai/order-items', 'Упражнение недоступно'],
+    ['/trainers/object-pronouns/multi-select', 'Упражнение недоступно'],
+    ['/trainers/unknown-topic/fill-gaps', 'Тема не найдена'],
+  ]) {
+    await open(page, path)
+    await page.getByRole('heading', { name: title, exact: true }).waitFor()
+    assert.equal(await page.getByRole('progressbar').count(), 0)
+  }
+  assert.deepEqual(errors, [])
+})
+
+const pairsForTheme = trainerPairSets['directions-and-movement'].pairs
+const pairsForDictionary = adaptWordsToTrainerPairs(words)
+
+async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fromRight = false) {
+  const available = page.locator('.match-column').first().locator('.match-option:not(:disabled) .match-option-label')
+  const prompt = (await available.first().textContent())!
+  const right = page.locator('.match-column').last().locator('.match-option:not(:disabled) .match-option-label')
+  const choices = await right.allTextContents()
+  const matching = (dictionary ? pairsForDictionary : pairsForTheme).filter(pair => pair.prompt === prompt && choices.includes(pair.answer))
+  assert.equal(matching.length, 1, prompt + ' / ' + choices.join(', '))
+  const answer = matching[0]!.answer
+  const promptButton = available.first().locator('..')
+  const answerButton = byText(right, answer).locator('..')
+  if (tryWrong) {
+    await promptButton.press('Space')
+    assert.equal(await promptButton.getAttribute('aria-pressed'), 'true')
+    await assertNoAnswerLeak(page)
+    await byText(right, choices.find(choice => choice !== answer)!).locator('..').click()
+    await page.getByText('Эти элементы не образуют пару. Попробуйте ещё раз.').waitFor()
+    assert.equal(await page.locator('.match-option.is-error').count(), 2)
+  }
+  if (fromRight) {
+    await answerButton.click()
+    await promptButton.click()
+  } else {
+    await promptButton.click()
+    await answerButton.click()
+  }
+}
+
+async function assertMatchLine(page: Page) {
+  await page.waitForFunction(() => {
+    const board = document.querySelector('.match-board')?.getBoundingClientRect()
+    const line = document.querySelector('.match-connector')
+    const left = document.querySelector('.match-column:first-of-type .is-matched')?.getBoundingClientRect()
+    const right = [...document.querySelectorAll('.match-column')].at(-1)?.querySelector('.is-matched')?.getBoundingClientRect()
+    if (!board || !line || !left || !right) return false
+    const coordinates = [
+      ['x1', left.right - board.left],
+      ['y1', left.top - board.top + left.height / 2],
+      ['x2', right.left - board.left],
+      ['y2', right.top - board.top + right.height / 2],
+    ] as const
+    return coordinates.every(([key, target]) => Math.abs(Number(line.getAttribute(key)) - target) < 1)
+  })
+}
+
+for (const kind of ['t1', 't5'] as const) {
+  test(kind.toUpperCase() + ' completes five matching rounds with errors, connections, focus and isolated history', async t => {
+    const { context, page, before, errors, externalRequests } = await setup(routes[kind])
+    t.after(() => context.close())
+    const dictionary = kind === 't5'
+    if (dictionary) assert.deepEqual(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds, [])
+    let totalPairs = 0
+    const initialPrompt = page.locator('.match-column').first().locator('.match-option:not(:disabled)').first()
+    for (let round = 1; round <= 5; round += 1) {
+      const pairs = await page.locator('.match-column').first().locator('.match-option').count()
+      totalPairs += pairs
+      await verifyProgress(page, 'Найдено пар: 0 из ' + pairs, 0, pairs)
+      for (let index = 0; index < pairs; index += 1) {
+        await matchPair(page, dictionary, round === 1 && index === 0, index % 2 === 1)
+        if (round === 1 && index === 0) {
+          await assertFocused(initialPrompt)
+          await assertMatchLine(page)
+          await page.setViewportSize({ width: 320, height: 610 })
+          await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+          await assertMatchLine(page)
+          await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+          await page.setViewportSize({ width: 390, height: 844 })
+        }
+        await verifyProgress(page, 'Найдено пар: ' + (index + 1) + ' из ' + pairs, index + 1, pairs)
+        if (dictionary) assert.deepEqual(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds, [])
+        if (round === 1 && index === 1 && !dictionary) await snapshot(page, 't1-pairs-390', page.locator('.match-exercise'))
+      }
+      const next = button(page, round === 5 ? 'Показать результат' : 'Следующий раунд')
+      await assertFocused(next)
+      await next.press('Enter')
+    }
+    await results(page, { 'Найдено пар': totalPairs + ' из ' + totalPairs,
+      'Первый ответ верный': (totalPairs - 2) + ' из ' + totalPairs, 'Ошибочные попытки': 1, 'Завершённые раунды': '5 из 5' })
+    if (!dictionary) await snapshot(page, 'results-390')
+    if (dictionary) assert.equal(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds.length, totalPairs)
+    await assertIsolation(page, before, dictionary ? VOCABULARY_MATCH_HISTORY_KEY : undefined)
+    await finishAndRestart(page, initialPrompt)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(externalRequests, [])
+  })
+}
+
+const checkLabel = 'Проверить'
+const nextQuestion = /^(Следующее задание|Следующий раунд|Показать результат)$/
+const allAnswerStatuses = '.trainer-option:is(.is-correct,.is-missed,.is-incorrect,.is-wrong)'
+
+function multiQuestions(initial = seed) {
+  const random = randomSource(initial)
+  const generated = generateMultiSelectQuestions('numbers', random)
+  return createMultiSelectSession('numbers', trainerMultiSelectQuestions, random, undefined, generated)
+    .rounds.flatMap(round => round.questions.map(item => item.question))
+}
+
+test('T2 completes a session, distinguishes missed and incorrectly selected choices, and retains result metrics', async t => {
+  const { context, page, before, errors } = await setup(routes.t2)
+  t.after(() => context.close())
+  const questions = multiQuestions()
+  const heading = page.locator('#multi-select-prompt')
+  const check = button(page, checkLabel)
+  let missedCount = 0
+  for (const [index, question] of questions.entries()) {
+    assert.equal(await heading.textContent(), question.prompt)
+    const correct = question.options.filter(item => item.correct)
+    const wrong = question.options.find(item => !item.correct)!
+    assert.ok(await check.isDisabled())
+    if (index === 0) {
+      const correctButton = selectedCopy(page, '.option-text', correct[0]!.text)
+      await correctButton.press('Space')
+      assert.equal(await correctButton.getAttribute('aria-pressed'), 'true')
+      assert.ok(await correctButton.evaluate(el => {
+        const style = getComputedStyle(el)
+        return el.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2
+      }))
+      await correctButton.press('Space')
+      assert.equal(await correctButton.getAttribute('aria-pressed'), 'false')
+      await correctButton.press('Space')
+      const wrongButton = selectedCopy(page, '.option-text', wrong.text)
+      await wrongButton.press('Enter')
+      assert.equal(await wrongButton.getAttribute('aria-pressed'), 'true')
+      missedCount = correct.length - 1
+      await assertGeometry(page)
+    } else {
+      for (const option of correct) await selectedCopy(page, '.option-text', option.text).click()
+    }
+    await assertNoAnswerLeak(page)
+    await verifyProgress(page, 'Задание ' + (index + 1) + ' из 10', index + 1, 10)
+    await check.evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
+    await assertFocused(page.locator('.trainer-feedback h3'))
+    assert.equal(await page.locator('.option-button:disabled').count(), question.options.length)
+    assert.equal(await page.locator('.option-button.is-missed').count(), index === 0 ? missedCount : 0)
+    assert.equal(await page.locator('.option-button.is-incorrect').count(), index === 0 ? 1 : 0)
+    assert.equal(await page.locator('.option-button.is-correct').count(), index === 0 ? 1 : correct.length)
+    await page.locator('.trainer-feedback').getByText(question.explanation, { exact: true }).waitFor()
+    if (index === 0) {
+      await snapshot(page, 't2-feedback-390', page.locator('.option-list'))
+      await page.keyboard.press('Tab')
+      await assertFocused(button(page, nextQuestion))
+      await page.keyboard.press('Shift+Tab')
+      const focusedNext = await button(page, nextQuestion).evaluate(el => el === document.activeElement)
+      assert.equal(focusedNext, false)
+    }
+    if (index === 0) {
+      await button(page, nextQuestion).evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
+      await verifyProgress(page, 'Задание 2 из 10', 2, 10)
+    } else await button(page, nextQuestion).press('Enter')
+    if (index < questions.length - 1) await assertFocused(heading)
+  }
+  await results(page, { 'Правильных заданий': '9 из 10', 'Заданий с ошибками': 1,
+    'Пропущено правильных вариантов': missedCount, 'Выбрано неправильных вариантов': 1, 'Завершено раундов': '5 из 5' })
+  await assertIsolation(page, before, trainerHistories.t2)
+  assert.ok((await storageSnapshot(page))[trainerHistories.t2])
+  await finishAndRestart(page, heading)
+  assert.deepEqual(errors, [])
+})
+
+async function gapQuestion(page: Page) {
+  const hint = await page.locator('.fill-gap-hint').textContent()
+  const pieces = await page.locator('.sentence-line > span:not(.sentence-gap)').allTextContents()
+  const question = trainerFillGapQuestions.find(item =>
+    item.topicId === 'object-pronouns' && item.hint === hint
+    && item.sentenceBefore === pieces[0] && item.sentenceAfter === pieces[1])
+  assert.ok(question, hint + ' / ' + pieces.join('…'))
+  return question
+}
+
+test('T3 completes a session, preserves sentence boundaries and the Russian hint, and shows the original correction', async t => {
+  const { context, page, before, errors } = await setup(routes.t3)
+  t.after(() => context.close())
+  const sentence = page.locator('.sentence-line')
+  const prompt = page.locator('#fill-gap-instruction')
+  for (let index = 0; index < 10; index += 1) {
+    const question = await gapQuestion(page)
+    const correct = question.options.find(option => option.id === question.correctOptionId)!
+    const wrong = question.options.find(option => option.id !== question.correctOptionId)!
+    if (index === 0) {
+      await selectedCopy(page, '.gap-option [lang=el]', correct.text).click()
+      assert.equal(await sentence.textContent(), completeFillGapSentence(question))
+    }
+    const option = index === 0 ? wrong : correct
+    await selectedCopy(page, '.gap-option [lang=el]', option.text).click()
+    assert.equal(await sentence.textContent(), question.sentenceBefore + option.text + question.sentenceAfter)
+    await assertNoAnswerLeak(page)
+    if (index === 0) await snapshot(page, 't3-selected-390', prompt)
+    await button(page, checkLabel).click()
+    await assertFocused(page.locator('.trainer-feedback h3'))
+    assert.equal(await page.locator('.gap-option.is-correct [lang=el]').textContent(), correct.text)
+    await page.getByText(question.hint, { exact: true }).waitFor()
+    if (index === 0) {
+      assert.equal(await page.locator('.correct-sentence strong').textContent(), completeFillGapSentence(question))
+      await snapshot(page, 't3-feedback-390', page.locator('.trainer-feedback'))
+    }
+    await button(page, nextQuestion).click()
+  }
+  await results(page, { 'Правильных ответов': '9 из 10', 'Ошибок': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
+  await assertIsolation(page, before, trainerHistories.t3)
+  await finishAndRestart(page, prompt)
+  assert.deepEqual(errors, [])
+})
+
+async function orderQuestion(page: Page): Promise<OrderItemsQuestion> {
+  const instruction = (await page.locator('#order-items-instruction').textContent())!
+  const labels = await page.locator('.order-option-text').allTextContents()
+  const original = orderItemsQuestions.find(item => item.instruction === instruction
+    && item.items.every(card => labels.includes(card.greek)))
+  if (original) return original
+  const prices = instruction.includes('цены') || instruction.includes('дешёв')
+  const templateId = prices ? 'prices' : instruction.includes('от большего') ? 'descending' : 'ascending'
+  const source = prices ? VERIFIED_ORDER_PRICES : VERIFIED_COUNTING_NUMBERS
+  const items = labels.map((greek, index): OrderItemsItem => {
+    const entry = source.find(item => item.greek === greek)
+    assert.ok(entry, instruction + ' ' + greek)
+    return { id: String(index), greek, value: entry.value, kind: prices ? 'price' : 'number' }
+  })
+  const question: OrderItemsQuestion = { id: '', instruction, templateId,
+    direction: templateId === 'descending' ? 'descending' : 'ascending', items, explanation: '' }
+  return { ...question, explanation: buildOrderItemsExplanation(question) }
+}
+
+function expectedOrder(question: OrderItemsQuestion) {
+  return [...question.items].sort((a, b) => question.direction === 'ascending' ? a.value - b.value : b.value - a.value)
+}
+
+const orderOption = (page: Page, text: string) => byText(page.locator('.order-option-text'), text).locator('..')
+
+test('T4 completes a session with 44 px controls, removal focus, reset, no numeric hint, and the original correction', async t => {
+  const { context, page, before, errors } = await setup(routes.t4, 320)
+  t.after(() => context.close())
+  const check = button(page, checkLabel)
+  const reset = button(page, 'Сбросить')
+  const heading = page.locator('#order-items-instruction')
+  for (let index = 0; index < 10; index += 1) {
+    const question = await orderQuestion(page)
+    const correctOrder = expectedOrder(question)
+    assert.equal(await heading.textContent(), question.instruction)
+    assert.ok(await check.isDisabled())
+    if (index === 0) {
+      await orderOption(page, correctOrder[0]!.greek).press('Space')
+      const removed = page.locator('.order-answer-card')
+      await removed.press('Enter')
+      await assertFocused(orderOption(page, correctOrder[0]!.greek))
+      assert.equal(await removed.count(), 0)
+      await orderOption(page, correctOrder[0]!.greek).click()
+      await hitTarget(reset)
+      await reset.press('Enter')
+      assert.equal(await removed.count(), 0)
+    }
+    const chosenOrder = index === 0 ? [...correctOrder].reverse() : correctOrder
+    for (const item of chosenOrder) await orderOption(page, item.greek).click()
+    assert.deepEqual(await page.locator('.order-answer-card .order-card-greek').allTextContents(), chosenOrder.map(item => item.greek))
+    assert.equal(await page.locator('.order-card-value').count(), 0)
+    assert.doesNotMatch((await page.locator('.order-answer-slots').ariaSnapshot()), /евро|центов|\d{2,}/)
+    if (index === 0) {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await snapshot(page, 't4-sequence-390', page.locator('.order-answer-area'))
+    }
+    await check.click()
+    await assertFocused(page.locator('.trainer-feedback h3'))
+    assert.equal(await page.locator('.order-answer-card:disabled').count(), 4)
+    if (index === 0) {
+      assert.deepEqual(await page.locator('.order-correct-answer [lang=el]').allTextContents(), correctOrder.map(item => item.greek))
+    }
+    await page.locator('.trainer-feedback').getByText(question.explanation, { exact: true }).waitFor()
+    await button(page, nextQuestion).click()
+  }
+  await results(page, { 'Заданий': 10, 'Правильных ответов': '9 из 10', 'Ошибок': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
+  await assertIsolation(page, before, trainerHistories.t4)
+  assert.ok((await storageSnapshot(page))[trainerHistories.t4])
+  await finishAndRestart(page, heading)
+  assert.deepEqual(errors, [])
+})
+
+async function dialogueFixture(page: Page) {
+  const spoken = await page.locator('.dialogue-transcript .dialogue-greek').allTextContents()
+  const item = dialogueQuestions.find(q => q.context.map(line => line.greek).join('\n') === spoken.join('\n'))
+  assert.ok(item, spoken.join(' '))
+  return item
+}
+
+test('T6 completes a session, uses the reply speaker, and reveals all translations only after checking', async t => {
+  const { context, page, before, errors } = await setup(routes.t6)
+  t.after(() => context.close())
+  const heading = page.locator('.dialogue-prompt-title')
+  for (let index = 0; index < 10; index += 1) {
+    const item = await dialogueFixture(page)
+    assert.equal((await heading.textContent())?.trim(), 'Продолжи разговор: ' + item.replySpeaker)
+    assert.equal(await page.locator('.dialogue-russian, .dialogue-translations').count(), 0)
+    const selected = item.options.find(option => (option.id === item.correctOptionId) === (index !== 0))!
+    const option = selectedCopy(page, '.dialogue-option-greek', selected.greek)
+    await option.click()
+    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    await assertNoAnswerLeak(page)
+    const during = (await storageSnapshot(page))[DIALOGUE_HISTORY_KEY]
+    assert.equal(during ? JSON.parse(during).exactQuestionSignatures.length : 0, index)
+    await button(page, checkLabel).evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
+    await assertFocused(page.locator('.trainer-feedback h3'))
+    for (const line of item.context) await page.locator('.dialogue-transcript').getByText(line.translation, { exact: true }).first().waitFor()
+    const correct = item.options.find(o => o.id === item.correctOptionId)!
+    assert.equal(await page.locator('.dialogue-answer-line .dialogue-greek').textContent(), correct.greek)
+    const breakdown = page.locator('.dialogue-translations li')
+    assert.equal(await breakdown.count(), item.options.length)
+    for (const option of item.options) {
+      const shown = breakdown.filter({ hasText: option.translation })
+      assert.ok((await shown.textContent())?.includes(option.explanation))
+    }
+    const saved = JSON.parse((await storageSnapshot(page))[DIALOGUE_HISTORY_KEY]!)
+    assert.equal(saved.exactQuestionSignatures.length, index + 1)
+    if (index === 0) await snapshot(page, 't6-feedback-390', page.locator('.dialogue-feedback'))
+    await button(page, nextQuestion).press('Enter')
+  }
+  await results(page, { 'Правильные ответы': '9 из 10', 'Точность': '90%', 'Ошибки': 1, 'Завершено раундов': '5 из 5' })
+  await assertIsolation(page, before, DIALOGUE_HISTORY_KEY)
+  await finishAndRestart(page, heading)
+  assert.deepEqual(errors, [])
+})
+
+async function readingFixture(page: Page) {
+  const paragraphs = await page.locator('.reading-source p').allTextContents()
+  const text = readingTexts.find(item => item.greek.split(/\n\s*\n/).join('\n') === paragraphs.join('\n'))
+  assert.ok(text, paragraphs.join(' '))
+  return text
+}
+
+test('T7 checks both questions together and records an entire text only after checking', async t => {
+  const { context, page, before, errors } = await setup(routes.t7)
+  t.after(() => context.close())
+  const check = button(page, 'Проверить ответы')
+  const heading = page.locator('.reading-title')
+  for (let index = 0; index < 5; index += 1) {
+    const text = await readingFixture(page)
+    const fields = await page.locator('fieldset.reading-question').all()
+    const selectedQuestions = []
+    assert.equal(fields.length, 2)
+    assert.ok(await check.isDisabled())
+    assert.equal(await page.locator('.reading-translation, .reading-evidence, .reading-option-feedback').count(), 0)
+    await verifyProgress(page, 'Текст ' + (index + 1) + ' из 5', index + 1, 5)
+    if (index === 0) await snapshot(page, 't7-text-390', page.locator('.reading-heading'))
+    for (const [questionIndex, field] of fields.entries()) {
+      const prompt = await field.locator('legend').textContent()
+      const question = text.questions.find(item => item.promptRu === prompt)
+      assert.ok(question)
+      selectedQuestions.push(question)
+      const option = question.options.find(o => (o.id === question.correctOptionId) === (index !== 0 || questionIndex !== 0))!
+      await selectedCopy(field, '.reading-option-copy', option.textRu).click()
+      if (questionIndex === 0) assert.ok(await check.isDisabled())
+      await assertNoAnswerLeak(page)
+      assert.equal(await page.locator('.reading-translation, .reading-evidence, .reading-option-feedback').count(), 0)
+    }
+    assert.ok(await check.isEnabled())
+    const beforeCheck = (await storageSnapshot(page))[READING_HISTORY_KEY]
+    assert.equal(beforeCheck ? JSON.parse(beforeCheck).recentTextIds.length : 0, index)
+    await check.evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
+    await assertFocused(page.locator('.reading-feedback h3'))
+    assert.deepEqual(await page.locator('.reading-translation p').allTextContents(), text.translationRu.split(/\n\s*\n/))
+    assert.deepEqual(await page.locator('.reading-evidence q').allTextContents(), selectedQuestions.flatMap(q => q.evidenceEl))
+    assert.equal(await page.locator('.reading-option-feedback').count(), selectedQuestions.reduce((total, q) => total + q.options.length, 0))
+    const history = JSON.parse((await storageSnapshot(page))[READING_HISTORY_KEY]!)
+    assert.equal(history.recentTextIds.length, index + 1)
+    assert.equal(history.recentQuestionIds.length, (index + 1) * 2)
+    if (index === 0) await snapshot(page, 't7-feedback-390', page.locator('.reading-feedback'))
+    await button(page, index === 4 ? 'Показать результаты' : 'Следующий текст').press('Enter')
+  }
+  await results(page, { 'Прочитано текстов': '5 из 5', 'Правильные ответы': '9 из 10',
+    'Ошибки': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
+  await assertIsolation(page, before, READING_HISTORY_KEY)
+  await finishAndRestart(page, heading)
+  assert.deepEqual(errors, [])
+})
+
+const nextWord = /^(Следующее слово|Следующий раунд|Посмотреть результат)$/
+
+test('T10 checks immediately, preserves the correct phrase and completes with a list of mistakes', async t => {
+  const { context, page, before, errors } = await setup(routes.t10)
+  t.after(() => context.close())
+  const heading = page.locator('#article-gender-word')
+  assert.equal((await storageSnapshot(page))[ARTICLE_GENDER_HISTORY_KEY], undefined)
+  let missed: (typeof articleGenderNouns)[number] | undefined
+  for (let index = 0; index < 20; index += 1) {
+    const greek = await heading.textContent()
+    const entry = articleGenderNouns.find(entry => entry.greek === greek)!
+    assert.ok(entry)
+    assert.equal(await page.locator('.article-gender-translation').textContent(), entry.russian)
+    await assertNoAnswerLeak(page)
+    assert.equal(await button(page, checkLabel).count(), 0)
+    const articles = page.locator('.article-gender-option')
+    assert.equal(await articles.count(), 3)
+    await verifyProgress(page, 'Слово ' + (index + 1) + ' из 20', index + 1, 20)
+    const article = index === 0 ? (entry.article === 'ο' ? 'η' : 'ο') : entry.article
+    if (index === 0) missed = entry
+    await button(page, 'Артикль ' + article).press('Space')
+    assert.equal(await page.locator('.article-gender-answer strong').textContent(), entry.article + ' ' + entry.greek)
+    assert.equal(await page.locator('.article-gender-option:disabled').count(), 3)
+    assert.equal(await page.locator('.article-gender-option.is-wrong').count(), index === 0 ? 1 : 0)
+    assert.ok((await storageSnapshot(page))[ARTICLE_GENDER_HISTORY_KEY])
+    const advance = button(page, nextWord)
+    await assertFocused(advance)
+    if (index === 0) await snapshot(page, 't10-feedback-390', page.locator('.article-gender-prompt'))
+    await advance.press('Enter')
+  }
+  await results(page, { 'Слов обработано': 20, 'Правильные ответы': 19, 'Ошибки': 1, 'Точность': '95%' })
+  assert.equal(await page.locator('.article-gender-mistakes li').count(), 1)
+  assert.equal(await page.locator('.article-gender-mistake-word').textContent(), missed!.article + ' ' + missed!.greek)
+  await snapshot(page, 't10-results-390', page.locator('.trainer-results'))
+  await assertIsolation(page, before, ARTICLE_GENDER_HISTORY_KEY)
+  await finishAndRestart(page, heading)
+  assert.deepEqual(errors, [])
+})
+
+async function hitTarget(control: Locator) {
+  const bounds = await control.boundingBox()
+  assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44, JSON.stringify(bounds))
+}
+
+async function assertGeometry(page: Page) {
+  const failures = await page.locator('.trainer-page').evaluate(area => {
+    const issues: string[] = []
+    if (document.documentElement.scrollWidth > innerWidth + 1) issues.push('page scrolls horizontally')
+    const visible = (el: Element) => getComputedStyle(el).visibility === 'visible'
+      && !el.closest('.visually-hidden, [aria-hidden=true]') && el.getClientRects().length > 0
+    const controls = area.querySelectorAll('button, a[data-slot=button], input')
+    for (const el of controls) {
+      if (!visible(el)) continue
+      const box = el.getBoundingClientRect()
+      if (box.width < 43.9 || box.height < 43.9) issues.push('small target ' + el.textContent?.trim().slice(0, 60))
+      if (box.left < -1 || box.right > innerWidth + 1) issues.push('offscreen control ' + el.textContent?.slice(0, 60))
+    }
+    const nodes = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
+    const range = document.createRange()
+    while (nodes.nextNode()) {
+      const node = nodes.currentNode
+      const el = node.parentElement!
+      if (!node.textContent?.trim() || el.matches('style, script') || !visible(el)) continue
+      range.selectNodeContents(node)
+      const boundary = el.closest('button, a, p, h1, h2, h3, h4, li, legend, dd, dt') ?? area
+      const box = boundary.getBoundingClientRect()
+      for (const rect of range.getClientRects()) {
+        if (rect.left < Math.max(-1, box.left - 2) || rect.right > Math.min(innerWidth + 1, box.right + 2)) {
+          issues.push('text outside its container: ' + node.textContent.slice(0, 85))
+          break
+        }
+      }
+    }
+    return issues
+  })
+  assert.deepEqual(failures, [], new URL(page.url()).hash + ' ' + JSON.stringify(page.viewportSize()))
+}
+
+async function assertContrast(page: Page) {
+  const failures = await page.locator('.trainer-page').evaluate(area => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    const pixel = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1)
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+      return [...ctx.getImageData(0, 0, 1, 1).data]
+    }
+    const luminance = (rgb: number[]) => rgb.slice(0, 3).reduce((sum, channel, index) => {
+      const s = channel / 255
+      return sum + (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][index]!
+    }, 0)
+    const failures: string[] = []
+    const nodes = document.createTreeWalker(area, NodeFilter.SHOW_TEXT)
+    while (nodes.nextNode()) {
+      const el = nodes.currentNode.parentElement!
+      if (!nodes.currentNode.textContent?.trim() || !el.getClientRects().length || el.closest('.visually-hidden, [aria-hidden=true], style, script')) continue
+      if (el.closest('button:disabled:not(.trainer-option)')) continue
+      const style = getComputedStyle(el)
+      if (style.visibility !== 'visible') continue
+      const text = luminance(pixel(style.color))
+      const layers = []
+      for (let layer: Element | null = el; layer; layer = layer.parentElement) {
+        const color = pixel(getComputedStyle(layer).backgroundColor)
+        if (!color[3]) continue
+        layers.push(color)
+        if (color[3] === 255) break
+      }
+      const bg = luminance(layers.reverse().reduce((back, front) => back.map((channel, i) => {
+        const alpha = front[3]! / 255
+        return channel * (1 - alpha) + front[i]! * alpha
+      }), [255, 255, 255]))
+      const ratio = (Math.max(text, bg) + .05) / (Math.min(text, bg) + .05)
+      if (ratio < 4.5) failures.push(ratio.toFixed(2) + ' ' + nodes.currentNode.textContent.slice(0, 68))
+    }
+    return failures
+  })
+  assert.deepEqual(failures, [], new URL(page.url()).hash)
+}
+
+async function matrix(page: Page) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width < 500 ? 570 : 780 })
+    for (const text of [100, 200]) {
+      await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, text)
+      await settleLayout(page)
+      await assertGeometry(page)
+      await assertContrast(page)
+      const action = page.locator('.trainer-panel button:enabled, .trainer-catalog a[data-slot=button]').last()
+      if (await action.count() && await page.locator('.app-mobile-nav').isVisible()) {
+        await action.scrollIntoViewIfNeeded()
+        await action.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        await settleLayout(page)
+        const bounds = await action.boundingBox()
+        const navigation = await page.locator('.app-mobile-nav').boundingBox()
+        assert.ok(bounds && navigation && bounds.y >= 0 && bounds.y + bounds.height <= navigation.y + 1,
+          JSON.stringify({ width, text, bounds, navigation, path: page.url() }))
+      }
+    }
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '100%' })
+  await page.setViewportSize({ width: 390, height: 844 })
+}
+
+test('catalog and complex states of all eight trainers fit eight widths at 100% and 200% with computed contrast', async t => {
+  const catalog = await setup()
+  t.after(() => catalog.context.close())
+  for (const title of [/Личные местоимения в родительном падеже/, /Числа 0–200/]) await button(catalog.page, title).click()
+  await matrix(catalog.page)
+
+  for (const kind of Object.keys(routes) as (keyof typeof routes)[]) {
+    const { context, page, errors } = await setup(routes[kind])
+    try {
+      if (kind === 't1' || kind === 't5') {
+        await matchPair(page, kind === 't5', false)
+        await matrix(page)
+        await assertMatchLine(page)
+        continue
+      }
+      if (kind === 't2') {
+        await page.locator('.option-button').nth(0).click()
+        await page.locator('.option-button').nth(1).click()
+        await matrix(page)
+        await button(page, checkLabel).click()
+      }
+      if (kind === 't3') {
+        const question = await gapQuestion(page)
+        const wrong = question.options.find(o => o.id !== question.correctOptionId)!
+        await selectedCopy(page, '.gap-option [lang=el]', wrong.text).click()
+        await matrix(page)
+        await button(page, checkLabel).click()
+      }
+      if (kind === 't4') {
+        const question = await orderQuestion(page)
+        for (const item of expectedOrder(question).reverse()) await orderOption(page, item.greek).click()
+        await matrix(page)
+        await button(page, checkLabel).click()
+      }
+      if (kind === 't6') {
+        for (let waiting = 0; waiting < 10; waiting += 1) {
+          const question = await dialogueFixture(page)
+          await page.locator('.dialogue-option').first().click()
+          await button(page, checkLabel).click()
+          if (question.context.map(line => line.greek).join(' ').length >= 140 || waiting === 9) break
+          await button(page, nextQuestion).click()
+        }
+      }
+      if (kind === 't7') {
+        await matrix(page)
+        for (const group of await page.locator('.reading-question').all()) await group.getByRole('button').first().click()
+        await button(page, 'Проверить ответы').click()
+        await page.setViewportSize({ width: 320, height: 650 })
+        await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+        await snapshot(page, 't7-text-200-320', page.locator('.reading-translation'))
+      }
+      if (kind === 't10') {
+        for (let index = 0; index < 20; index += 1) {
+          const greek = await page.locator('#article-gender-word').textContent()
+          const noun = articleGenderNouns.find(entry => entry.greek === greek)!
+          const wrong = noun.article === 'ο' ? 'η' : 'ο'
+          await button(page, 'Артикль ' + wrong).click()
+          if (index === 0) await matrix(page)
+          await button(page, nextWord).click()
+        }
+        assert.equal(await page.locator('.article-gender-mistakes li').count(), 20)
+      }
+      await matrix(page)
+      assert.deepEqual(errors, [], kind)
+    } finally { await context.close() }
+  }
+})

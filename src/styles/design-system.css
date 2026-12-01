@@ -8,6 +8,7 @@
 @source '../components/dictionary';
 @source '../components/theory';
 @source '../components/verbs';
+@source '../components/trainers';
 @source '../components/ReadingGuide.vue';
 @source '../components/VocabularyDictionary.vue';
 
@@ -16,6 +17,7 @@
 @source '../pages/TheoryPage.vue';
 @source '../pages/TheoryTopicPage.vue';
 @source '../pages/VerbsPage.vue';
+@source '../pages/Trainer*.vue';
 @source '../pages/ReadingPage.vue';
 @source '../components/AccountPanel.vue';
 @source '../components/Flashcard.vue';

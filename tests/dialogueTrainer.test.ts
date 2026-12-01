@@ -4,8 +4,7 @@ import test from 'node:test'
 import { useDialogueSession } from '../src/composables/useDialogueSession.ts'
 import { createSSRApp } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { parse, compileScript } from '@vue/compiler-sfc'
-import ts from 'typescript'
+import { loadTrainerView } from './fixtures/loadTrainerView.ts'
 import { dialogueCategories, dialogueQuestions } from '../src/data/trainers/dialogueQuestions.ts'
 import { words } from '../src/data/words.ts'
 import { trainerRoutes } from '../src/data/trainers/routes.ts'
@@ -388,11 +387,15 @@ test('T6 route and controls expose keyboard and screen-reader states with a mobi
   const page = readFileSync(new URL('../src/pages/TrainerDialoguePage.vue', import.meta.url), 'utf8')
   assert.match(panel, /<fieldset[^>]*:disabled="questionState\.checked"/)
   assert.match(panel, /aria-pressed="questionState\.selectedOptionId === option\.id"/)
-  assert.match(panel, /aria-live="polite"/)
-  assert.match(panel, /@media \(max-width: 520px\)/)
-  assert.match(panel, /@media \(prefers-reduced-motion: reduce\)/)
+  const feedbackView = readFileSync(new URL('../src/components/trainers/TrainerFeedback.vue', import.meta.url), 'utf8')
+  const styles = readFileSync(new URL('../src/styles/trainers.css', import.meta.url), 'utf8')
+  assert.match(panel, /<TrainerFeedback/)
+  assert.match(feedbackView, /aria-live="polite"/)
+  assert.match(styles, /@media \(max-width: 500px\)/)
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(page, /exercise\.value\?\.focusQuestion\(\)/)
-  assert.match(page, /resultsView\.value\?\.focusHeading\(\)/)
+  const summary = readFileSync(new URL('../src/components/trainers/TrainerResultSummary.vue', import.meta.url), 'utf8')
+  assert.match(summary, /onMounted\(\(\) => heading\.value\?\.focus\(\)\)/)
   assert.doesNotMatch(panel, /<input\b/)
 })
 
@@ -435,18 +438,12 @@ test('reply roles match reviewed participants rather than a blanket user label',
 
 test('rendered panel names the reply speaker before answering and reveals every translation only after checking', async () => {
   const filename = new URL('../src/components/trainers/DialogueQuestionPanel.vue', import.meta.url)
-  const { descriptor } = parse(readFileSync(filename, 'utf8'))
-  const compiled = compileScript(descriptor, { id: 'dialogue-regression', inlineTemplate: true })
-  let code = ts.transpileModule(compiled.content, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
-  code = code.replaceAll('"vue"', JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'vue'", JSON.stringify(import.meta.resolve('vue')))
-    .replaceAll("'../../lib/trainers/dialogue/dialogueSession.ts'", JSON.stringify(new URL('../src/lib/trainers/dialogue/dialogueSession.ts', import.meta.url).href))
-  const component = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)).default
+  const component = await loadTrainerView(filename)
   const session = createDialogueSession(dialogueQuestions, seeded(8))
   const item = session.rounds[0]!.questions[0]!
   item.question = dialogueQuestions.find(q => q.id === 'd-place-05')!
   item.optionOrder = item.question.options.map(o => o.id)
-  const props = { questionState: item, roundNumber: 1, totalRounds: 5, questionNumber: 1, totalQuestions: 10 }
+  const props = { questionState: item, continueLabel: 'Следующее задание' }
   const before = await renderToString(createSSRApp(component, props))
   assert.ok(before.includes('Μαρία'))
   assert.ok(!before.includes('У меня встреча на улице Афинас, 12. На карте в задании маршрут № 3 показан на улице Кипру, а не на улице Афинас.'))
