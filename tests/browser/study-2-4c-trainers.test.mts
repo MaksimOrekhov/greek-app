@@ -356,8 +356,9 @@ for (const kind of ['t1', 't5'] as const) {
       await next.press('Enter')
     }
     await results(page, { 'Найдено пар': totalPairs + ' из ' + totalPairs,
-      'Первый ответ верный': (totalPairs - 2) + ' из ' + totalPairs, 'Ошибочные попытки': 1, 'Завершённые раунды': '5 из 5' })
-    if (!dictionary) await snapshot(page, 'results-390')
+      'Пары без ошибок': (totalPairs - 2) + ' из ' + totalPairs, 'Ошибочные попытки': 1, 'Завершённые раунды': '5 из 5' })
+    await page.getByText('Одна ошибочная попытка затрагивает обе пары, из которых были выбраны элементы.', { exact: true }).waitFor()
+    await snapshot(page, dictionary ? 't5-results-390' : 'results-390')
     if (dictionary) assert.equal(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds.length, totalPairs)
     await assertIsolation(page, before, dictionary ? VOCABULARY_MATCH_HISTORY_KEY : undefined)
     await finishAndRestart(page, initialPrompt)
@@ -591,7 +592,7 @@ test('T6 completes a session, uses the reply speaker, and reveals all translatio
     const saved = JSON.parse((await storageSnapshot(page))[DIALOGUE_HISTORY_KEY]!)
     assert.equal(saved.exactQuestionSignatures.length, index + 1)
     if (index === 0) await snapshot(page, 't6-feedback-390', page.locator('.dialogue-feedback'))
-    await button(page, nextQuestion).press('Enter')
+    await page.locator('.trainer-action').and(button(page, nextQuestion)).press('Enter')
   }
   await results(page, { 'Правильные ответы': '9 из 10', 'Точность': '90%', 'Ошибки': 1, 'Завершено раундов': '5 из 5' })
   await assertIsolation(page, before, DIALOGUE_HISTORY_KEY)
@@ -643,7 +644,7 @@ test('T7 checks both questions together and records an entire text only after ch
     assert.equal(history.recentTextIds.length, index + 1)
     assert.equal(history.recentQuestionIds.length, (index + 1) * 2)
     if (index === 0) await snapshot(page, 't7-feedback-390', page.locator('.reading-feedback'))
-    await button(page, index === 4 ? 'Показать результаты' : 'Следующий текст').press('Enter')
+    await page.locator('.trainer-action').and(button(page, index === 4 ? 'Показать результаты' : 'Следующий текст')).press('Enter')
   }
   await results(page, { 'Прочитано текстов': '5 из 5', 'Правильные ответы': '9 из 10',
     'Ошибки': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
@@ -837,7 +838,7 @@ test('catalog and complex states of all eight trainers fit eight widths at 100% 
           await page.locator('.dialogue-option').first().click()
           await button(page, checkLabel).click()
           if (question.context.map(line => line.greek).join(' ').length >= 140 || waiting === 9) break
-          await button(page, nextQuestion).click()
+          await page.locator('.trainer-action').and(button(page, nextQuestion)).click()
         }
       }
       if (kind === 't7') {

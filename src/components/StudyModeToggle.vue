@@ -26,4 +26,9 @@ const options = [
 <style scoped>
 .study-language-control { display: grid; gap: var(--ui-space-1); }
 .study-language-control > span { color: var(--muted-foreground); font-size: .875rem; font-weight: 600; }
+.study-language-control :deep([data-slot='toggle-group']) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+.study-language-control :deep(button) { white-space: nowrap; }
 </style>

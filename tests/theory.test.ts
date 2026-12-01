@@ -446,7 +446,8 @@ test('All original Markdown files, heading IDs and table cells survive the theor
   const markdown = new MarkdownIt({ html: false })
   const tableContents = (html: string) => Array.from(
     html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g),
-    match => match[1].replace(/<span lang="el">([\s\S]*?)<\/span>/g, '$1').replaceAll(' scope="col"', ''),
+    match => match[1].replace(/<span lang="el">([\s\S]*?)<\/span>/g, '$1')
+      .replaceAll(' scope="col"', '').replaceAll(' data-case-label=""', ''),
   )
   for (const topic of theoryTopics) {
     for (const section of ['summary', 'explanation'] as const) {
@@ -466,7 +467,7 @@ test('All original Markdown files, heading IDs and table cells survive the theor
       )
     }
   }
-  assert.equal(originalSources.digest('hex'), '57c6c2c34709e0eb4aa43e8c1040dbef05804d5c75a02cbead1319f722385471')
+  assert.equal(originalSources.digest('hex'), '9f6ad8a212a5cf0ccb8ff47a06c81a52d22dde9f1918400034fb12dd86c727a2')
   assert.equal(originalAnchors.digest('hex'), 'eb599ad43b2fd2b5b8a291258f022c4754b8acfec9831e8616ce4662b2d98024')
 })
 

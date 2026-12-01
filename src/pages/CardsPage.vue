@@ -36,7 +36,7 @@ const currentTheme = computed(() => route.query.theme === undefined ? undefined
   : studyThemes.value.find((theme) => theme.key === route.query.theme) ?? null)
 const {
   activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious,
-  mode, notice, planSyncPending, portion, scope, settings, getNextIntervalDays, nextDueDate, actions,
+  mode, notice, planSyncPending, portion, finishedPortion, scope, settings, directionNotSaved, getNextIntervalDays, nextDueDate, actions,
   frequency, canUndoPause,
 } = useDailyStudy([...wordsById.keys()], {
   review: props.syncRatedWord,
@@ -51,6 +51,7 @@ const canStartRetries = computed(() => available.value.retries.length > 0 && (mo
 const canOpenFreePractice = computed(() => mode.value !== 'retry' && !card.value && !canContinue.value && Boolean(currentTheme.value))
 const retryLabel = computed(() => `Закрепить слова · ${available.value.retries.length}`)
 const panel = useTemplateRef<HTMLElement>('study-panel')
+const settingsDialog = useTemplateRef('study-settings')
 const preferenceDialog = useTemplateRef('word-preference-dialog')
 watch(activeId, () => preferenceDialog.value?.close())
 const nextReview = computed(() => {
@@ -105,9 +106,10 @@ const controls = computed(() => {
       <StudySettings
         v-if="profileStatus === 'ready'"
         :key="scope ?? undefined"
-        v-model:language="frontLanguage"
+        ref="study-settings"
+        :language="frontLanguage"
         :settings="settings"
-        v-on="{ save: controls.saveLimits }"
+        v-on="{ save: controls.saveSettings }"
       />
     </header>
 
@@ -134,8 +136,13 @@ const controls = computed(() => {
         :review-goal="available.goal"
         :new-count="available.newCount"
         :new-limit="settings.newLimit"
+        :new-paused="available.newPaused"
         :due="available.due"
+        :retries="available.retries.length"
       />
+      <Alert v-if="directionNotSaved" variant="warning" role="status">
+        Не удалось сохранить направление на устройстве. Оно действует до перезагрузки страницы.
+      </Alert>
       <Alert v-if="planSyncPending || wordPreferenceSyncMessage || collectionSyncMessage" variant="warning">
         <CloudUpload :size="18" aria-hidden="true" />
         <div class="study-sync-status">
@@ -203,9 +210,12 @@ const controls = computed(() => {
           :next-review="nextReview"
           :completed="completed.size"
           :started="Boolean(portion)"
+          :finished-portion="finishedPortion"
+          :scoped="Boolean(currentTheme)"
+          :new-limit="settings.newLimit"
           :can-continue="canContinue"
           :can-add-extra="canAddExtra"
-          v-on="{ start: controls.start, extra: controls.addExtra, finish: controls.finish }"
+          v-on="{ start: controls.start, extra: controls.addExtra, finish: controls.finish, settings: settingsDialog?.openFrom }"
         />
         <div v-if="mode === 'retry' || canStartRetries || canOpenFreePractice" class="study-session-links">
           <Button

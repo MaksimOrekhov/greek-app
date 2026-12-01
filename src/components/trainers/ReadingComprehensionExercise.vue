@@ -14,7 +14,7 @@ const props = defineProps<{ round: ReadingRound; totalRounds: number }>()
 const emit = defineEmits<{
   select: [questionId: string, optionId: string]
   check: []
-  advance: []
+  advance: [checkedRound: ReadingRound]
 }>()
 
 const textHeading = useTemplateRef<HTMLHeadingElement>('textHeading')
@@ -22,7 +22,7 @@ const paragraphs = computed(() => props.round.text.greek.split(/\n\s*\n/))
 const translationParagraphs = computed(() => props.round.text.translationRu.split(/\n\s*\n/))
 const allSelected = computed(() => props.round.questions.every((item) => item.selectedOptionId !== null))
 const correctCount = computed(() => props.round.questions.filter((item) => item.isCorrect).length)
-const lastRound = computed(() => props.round.number === props.totalRounds)
+const continueLabel = computed(() => props.round.number === props.totalRounds ? 'Показать результаты' : 'Следующий текст')
 
 function orderedOptions(item: ReadingQuestionState) {
   return item.optionOrder.map((id) => item.question.options.find((option) => option.id === id))
@@ -88,6 +88,11 @@ defineExpose({ focusTextHeading })
     <TrainerFeedback v-if="round.checked" class="reading-feedback"
       :tone="correctCount === round.questions.length ? 'success' : correctCount > 0 ? 'partial' : 'error'"
       :title="`В этом тексте верно ${correctCount} из ${round.questions.length} ответов`">
+      <template #action>
+        <Button class="trainer-feedback-continue" type="button" @click="emit('advance', round)">
+          {{ continueLabel }} <ArrowRight :size="16" aria-hidden="true" />
+        </Button>
+      </template>
       <article v-for="item in round.questions" :key="item.question.id" class="reading-question-feedback">
         <h4>{{ item.question.promptRu }}</h4>
         <p class="reading-answer-status">{{ item.isCorrect ? 'Твой ответ верный.' : `Твой ответ: ${selectedOption(item)?.textRu ?? ''}` }}</p>
@@ -104,8 +109,8 @@ defineExpose({ focusTextHeading })
     <Button v-if="!round.checked" class="trainer-action" variant="primary" type="button" :disabled="!allSelected" @click="emit('check')">
       Проверить ответы
     </Button>
-    <Button v-else class="trainer-action" variant="primary" type="button" @click="emit('advance')">
-      {{ lastRound ? 'Показать результаты' : 'Следующий текст' }} <ArrowRight :size="16" aria-hidden="true" />
+    <Button v-else class="trainer-action" variant="primary" type="button" @click="emit('advance', round)">
+      {{ continueLabel }} <ArrowRight :size="16" aria-hidden="true" />
     </Button>
   </section>
 </template>

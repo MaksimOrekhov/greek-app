@@ -163,7 +163,7 @@ export function dailyAvailability(wordIds: readonly string[], progress: Progress
   const newPaused = settings.adaptive && globalPrimaryCount > remainingReviews && unseen.length > 0 && newCount < settings.newLimit
   const fresh = newPaused ? [] : unseen.sort((a, b) => a.tier - b.tier || a.queuedAt - b.queuedAt)
     .slice(0, Math.max(0, settings.newLimit - newCount)).map(({ id }) => id)
-  return { goal, remainingReviews, primary, retries, unfinished, fresh, newPaused, newCount,
+  return { goal, remainingReviews, globalPrimaryCount, primary, retries, unfinished, fresh, newPaused, newCount,
     newDeferred: deferred > 0 && unseen.length === 0, due: primary.length + retries.length }
 }
 

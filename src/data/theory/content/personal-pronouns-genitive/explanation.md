@@ -57,5 +57,5 @@
 ## Источник
 
 - [Центр греческого языка: личные местоимения и их слабые формы](https://www.greek-language.gr/digitalResources/modern_greek/tools/lexica/glossology_edu/iframe.html?heading=3&id=147) — формы личных местоимений и различие сильных и слабых форм.
-- [Словарь новогреческого языка Центра греческого языка: притяжательные формы](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%9C) — употребление родительных форм личных местоимений для выражения принадлежности.
+- [Школьная грамматика новогреческого языка: притяжательные местоимения, раздел 5.2](https://ebooks.edu.gr/ebooks/v/html/8547/2334/Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou_html-apli/index_C_05.html) — употребление родительных форм личных местоимений для выражения принадлежности.
 - [Словарь новогреческого языка Центра греческого языка: αρέσω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B1%CF%81%CE%AD%CF%83%CF%89) — значение и примеры употребления глагола в конструкции «нравиться».

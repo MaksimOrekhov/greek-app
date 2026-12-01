@@ -8,29 +8,43 @@ import Switch from '../ui/Switch.vue'
 import { Button } from '../ui/button'
 import { DEFAULT_STUDY_LIMITS, type StudyLimits } from '../../lib/dailyStudy'
 
-const props = defineProps<{ settings: StudyLimits }>()
-const language = defineModel<StudyLanguage>('language', { required: true })
-const emit = defineEmits<{ save: [limits: StudyLimits] }>()
+const props = defineProps<{ settings: StudyLimits; language: StudyLanguage }>()
+const emit = defineEmits<{ save: [limits: StudyLimits, language: StudyLanguage] }>()
 const open = shallowRef(false)
+const restoreFocus = shallowRef<HTMLElement | null>(null)
 const draft = reactive({ ...DEFAULT_STUDY_LIMITS })
+const draftLanguage = shallowRef<StudyLanguage>('greek')
 
 watch(open, (isOpen) => {
   if (isOpen) {
     const { reviewLimit, newLimit, adaptive } = props.settings
     Object.assign(draft, { reviewLimit, newLimit, adaptive })
+    draftLanguage.value = props.language
   }
 }, { flush: 'sync' })
 
 function save() {
-  emit('save', { ...draft })
+  emit('save', { ...draft }, draftLanguage.value)
   open.value = false
 }
+
+function reset() {
+  Object.assign(draft, DEFAULT_STUDY_LIMITS)
+  draftLanguage.value = 'greek'
+}
+
+function openFrom(trigger: HTMLElement) {
+  restoreFocus.value = trigger
+  open.value = true
+}
+
+defineExpose({ openFrom })
 </script>
 
 <template>
-  <ResponsiveDialog v-model:open="open" title="Настройки обучения" close-label="Закрыть настройки">
+  <ResponsiveDialog v-model:open="open" title="Настройки обучения" close-label="Закрыть настройки" :restore-focus="restoreFocus">
     <template #trigger>
-      <Button variant="outline" type="button" class="plan-settings">
+      <Button variant="outline" type="button" class="plan-settings" @click="restoreFocus = null">
         <Settings2 :size="18" aria-hidden="true" />Настройки
       </Button>
     </template>
@@ -50,9 +64,12 @@ function save() {
         </div>
         <Switch id="adaptive-study" v-model="draft.adaptive" aria-describedby="adaptive-help" />
       </div>
-      <StudyModeToggle v-model="language" />
+      <div>
+        <StudyModeToggle v-model="draftLanguage" />
+        <p class="study-language-help">Направление действует на этом устройстве.</p>
+      </div>
       <div class="study-settings-actions">
-        <Button type="button" variant="outline" @click="Object.assign(draft, DEFAULT_STUDY_LIMITS)">Сбросить</Button>
+        <Button type="button" variant="outline" @click="reset">Сбросить</Button>
         <Button type="submit">Сохранить</Button>
       </div>
     </form>
@@ -61,10 +78,10 @@ function save() {
 
 <style scoped>
 .study-limits-form, .study-limit-fields { display: grid; gap: var(--ui-space-4); }
-.study-limit-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.study-limit-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .study-limits-form label { min-width: 0; font-size: .875rem; font-weight: 600; }
-.study-limit-fields label { display: grid; align-content: end; gap: var(--ui-space-1); }
+.study-limit-fields label { display: grid; align-content: end; gap: var(--ui-space-1); overflow-wrap: normal; }
 .study-adaptive-setting { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
-#adaptive-help { margin: 2px 0 0; color: var(--muted-foreground); font-size: .8125rem; }
+#adaptive-help, .study-language-help { margin: 2px 0 0; color: var(--muted-foreground); font-size: .8125rem; }
 .study-settings-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 </style>

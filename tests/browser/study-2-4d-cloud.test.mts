@@ -112,6 +112,9 @@ test('simulated account load, pending synchronization, offline cache and account
   await first.page.getByText('Проверьте почту и откройте ссылку на этом устройстве.').waitFor()
   assert.equal(otpSent, true)
   await first.page.keyboard.press('Escape')
+  await button(first.page, 'Настройки').click()
+  await button(first.page, 'Русский').click()
+  await button(first.page, 'Сохранить').click()
 
   async function signIn(page: Page, id: string) {
     const error = await page.evaluate(async ({ path, tokens }) => {
@@ -127,6 +130,8 @@ test('simulated account load, pending synchronization, offline cache and account
   await button(first.page, 'Аккаунт · Аккаунт').waitFor()
   failedWrite = true
   await button(first.page, 'Настройки').click()
+  assert.equal(await button(first.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
+  await button(first.page, 'Русский').click()
   await first.page.locator('#review-goal').fill('45')
   await button(first.page, 'Сохранить').click()
   await first.page.getByText('План сохранён на устройстве. Синхронизация ожидается.').waitFor()
@@ -147,6 +152,9 @@ test('simulated account load, pending synchronization, offline cache and account
 
   const second = await openFixture(accountA)
   await goal(second.page, 45)
+  await button(second.page, 'Настройки').click()
+  assert.equal(await button(second.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
+  await second.page.keyboard.press('Escape')
   const tab = await second.context.newPage()
   await tab.goto(root + '#/cards')
   await goal(tab, 45)
@@ -167,5 +175,19 @@ test('simulated account load, pending synchronization, offline cache and account
   await goal(first.page, 20)
   await goal(second.page, 45)
   assert.equal(await first.page.evaluate(key => JSON.parse(localStorage.getItem(key)!).reviewLimit, studyScopeKey(accountA) + 'settings'), 45)
+  await button(first.page, 'Настройки').click()
+  assert.equal(await button(first.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
+  await button(first.page, 'Русский').click()
+  await first.page.locator('#review-goal').fill('55')
+  const staleSubmit = (await button(first.page, 'Сохранить').elementHandle())!
+  await signIn(first.page, accountA)
+  await goal(first.page, 45)
+  await staleSubmit.evaluate(element => element.click())
+  await goal(first.page, 45)
+  await button(first.page, 'Настройки').click()
+  assert.equal(await button(first.page, 'Русский').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await first.page.evaluate(scopes => scopes.map(scope =>
+    JSON.parse(localStorage.getItem(scope + 'front-language') ?? 'null')),
+  [studyScopeKey(null), studyScopeKey(accountA), studyScopeKey(accountB)]), ['russian', 'russian', null])
   assert.deepEqual(apiErrors, [])
 })

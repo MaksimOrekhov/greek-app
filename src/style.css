@@ -116,8 +116,9 @@ h1 { font: 600 43px/1.15 'Manrope', 'Noto Sans Greek', sans-serif; letter-spacin
 .daily-study .card-face[inert] { pointer-events: none; }
 .daily-study .card-front:not([inert]), .daily-study .card-back:not([inert]) { z-index: 1; }
 .daily-study .card-flip { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
-.daily-study .card-face:has(.speech-button) { z-index: 3; pointer-events: none; }
+.daily-study .card-face:not([inert]):has(.speech-button) { z-index: 3; pointer-events: none; }
 .daily-study .card-face:not([inert]) .speech-button { pointer-events: auto; }
+.daily-study .card-face[inert] .speech-button { opacity: 0; transition-property: none; }
 .daily-study .card-center { margin: 0; gap: 9px; }
 .daily-study .word-text, .daily-study .pronunciation, .daily-study .example-item { max-width: 100%; overflow-wrap: anywhere; }
 .daily-study .word-text { font-size: clamp(29px, 7.5vw, 46px); }
