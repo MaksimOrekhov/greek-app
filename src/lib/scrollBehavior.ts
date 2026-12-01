@@ -19,5 +19,5 @@ export function resolveScrollBehavior(
 }
 
 export function shouldOpenTheoryExplanation(queryValue: unknown, hash: string): boolean {
-  return queryValue === '1' || Boolean(hash)
+  return queryValue === '1' || hash === '#explanation' || hash.startsWith('#explanation-')
 }

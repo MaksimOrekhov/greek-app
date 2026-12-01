@@ -1,104 +1,141 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ArrowDown, ArrowLeft, ChevronRight } from '@lucide/vue'
+import { computed, nextTick, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MarkdownArticle from '../components/theory/MarkdownArticle.vue'
-import { getTheoryTopic, theoryTopics } from '../data/theory/topics'
+import TheoryContents from '../components/theory/TheoryContents.vue'
+import Alert from '../components/ui/Alert.vue'
+import Badge from '../components/ui/Badge.vue'
+import Card from '../components/ui/Card.vue'
+import CollapsiblePanel from '../components/ui/CollapsiblePanel.vue'
+import Skeleton from '../components/ui/Skeleton.vue'
+import { Button } from '../components/ui/button'
+import { loadTheoryArticle } from '../data/theory/loadArticle'
+import { parseTheoryMarkdown } from '../data/theory/markdown'
+import { getTheoryTopic } from '../data/theory/topics'
 import { shouldOpenTheoryExplanation } from '../lib/scrollBehavior'
+import '../styles/theory.css'
 
 const route = useRoute()
 const router = useRouter()
 const topic = computed(() => getTheoryTopic(String(route.params.topicId ?? '')))
-const markdownFiles = import.meta.glob('../data/theory/content/**/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>
-const summary = computed(() => topic.value ? markdownFiles[`../data/theory/${topic.value.summary}`] : undefined)
-const explanation = computed(() => topic.value ? markdownFiles[`../data/theory/${topic.value.explanation}`] : undefined)
-const relatedTopics = computed(() => topic.value?.related.map((id) => getTheoryTopic(id)).filter((item) => item !== undefined) ?? [])
-const explanationOpen = ref(false)
-watch(() => route.fullPath, () => {
-  explanationOpen.value = shouldOpenTheoryExplanation(route.query.explanation, route.hash)
+const content = shallowRef<{
+  summary: ReturnType<typeof parseTheoryMarkdown>
+  explanation: ReturnType<typeof parseTheoryMarkdown>
+}>()
+const failed = shallowRef(false)
+const relatedTopics = computed(() => topic.value?.related.map(getTheoryTopic).filter(item => item !== undefined) ?? [])
+const explanationOpen = computed(() => shouldOpenTheoryExplanation(route.query.explanation, route.hash))
+const sections = computed(() => content.value ? [
+  { label: 'Шпаргалка', headings: content.value.summary.headings },
+  { label: 'Подробное объяснение', headings: content.value.explanation.headings },
+] : [])
+const hasContents = computed(() => sections.value.reduce((sum, section) => sum + section.headings.length, 0) > 1)
+
+watch(topic, async (current, _, onCleanup) => {
+  let stale = false
+  onCleanup(() => { stale = true })
+  content.value = undefined
+  failed.value = false
+  if (!current) return
+  try {
+    const article = await loadTheoryArticle(current.id)
+    if (stale || !article) return
+    content.value = {
+      summary: parseTheoryMarkdown(article.summary, 'summary'),
+      explanation: parseTheoryMarkdown(article.explanation, 'explanation'),
+    }
+  } catch {
+    if (!stale) failed.value = true
+  }
 }, { immediate: true })
-function toggleExplanation() {
-  explanationOpen.value = !explanationOpen.value
-  void router.replace({
-    query: { ...route.query, explanation: explanationOpen.value ? '1' : undefined },
-    hash: explanationOpen.value ? route.hash : '',
+
+function target(id: string) {
+  const hash = '#' + id
+  return { path: route.path, hash, query: shouldOpenTheoryExplanation(undefined, hash)
+    ? { ...route.query, explanation: '1' } : route.query }
+}
+
+async function setExplanation(open: boolean) {
+  const path = route.path
+  const top = window.scrollY
+  await router.replace({
+    query: { ...route.query, explanation: open ? '1' : undefined },
+    hash: open || !shouldOpenTheoryExplanation(undefined, route.hash) ? route.hash : '',
   })
+  await nextTick()
+  if (route.path === path && explanationOpen.value === open) window.scrollTo({ top, behavior: 'instant' })
 }
 </script>
 
 <template>
-  <section class="study-area is-theory-topic" aria-labelledby="topic-title">
-    <RouterLink class="theory-back" to="/theory"><span aria-hidden="true">←</span> К каталогу теории</RouterLink>
+  <section class="study-area theory-page theory-article" :aria-labelledby="topic ? 'topic-title' : 'theory-not-found'">
+    <Button as-child variant="ghost" class="theory-back">
+      <RouterLink :to="{ name: 'theory' }"><ArrowLeft :size="18" aria-hidden="true" />К каталогу теории</RouterLink>
+    </Button>
 
     <template v-if="topic">
-      <header class="theory-topic-header">
-        <div class="eyebrow"><span class="eyebrow-line"></span>{{ topic.category.toLocaleUpperCase('ru') }}</div>
-        <h1 id="topic-title">{{ topic.title }}</h1>
+      <header class="theory-page-heading">
+        <Badge>{{ topic.category }}</Badge>
+        <h1 id="topic-title" tabindex="-1" data-ui-focus>{{ topic.title }}</h1>
         <p v-if="topic.greekTitle" class="theory-topic-greek" lang="el">{{ topic.greekTitle }}</p>
-        <p class="intro-copy">{{ topic.description }}</p>
+        <p>{{ topic.description }}</p>
       </header>
 
-      <section v-if="summary" class="theory-summary" aria-labelledby="summary-title">
-        <div class="theory-section-heading"><span aria-hidden="true">✳</span><h2 id="summary-title">Шпаргалка</h2></div>
-        <MarkdownArticle :source="summary" variant="summary" />
-      </section>
-      <p v-else class="theory-content-error" role="alert">Не удалось загрузить шпаргалку для этой темы.</p>
+      <Alert v-if="failed" variant="error" role="alert">Не удалось загрузить статью. Вернитесь в каталог или перезагрузите страницу.</Alert>
+      <template v-else-if="!content">
+        <Alert>Загружаем статью…</Alert>
+        <Skeleton class="theory-loading" />
+      </template>
+      <template v-else>
+        <nav class="theory-jumps" aria-label="Разделы статьи">
+          <Button as-child variant="outline">
+            <RouterLink :to="target('summary-title')" :aria-current-value="route.hash === '#summary-title' ? 'location' : 'false'">
+              Шпаргалка<ArrowDown :size="16" aria-hidden="true" />
+            </RouterLink>
+          </Button>
+          <Button as-child variant="outline">
+            <RouterLink :to="target('explanation')" :aria-current-value="explanationOpen ? 'location' : 'false'">
+              Подробное объяснение<ArrowDown :size="16" aria-hidden="true" />
+            </RouterLink>
+          </Button>
+        </nav>
 
-      <section id="explanation" class="theory-explanation" aria-labelledby="explanation-title">
-        <button
-          id="explanation-title"
-          class="theory-explanation-toggle"
-          type="button"
-          :aria-expanded="explanationOpen"
-          aria-controls="explanation-content"
-          @click="toggleExplanation"
-        >
-          <span>{{ explanationOpen ? 'Скрыть подробное объяснение' : 'Показать подробное объяснение' }}</span>
-          <span class="theory-toggle-mark" aria-hidden="true">{{ explanationOpen ? '−' : '+' }}</span>
-        </button>
-        <div v-if="explanationOpen" id="explanation-content" class="theory-explanation-content">
-          <MarkdownArticle v-if="explanation" :source="explanation" variant="explanation" />
-          <p v-else class="theory-content-error" role="alert">Не удалось загрузить объяснение для этой темы.</p>
+        <div class="theory-article-layout" :class="{ 'has-contents': hasContents }">
+          <TheoryContents v-if="hasContents" :key="topic.id" :sections="sections" :target="target" />
+          <div class="theory-article-body">
+            <Card class="theory-summary">
+              <h2 id="summary-title" tabindex="-1" data-ui-focus>Шпаргалка</h2>
+              <MarkdownArticle :html="content.summary.html" />
+            </Card>
+
+            <CollapsiblePanel id="explanation" tabindex="-1" data-ui-focus class="theory-explanation"
+              :open="explanationOpen" @update:open="setExplanation">
+              <template #heading>
+                <span id="explanation-title">{{ explanationOpen ? 'Скрыть подробное объяснение' : 'Показать подробное объяснение' }}</span>
+              </template>
+              <div id="explanation-content" tabindex="-1" data-ui-focus>
+                <MarkdownArticle :html="content.explanation.html" />
+              </div>
+            </CollapsiblePanel>
+
+            <nav v-if="relatedTopics.length" class="theory-related" aria-label="Связанные темы">
+              <h2>Связанные темы</h2>
+              <ul>
+                <li v-for="related in relatedTopics" :key="related.id">
+                  <RouterLink class="theory-link" :to="{ name: 'theory-topic', params: { topicId: related.id } }" data-ui-focus>
+                    {{ related.title }}<ChevronRight :size="18" aria-hidden="true" />
+                  </RouterLink>
+                </li>
+              </ul>
+            </nav>
+          </div>
         </div>
-      </section>
-
-      <nav v-if="relatedTopics.length" class="theory-related" aria-label="Связанные темы">
-        <h2>Связанные темы</h2>
-        <RouterLink v-for="related in relatedTopics" :key="related.id" :to="`/theory/${related.id}`">{{ related.title }} <span aria-hidden="true">↗</span></RouterLink>
-      </nav>
+      </template>
     </template>
-    <section v-else class="theory-not-found" role="status">
-      <h1>Тема не найдена</h1>
+    <Card v-else class="theory-summary" role="status">
+      <h1 id="theory-not-found">Тема не найдена</h1>
       <p>В каталоге пока нет статьи с таким адресом.</p>
-      <RouterLink to="/theory">Вернуться к темам</RouterLink>
-    </section>
+    </Card>
   </section>
 </template>
-
-<style scoped>
-.study-area.is-theory-topic { width: min(100% - 48px, 1080px); padding: 38px 0 70px; margin: 0 auto; position: relative; z-index: 1; }
-.theory-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; color: #65715c; font-size: 13px; font-weight: 600; text-decoration: none; }
-.theory-back:hover, .theory-not-found a:hover { color: #40533a; text-decoration: underline; text-underline-offset: 3px; }
-.theory-topic-header { margin-bottom: 25px; }
-.theory-topic-header h1 { margin: 11px 0 5px; color: #30352c; font: 800 clamp(30px, 5vw, 42px)/1.15 'Manrope', sans-serif; letter-spacing: -1.3px; }
-.theory-topic-greek { margin: 0 0 8px; color: #7e8974; font: 16px 'Noto Sans Greek', sans-serif; }
-.theory-topic-header .intro-copy { margin-top: 0; }
-.theory-summary { padding: 21px 23px; border: 1px solid #dfe5d9; border-radius: 16px; background: #f0f3ec; }
-.theory-section-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 15px; color: #718265; }
-.theory-section-heading h2, .theory-related h2 { margin: 0; color: #3c4936; font: 700 16px 'Manrope', sans-serif; }
-.theory-explanation { margin-top: 13px; border: 1px solid rgba(58,59,50,.08); border-radius: 15px; background: rgba(255,255,255,.78); overflow: hidden; scroll-margin-top: 16px; }
-.theory-explanation-toggle { display: flex; width: 100%; min-height: 59px; align-items: center; justify-content: space-between; gap: 14px; padding: 0 19px; border: 0; background: transparent; color: #46543f; cursor: pointer; text-align: left; font-size: 14px; font-weight: 700; }
-.theory-toggle-mark { color: #75856a; font-size: 21px; }
-.theory-explanation-content { padding: 0 21px 22px; border-top: 1px solid #eeede7; }
-.theory-related { display: grid; justify-items: start; gap: 10px; margin-top: 26px; }
-.theory-related h2 { margin-bottom: 2px; }
-.theory-related a, .theory-not-found a { color: #52654a; font-size: 14px; font-weight: 600; text-decoration: none; }
-.theory-content-error { margin: 0; padding: 14px; color: #8a4b3c; }
-.theory-not-found { padding: 30px; border: 1px solid #e8e6df; border-radius: 15px; background: rgba(255,255,255,.76); }
-.theory-not-found h1 { margin: 0 0 8px; color: #30352c; font: 700 26px 'Manrope', sans-serif; }
-.theory-not-found p { color: #74796e; }
-@media (max-width: 600px) {
-  .study-area.is-theory-topic { width: min(100% - 28px, 800px); padding-top: 28px; }
-  .theory-summary { padding: 17px 14px; }
-  .theory-explanation-content { padding: 0 14px 17px; }
-}
-</style>
