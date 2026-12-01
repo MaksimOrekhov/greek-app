@@ -680,3 +680,196 @@ test('Switching practice accounts and topics closes old dialogs and restores eac
   assert.deepEqual((await savedPractice(page)).practice, { ids: [fresh, learned], position: 0, seen: [fresh], ratings: {} })
   assert.deepEqual(await snapshot(page), before)
 })
+
+async function blockPracticeStorage(page: Page, mode: 'read' | 'write' | 'both' | 'none') {
+  await page.evaluate(({ key, mode }) => {
+    const dataset = document.documentElement.dataset
+    if (dataset.practiceStorageFailure === undefined) {
+      const { getItem, setItem } = Storage.prototype
+      Storage.prototype.getItem = function (name) {
+        const mode = dataset.practiceStorageFailure
+        if (name === key && (mode === 'read' || mode === 'both')) throw new DOMException('Read blocked', 'SecurityError')
+        return getItem.call(this, name)
+      }
+      Storage.prototype.setItem = function (name, value) {
+        const mode = dataset.practiceStorageFailure
+        if (name === key && (mode === 'write' || mode === 'both')) throw new DOMException('Write blocked', 'QuotaExceededError')
+        setItem.call(this, name, value)
+      }
+    }
+    dataset.practiceStorageFailure = mode
+  }, { key: practiceKey(), mode })
+}
+
+const storageWarning = (page: Page) => page.getByText('Практика доступна, но сохранение занятия на устройстве не подтверждено.', { exact: false })
+
+test('Practice keeps position and ratings during failed writes and reads, then saves automatically and resumes after reload', async t => {
+  const { context, page } = await openFixture([fresh, due, learned, priority], practiceRoute())
+  t.after(() => context.close())
+  await button(page, 'Начать практику').click()
+  const before = await snapshot(page)
+  const initial = await savedPractice(page)
+
+  await blockPracticeStorage(page, 'write')
+  await flip(page)
+  await button(page, 'Не знаю').click()
+  await storageWarning(page).waitFor()
+  assert.equal(await wordShown(page), due)
+  assert.deepEqual(await savedPractice(page), initial)
+
+  await blockPracticeStorage(page, 'read')
+  await flip(page)
+  await button(page, 'Знаю').click()
+  assert.equal(await wordShown(page), learned)
+  await page.evaluate(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, 'localStorage')!
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('Storage unavailable', 'SecurityError') },
+    })
+    window.addEventListener('restore-test-storage', () => {
+      Object.defineProperty(window, 'localStorage', descriptor)
+    }, { once: true })
+  })
+  await button(page, 'Дальше').click()
+  assert.equal(await wordShown(page), priority)
+  await page.getByText('Карточка 4 из 4', { exact: true }).waitFor()
+  await storageWarning(page).waitFor()
+
+  await page.evaluate(() => window.dispatchEvent(new Event('restore-test-storage')))
+  await blockPracticeStorage(page, 'none')
+  // Let the pending retry happen without rating, moving or changing focus.
+  await storageWarning(page).waitFor({ state: 'hidden' })
+  const saved = await savedPractice(page)
+  assert.equal(saved.practice.position, 3)
+  assert.deepEqual(saved.practice.ratings, { [fresh]: 'unknown', [due]: 'known' })
+  assert.deepEqual(saved.practice.seen, [fresh, due, learned, priority])
+  await page.reload()
+  await page.getByText('Карточка 4 из 4', { exact: true }).waitFor()
+  assert.equal(await wordShown(page), priority)
+  assert.deepEqual(await savedPractice(page), saved)
+  assert.deepEqual(await snapshot(page), before)
+})
+
+test('A malformed practice record is distinguished from a missing record and can be replaced by an explicit start', async t => {
+  const { context, page } = await openFixture([fresh, due], 'topics')
+  t.after(() => context.close())
+  await page.getByRole('heading', { name: 'Темы', exact: true }).waitFor()
+  const before = await snapshot(page)
+  await page.evaluate(path => { location.hash = '#/' + path }, practiceRoute())
+  await button(page, 'Начать практику').waitFor()
+  assert.equal(await page.locator('.practice-page').getByRole('status').count(), 0)
+  async function returnToTopic() {
+    await page.getByRole('link', { name: 'К теме', exact: true }).click()
+    await page.getByRole('heading', { name: 'Первый урок', exact: true }).waitFor()
+  }
+  await returnToTopic()
+  for (const raw of ['{broken', '{"practice":{"ids":[]}}']) {
+    await page.evaluate(({ key, raw, path }) => {
+      localStorage.setItem(key, raw)
+      location.hash = '#/' + path
+    }, { key: practiceKey(), raw, path: practiceRoute() })
+    await page.getByText('Сохранённое занятие повреждено.', { exact: false }).waitFor()
+    assert.equal(await storageWarning(page).count(), 0)
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), practiceKey()), raw)
+    await returnToTopic()
+  }
+  await page.getByRole('link', { name: 'Свободная практика', exact: true }).click()
+  await button(page, 'Начать практику').click()
+  assert.equal(await wordShown(page), fresh)
+  assert.equal(await page.getByText('Сохранённое занятие повреждено.', { exact: false }).count(), 0)
+  assert.deepEqual((await savedPractice(page)).practice.ratings, {})
+  assert.deepEqual(await snapshot(page), before)
+})
+
+test('Recovery preserves a newer practice saved by another tab while this tab could neither read nor write', async t => {
+  const { context, page } = await openFixture([fresh, due, learned], practiceRoute())
+  t.after(() => context.close())
+  await button(page, 'Начать практику').click()
+  const before = await snapshot(page)
+  await blockPracticeStorage(page, 'both')
+  await flip(page)
+  await button(page, 'Не знаю').click()
+  await storageWarning(page).waitFor()
+  assert.equal(await wordShown(page), due)
+
+  const editor = await context.newPage()
+  await editor.goto(root + '#/' + practiceRoute())
+  await editor.getByText('Карточка 1 из 3', { exact: true }).waitFor()
+  for (const rating of ['Знаю', 'Не знаю']) {
+    await flip(editor)
+    await button(editor, rating).click()
+  }
+  const external = await savedPractice(editor)
+  assert.equal(external.practice.position, 2)
+  assert.deepEqual(external.practice.ratings, { [fresh]: 'known', [due]: 'unknown' })
+  assert.equal(await wordShown(page), due)
+
+  await blockPracticeStorage(page, 'none')
+  await page.getByText('Сохранённое занятие изменилось в другой вкладке.', { exact: false }).waitFor()
+  assert.equal(await storageWarning(page).count(), 0)
+  assert.equal(await wordShown(page), learned)
+  assert.deepEqual(await savedPractice(editor), external)
+  assert.deepEqual(await savedPractice(page), external)
+
+  await button(editor, 'Завершить практику').click()
+  await page.getByRole('heading', { name: 'Практика завершена' }).waitFor()
+  assert.deepEqual(await savedPractice(page), await savedPractice(editor))
+  assert.deepEqual(await snapshot(page), before)
+})
+
+test('An unavailable first read can later save a new practice, and pending data remains scoped across account and topic switches', async t => {
+  const { context, page } = await openFixture([fresh, due, learned], 'topics')
+  t.after(() => context.close())
+  await page.getByRole('heading', { name: 'Темы', exact: true }).waitFor()
+  const before = await snapshot(page)
+  await blockPracticeStorage(page, 'both')
+  await page.evaluate(path => { location.hash = '#/' + path }, practiceRoute())
+  await storageWarning(page).waitFor()
+  await button(page, 'Начать практику').click()
+  await flip(page)
+  await button(page, 'Не знаю').click()
+  assert.equal(await wordShown(page), due)
+
+  await page.evaluate(path => { location.hash = '#/' + path }, practiceRoute(secondTopic))
+  await button(page, 'Начать практику').click()
+  await page.getByText('Карточка 1 из 2', { exact: true }).waitFor()
+  assert.equal(await storageWarning(page).count(), 0)
+  assert.deepEqual((await savedPractice(page, secondTopic)).practice.ratings, {})
+
+  const account = 'practice-other-account'
+  const otherKey = studyScopeKey(account) + 'practice:' + themeKey(firstTopic)
+  const other = { practice: { ids: [due, fresh], position: 1, seen: [due, fresh], ratings: { [due]: 'known' } }, includePaused: false }
+  await page.evaluate(async ({ root, account, key, otherKey, other }) => {
+    const { activateStudyPlan } = await import(root + 'src/composables/studyPlanState.ts')
+    const { activateCollections } = await import(root + 'src/composables/studyCollectionState.ts')
+    const { activateWordPreferences } = await import(root + 'src/composables/wordPreferenceState.ts')
+    const { collectionStorageKey } = await import(root + 'src/lib/studyCollectionStorage.ts')
+    localStorage.setItem(collectionStorageKey(account), localStorage.getItem(key)!)
+    localStorage.setItem(otherKey, JSON.stringify(other))
+    activateWordPreferences(account)
+    activateCollections(account)
+    activateStudyPlan(account)
+  }, { root, account, key: collectionsKey, otherKey, other })
+  await page.evaluate(path => { location.hash = '#/' + path }, practiceRoute())
+  await page.getByText('Карточка 2 из 2', { exact: true }).waitFor()
+  assert.equal(await wordShown(page), fresh)
+  assert.equal(await storageWarning(page).count(), 0)
+
+  await page.evaluate(async base => {
+    const { activateStudyPlan } = await import(base + 'src/composables/studyPlanState.ts')
+    const { activateCollections } = await import(base + 'src/composables/studyCollectionState.ts')
+    const { activateWordPreferences } = await import(base + 'src/composables/wordPreferenceState.ts')
+    activateWordPreferences(null)
+    activateCollections(null)
+    activateStudyPlan(null)
+  }, root)
+  await storageWarning(page).waitFor()
+  await page.getByText('Карточка 2 из 3', { exact: true }).waitFor()
+  assert.equal(await wordShown(page), due)
+  await blockPracticeStorage(page, 'none')
+  await storageWarning(page).waitFor({ state: 'hidden' })
+  assert.deepEqual((await savedPractice(page)).practice.ratings, { [fresh]: 'unknown' })
+  assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), otherKey), other)
+  assert.deepEqual(await snapshot(page), before)
+})

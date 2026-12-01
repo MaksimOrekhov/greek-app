@@ -15,7 +15,8 @@ import { useStudyPractice } from '../composables/useStudyPractice'
 const props = defineProps<{ canStudy: () => boolean; syncWordPreferences: () => void }>()
 const route = useRoute()
 const {
-  theme, storageKey, state, card, frequency, language, flipped, includePaused, availableIds, result, retryCount, actions,
+  theme, storageKey, storageNotice, state, card, frequency, language, flipped, includePaused, availableIds, result,
+  retryCount, actions,
 } = useStudyPractice({
   ...props,
   themeKey: () => route.name === 'topic-practice' ? route.params.theme : undefined,
@@ -25,6 +26,11 @@ const page = useTemplateRef('practice-page')
 const back = computed(() => theme.value
   ? { name: 'topic', params: { theme: theme.value.key } }
   : { name: 'topics' })
+const storageMessages = {
+  unconfirmed: 'Практика доступна, но сохранение занятия на устройстве не подтверждено. После перезагрузки текущий сеанс может не восстановиться.',
+  corrupt: 'Сохранённое занятие повреждено. Можно начать новую практику.',
+  conflict: 'Сохранённое занятие изменилось в другой вкладке. Несохранённые действия этой вкладки не перенесены.',
+}
 
 watch([state, card, storageKey], ([current, word, key], [previous, previousWord, previousKey]) => {
   if (route.name !== 'topic-practice') return
@@ -47,6 +53,7 @@ watch([state, card, storageKey], ([current, word, key], [previous, previousWord,
       <h1 id="page-title" tabindex="-1" data-ui-focus>Свободная практика</h1>
     </header>
 
+    <Alert v-if="storageNotice" variant="warning">{{ storageMessages[storageNotice] }}</Alert>
     <template v-if="!canStudy()">
       <Alert>Загружаем темы</Alert>
       <Skeleton class="practice-loading" />

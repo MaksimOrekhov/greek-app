@@ -5,7 +5,7 @@ import {
   createPractice, practicePosition, practiceResult, ratePractice, repeatUnknown, restorePractice, shufflePractice,
   type PracticeRating, type PracticeState,
 } from '../lib/studyPractice'
-import { getBrowserStorage, readLocalValue, writeLocalValue } from '../lib/studyPlanStorage'
+import { getBrowserStorage, writeLocalValue } from '../lib/studyPlanStorage'
 import { wordFrequency, type WordFrequency } from '../lib/wordPreferences'
 import { reconcileCollections, studyThemes } from './studyCollectionState'
 import { planStorageScope } from './studyPlanState'
@@ -15,7 +15,20 @@ const vocabulary = new Map(words.map(word => [word.greek, word]))
 
 interface PracticeContext {
   key: string
-  saved: string
+  saved: string | null | undefined
+  corrupt: boolean
+}
+
+interface PracticeSnapshot {
+  practice: PracticeState
+  includePaused: boolean
+}
+
+// Keep unsaved sessions in this tab when a learner leaves or switches profiles.
+const pendingSessions = new Map<string, { saved: PracticeContext['saved']; snapshot: PracticeSnapshot }>()
+
+function readPractice(storage: Storage | undefined, key: string) {
+  try { return storage?.getItem(key) } catch { return undefined }
 }
 
 export function useStudyPractice(options: {
@@ -32,6 +45,7 @@ export function useStudyPractice(options: {
     : null)
   const context = shallowRef<PracticeContext | null>(null)
   const state = shallowRef<PracticeState | null>(null)
+  const storageNotice = shallowRef<'unconfirmed' | 'corrupt' | 'conflict' | null>(null)
   const includePaused = shallowRef(false)
   const sessionIncludesPaused = shallowRef(false)
   const flipped = shallowRef(false)
@@ -53,20 +67,93 @@ export function useStudyPractice(options: {
     return rendered !== null && context.value === rendered && rendered.key === storageKey.value
   }
 
-  function load(active: PracticeContext, value: unknown) {
-    const saved = value as { practice?: unknown; includePaused?: boolean } | null
-    active.saved = JSON.stringify(value)
-    includePaused.value = saved?.includePaused === true
+  function load(snapshot: PracticeSnapshot | null) {
+    includePaused.value = snapshot?.includePaused ?? false
     sessionIncludesPaused.value = includePaused.value
-    state.value = restorePractice(saved?.practice, sessionIds.value)
+    state.value = snapshot?.practice ?? null
     flipped.value = false
-    if (state.value && JSON.stringify(state.value) !== JSON.stringify(saved?.practice)) save(active, state.value)
+  }
+
+  function parsePractice(raw: string) {
+    try {
+      const saved = JSON.parse(raw) as { practice?: unknown; includePaused?: unknown } | null
+      const includesPaused = saved?.includePaused === true
+      const practice = restorePractice(saved?.practice, includesPaused && theme.value ? theme.value.ids : unpausedIds.value)
+      return practice && {
+        snapshot: { practice, includePaused: includesPaused },
+        normalized: JSON.stringify(practice) !== JSON.stringify(saved?.practice),
+      }
+    } catch { return null }
+  }
+
+  function queueSave(active: PracticeContext, practice: PracticeState) {
+    pendingSessions.set(active.key, {
+      saved: active.saved,
+      snapshot: { practice, includePaused: sessionIncludesPaused.value },
+    })
+  }
+
+  function acceptStored(active: PracticeContext, snapshot: PracticeSnapshot | null) {
+    const pending = pendingSessions.get(active.key)
+    if (pending && JSON.stringify(pending.snapshot) !== active.saved) storageNotice.value = 'conflict'
+    pendingSessions.delete(active.key)
+    load(snapshot)
+  }
+
+  function refreshStorage(active: PracticeContext | null, refreshEligibility = false) {
+    if (!canAct(active)) return
+    const storage = getBrowserStorage()
+    const raw = readPractice(storage, active.key)
+    if (raw === undefined) {
+      storageNotice.value = 'unconfirmed'
+      return
+    }
+    if (refreshEligibility) {
+      mergeWordPreferences()
+      reconcileCollections()
+      if (!canAct(active)) return
+    }
+
+    if (raw !== active.saved) {
+      const hadBaseline = active.saved !== undefined
+      active.saved = raw
+      active.corrupt = false
+      if (raw === null) {
+        // A missing first read allows a session started offline to be saved.
+        // A previously confirmed value disappearing means storage was cleared.
+        if (hadBaseline) acceptStored(active, null)
+      } else {
+        const stored = parsePractice(raw)
+        if (stored) {
+          acceptStored(active, stored.snapshot)
+          if (stored.normalized) queueSave(active, stored.snapshot.practice)
+        } else {
+          active.corrupt = true
+          if (state.value) queueSave(active, state.value)
+        }
+      }
+    }
+
+    const pending = pendingSessions.get(active.key)
+    if (pending) {
+      pending.saved = raw
+      if (readPractice(storage, active.key) !== raw || !writeLocalValue(storage, active.key, pending.snapshot)) {
+        storageNotice.value = 'unconfirmed'
+        return
+      }
+      active.saved = JSON.stringify(pending.snapshot)
+      active.corrupt = false
+      pendingSessions.delete(active.key)
+    }
+    if (active.corrupt) storageNotice.value = 'corrupt'
+    else if (storageNotice.value !== 'conflict') storageNotice.value = null
   }
 
   function save(active: PracticeContext, next: PracticeState) {
     state.value = next
-    const saved = { practice: next, includePaused: sessionIncludesPaused.value }
-    if (writeLocalValue(getBrowserStorage(), active.key, saved)) active.saved = JSON.stringify(saved)
+    if (storageNotice.value === 'conflict') storageNotice.value = null
+    queueSave(active, next)
+    refreshStorage(active)
   }
 
   function advance(active: PracticeContext, next: PracticeState) {
@@ -84,27 +171,20 @@ export function useStudyPractice(options: {
   }
 
   function refresh(active: PracticeContext | null): active is PracticeContext {
+    refreshStorage(active, true)
     if (!canAct(active)) return false
-    mergeWordPreferences()
-    reconcileCollections()
-    if (!canAct(active)) return false
-    const saved = readLocalValue(getBrowserStorage(), active.key)
-    if (JSON.stringify(saved) !== active.saved) load(active, saved)
     reconcilePortion(active)
     return true
   }
 
   watch(storageKey, key => {
-    const active = key ? { key, saved: '' } : null
+    const pending = key ? pendingSessions.get(key) : undefined
+    const active = key ? { key, saved: pending?.saved, corrupt: false } : null
     context.value = active
     language.value = 'greek'
-    if (active) load(active, readLocalValue(getBrowserStorage(), active.key))
-    else {
-      state.value = null
-      flipped.value = false
-      includePaused.value = false
-      sessionIncludesPaused.value = false
-    }
+    storageNotice.value = null
+    load(pending?.snapshot ?? null)
+    if (active) refreshStorage(active)
   }, { immediate: true, flush: 'sync' })
 
   watch(sessionIds, () => {
@@ -115,10 +195,21 @@ export function useStudyPractice(options: {
     if (event.key === null || event.key === storageKey.value) refresh(context.value)
   }
 
-  onMounted(() => window.addEventListener('storage', onStorage))
+  const refreshCurrent = () => refresh(context.value)
+  watch(() => storageNotice.value === 'unconfirmed', (retry, _, onCleanup) => {
+    if (!retry) return
+    const timer = window.setInterval(() => refreshStorage(context.value), 2000)
+    onCleanup(() => window.clearInterval(timer))
+  }, { immediate: true })
+
+  onMounted(() => {
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', refreshCurrent)
+  })
   onUnmounted(() => {
     context.value = null
     window.removeEventListener('storage', onStorage)
+    window.removeEventListener('focus', refreshCurrent)
   })
 
   const actions = computed(() => {
@@ -182,5 +273,5 @@ export function useStudyPractice(options: {
     }
   })
 
-  return { theme, storageKey, state, card, frequency, language, flipped, includePaused, availableIds, result, retryCount, actions }
+  return { theme, storageKey, storageNotice, state, card, frequency, language, flipped, includePaused, availableIds, result, retryCount, actions }
 }
