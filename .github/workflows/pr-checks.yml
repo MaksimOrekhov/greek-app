@@ -3,9 +3,6 @@ name: PR Checks
 on:
   pull_request:
     branches: [main]
-  # When PR #19 targets main, remove this push trigger and use the pull_request checkout alone.
-  push:
-    branches: [codex/study-2-4b-topics]
 
 permissions:
   contents: read
@@ -15,17 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out pull request head
-        if: github.event_name == 'pull_request'
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-
-      - name: Check out dependent topics branch
-        if: github.event_name == 'push'
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
