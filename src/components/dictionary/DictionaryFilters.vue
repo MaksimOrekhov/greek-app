@@ -15,6 +15,7 @@ const props = defineProps<{ filters: DictionaryFilters; themes: StudyTheme[] }>(
 const emit = defineEmits<{ apply: [filters: DictionaryFilters] }>()
 const open = shallowRef(false)
 const draft = shallowRef(defaultDictionaryFilters())
+const pendingTheme = shallowRef(false)
 const id = useId()
 const count = computed(() => Object.values(props.filters).filter(value => value !== 'all').length)
 const fields = [
@@ -45,13 +46,20 @@ function setField(key: typeof fields[number]['key'], value: string) {
 }
 
 function setOpen(value: boolean) {
-  if (value) draft.value = { ...props.filters }
+  if (value) {
+    draft.value = { ...props.filters }
+    pendingTheme.value = false
+  }
   open.value = value
 }
 function apply() {
-  if (unavailable.value || !open.value) return
+  if (pendingTheme.value || unavailable.value || !open.value) return
   emit('apply', draft.value)
   close()
+}
+function reset() {
+  draft.value = defaultDictionaryFilters()
+  pendingTheme.value = false
 }
 function close() { open.value = false }
 defineExpose({ close })
@@ -70,14 +78,14 @@ defineExpose({ close })
       </div>
       <div class="dictionary-dialog-field">
         <label :for="id + '-theme'">Тема или категория</label>
-        <Combobox :id="id + '-theme'" :model-value="draft.theme" :groups="groups" placeholder="Найти тему"
+        <Combobox :id="id + '-theme'" v-model:pending="pendingTheme" :model-value="draft.theme" :groups="groups" placeholder="Найти тему"
           @update:model-value="draft = { ...draft, theme: $event as DictionaryFilters['theme'] }" />
         <p v-if="unavailable" class="dictionary-note" role="status">Тема недоступна. Выберите другую тему или «Все темы».</p>
       </div>
       <div class="dictionary-dialog-buttons">
-        <Button type="button" variant="ghost" @click="draft = defaultDictionaryFilters()">Сбросить все</Button>
+        <Button type="button" variant="ghost" @click="reset">Сбросить все</Button>
         <Button type="button" variant="outline" @click="close">Отмена</Button>
-        <Button type="submit" :disabled="unavailable">Применить</Button>
+        <Button type="submit" :disabled="pendingTheme || unavailable">Применить</Button>
       </div>
     </form>
   </ResponsiveDialog>

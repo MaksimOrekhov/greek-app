@@ -7,7 +7,7 @@ const model = defineModel<boolean>({ required: true })
 </script>
 
 <template>
-  <CheckboxRoot :model-value="model" :disabled="disabled" :aria-label="label" class="ui-checkbox" data-ui-focus
+  <CheckboxRoot :model-value="model" :disabled="disabled" :aria-label="label" class="ui-checkbox" data-slot="checkbox" data-ui-focus
     @update:model-value="model = $event === true">
     <span class="ui-checkbox-mark" aria-hidden="true"><CheckboxIndicator><Check :size="16" /></CheckboxIndicator></span>
   </CheckboxRoot>
@@ -35,5 +35,13 @@ const model = defineModel<boolean>({ required: true })
   background: var(--surface);
 }
 .ui-checkbox-mark svg { display: block; }
-.ui-checkbox[data-state='checked'] .ui-checkbox-mark { border-color: var(--primary); background: var(--primary); }
+.ui-checkbox[data-state='checked'] .ui-checkbox-mark {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.ui-checkbox:disabled { cursor: not-allowed; }
+.ui-checkbox:disabled[data-state='checked'] .ui-checkbox-mark {
+  border-color: var(--muted-foreground);
+  background: var(--muted-foreground);
+}
 </style>

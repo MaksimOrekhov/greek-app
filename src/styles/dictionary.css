@@ -127,6 +127,9 @@
 .dictionary-bulk-options { gap: 0; border-top: 1px solid var(--border); padding-top: var(--ui-space-2); }
 .dictionary-bulk-options h4 { color: var(--muted-foreground); font-size: .875rem; }
 .dictionary-bulk-options button { justify-content: start; text-align: start; }
+.dictionary-bulk-options button svg { color: var(--primary); }
+.dictionary-bulk-options button:hover, .dictionary-bulk-options button:focus-visible { background: var(--secondary); color: var(--primary-hover); }
+.dictionary-bulk-options button:active { background: var(--accent); color: var(--primary-active); }
 
 @container dictionary (width < 49rem) {
   .dictionary-table, .dictionary-table tbody { display: block; }

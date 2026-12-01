@@ -322,6 +322,7 @@ test('A deleted target, unavailable addTo and changed account cannot redirect or
   }, { root, target, now, field: field(longName) })
   await page.getByText('Выбранная тема недоступна.', { exact: true }).waitFor()
   await page.keyboard.press('Escape')
+  assert.equal(await input.inputValue(), '')
   assert.equal(await button(page, 'Применить').isDisabled(), true)
   assert.equal((await stored(page, key)).words[duplicate]?.καλημέρα, undefined)
   await button(page, 'Отмена').click()
@@ -339,6 +340,118 @@ test('A deleted target, unavailable addTo and changed account cannot redirect or
   await page.goto(root + '#/dictionary?addTo=missing-collection')
   await page.getByText('Тема для добавления слов недоступна.', { exact: true }).waitFor()
   assert.equal(await selection(page).count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('Unconfirmed topic text blocks filter submission until an option is chosen or typing is cancelled', async t => {
+  const { context, page, errors } = await openDictionary()
+  t.after(() => context.close())
+  await openFilters(page)
+  await chooseTopic(page, 'Тема или категория', 'Урок', 'Урок с ёлкой')
+  const input = page.getByRole('combobox', { name: 'Тема или категория', exact: true })
+  const apply = button(page, 'Применить')
+  await input.fill('Глаголы')
+  await page.getByRole('option', { name: 'Глаголы', exact: true }).waitFor()
+  await filter(page).getByText('Часть речи', { exact: true }).click()
+  assert.equal(await input.inputValue(), 'Глаголы')
+  assert.equal(await apply.isDisabled(), true)
+  await filter(page).locator('form').evaluate(form => (form as HTMLFormElement).requestSubmit())
+  await filter(page).waitFor()
+  await input.fill('')
+  assert.equal(await input.inputValue(), '')
+  assert.equal(await apply.isDisabled(), true)
+  await input.press('Escape')
+  await page.getByRole('listbox').waitFor({ state: 'hidden' })
+  assert.equal(await input.inputValue(), 'Урок с ёлкой')
+  await apply.click()
+  await button(page, 'Снять фильтр Урок с ёлкой').waitFor()
+  assert.equal(await page.locator('.dictionary-word-row').count(), 2)
+  assert.deepEqual(errors, [])
+})
+
+test('Unconfirmed destination text cannot apply a previous or prefilled UUID', async t => {
+  const { context, page, errors } = await openDictionary()
+  t.after(() => context.close())
+  await search(page).fill('эфхаристо')
+  await button(page, 'Выбрать слова').click()
+  await selectWord(page, 'ευχαριστώ')
+  await bulk(page, 'Добавить в тему')
+  await chooseTopic(page, 'Тема назначения', 'Урок', 'Урок с ёлкой')
+  const input = page.getByRole('combobox', { name: 'Тема назначения', exact: true })
+  const apply = button(page, 'Применить')
+  const form = page.getByRole('dialog', { name: 'Выбрано слов: 1' }).locator('form')
+  await input.fill('после сегодняшнего')
+  assert.equal(await apply.isDisabled(), true)
+  await form.evaluate(node => (node as HTMLFormElement).requestSubmit())
+  assert.equal((await stored(page, key)).words[lesson].ευχαριστώ, undefined)
+  await button(page, 'Отмена').click()
+
+  await page.goto(root + '#/dictionary?addTo=' + target)
+  await search(page).fill('эфхаристо')
+  await selectWord(page, 'ευχαριστώ')
+  await button(page, 'Действия').click()
+  assert.equal(await input.inputValue(), longName)
+  await input.fill('Урок')
+  assert.equal(await apply.isDisabled(), true)
+  await input.fill('')
+  assert.equal(await apply.isDisabled(), true)
+  await form.evaluate(node => (node as HTMLFormElement).requestSubmit())
+  assert.equal((await stored(page, key)).words[target], undefined)
+  await input.press('Escape')
+  assert.equal(await input.inputValue(), longName)
+  await chooseTopic(page, 'Тема назначения', 'Урок', 'Урок с ёлкой')
+  await apply.click()
+  const data = await stored(page, key)
+  assert.equal(data.words[lesson].ευχαριστώ.value, true)
+  assert.equal(data.words[target], undefined)
+  assert.deepEqual(errors, [])
+})
+
+test('Checkbox exposes a white computed check, preserves focus, and has a 44px hit area in all states', async t => {
+  const { context, page, errors } = await openDictionary()
+  t.after(() => context.close())
+  await page.evaluate(async url => {
+    const { mountCheckboxStates } = await import(url + 'tests/browser/dictionary-scale-fixture.ts')
+    mountCheckboxStates()
+  }, root)
+  const checkbox = page.getByRole('checkbox', { name: 'Проверочный флажок' })
+  const disabled = page.getByRole('checkbox', { name: 'Недоступный флажок' })
+  const mark = checkbox.locator('.ui-checkbox-mark')
+  assert.equal(await checkbox.getAttribute('data-slot'), 'checkbox')
+  assert.equal(await checkbox.getAttribute('aria-checked'), 'false')
+  assert.equal(await mark.locator('svg').count(), 0)
+  await checkbox.focus()
+  await page.keyboard.press('Space')
+  assert.equal(await checkbox.getAttribute('aria-checked'), 'true')
+  const outline = await checkbox.evaluate(el => {
+    const style = getComputedStyle(el)
+    return { focused: el.matches(':focus-visible'), width: style.outlineWidth, style: style.outlineStyle }
+  })
+  assert.ok(outline.focused && parseFloat(outline.width) >= 2 && outline.style === 'solid', JSON.stringify(outline))
+  assert.equal(await disabled.isDisabled(), true)
+
+  for (const control of [checkbox, disabled]) {
+    const bounds = (await control.boundingBox())!
+    assert.ok(bounds.width >= 44 && bounds.height >= 44)
+    const indicator = control.locator('.ui-checkbox-mark')
+    await page.waitForFunction(el => getComputedStyle(el).backgroundColor !== 'rgb(255, 255, 255)', await indicator.elementHandle())
+    const colors = await indicator.evaluate(el => ({
+      stroke: getComputedStyle(el.querySelector('svg')!).stroke,
+      background: getComputedStyle(el).backgroundColor,
+    }))
+    assert.equal(colors.stroke, 'rgb(255, 255, 255)', JSON.stringify(colors))
+    assert.match(colors.background, /^rgb\(\d+, \d+, \d+\)$/)
+    const linear = colors.background.match(/\d+/g)!.map(Number).map(value => {
+      const channel = value / 255
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    })
+    const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    assert.ok(1.05 / (luminance + 0.05) >= 4.5)
+  }
+  await page.keyboard.press('Space')
+  assert.equal(await checkbox.getAttribute('aria-checked'), 'false')
+  const bounds = (await checkbox.boundingBox())!
+  assert.ok(bounds.width >= 44 && bounds.height >= 44)
   assert.deepEqual(errors, [])
 })
 

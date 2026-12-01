@@ -24,6 +24,7 @@ function openOnClick(event: MouseEvent) {
       class="ui-select-trigger"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
+      data-slot="select-trigger"
       data-ui-focus
       @click="openOnClick"
     >
@@ -56,6 +57,7 @@ function openOnClick(event: MouseEvent) {
   border-radius: var(--ui-radius-control);
   background: var(--surface);
   color: var(--foreground);
+  font: inherit;
   font-size: 1rem;
   text-align: start;
   overflow-wrap: anywhere;

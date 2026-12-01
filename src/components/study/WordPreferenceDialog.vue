@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Check, ChevronsDown, ChevronsUp, CirclePause, RefreshCw } from '@lucide/vue'
+import { Check } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import type { WordProgress } from '../../lib/studyRules'
 import { formatPreferenceDue, WORD_FREQUENCIES, type WordFrequency } from '../../lib/wordPreferences'
 import ResponsiveDialog from '../ui/ResponsiveDialog.vue'
 import { Button } from '../ui/button'
+import { wordFrequencyIcons } from './wordFrequencyIcons'
 
 const props = defineProps<{
   word: string
@@ -17,12 +18,11 @@ const props = defineProps<{
 const emit = defineEmits<{ frequency: [value: WordFrequency]; priority: [enabled: boolean]; closed: [] }>()
 const isOpen = shallowRef(false)
 const trigger = shallowRef<HTMLElement | null>(null)
-const icons = { often: ChevronsUp, normal: RefreshCw, rare: ChevronsDown, paused: CirclePause }
 const frequencies = Object.entries(WORD_FREQUENCIES) as [WordFrequency, typeof WORD_FREQUENCIES[WordFrequency]][]
 const options = computed(() => frequencies.map(([value, option]) => ({
   value,
   ...option,
-  icon: icons[value],
+  icon: wordFrequencyIcons[value],
   due: props.progress ? formatPreferenceDue(props.progress, value, props.now) : null,
 })))
 

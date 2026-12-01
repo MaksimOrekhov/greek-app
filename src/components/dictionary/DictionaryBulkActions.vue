@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeft, Check, ListChecks, X } from '@lucide/vue'
+import { ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, FolderInput, FolderMinus, FolderPlus, ListChecks, X, type LucideIcon } from '@lucide/vue'
 import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue'
 import { MAX_THEME_NAME, normalizeThemeName, type StudyTheme } from '../../lib/studyCollections'
 import type { WordFrequency } from '../../lib/wordPreferences'
+import { wordFrequencyIcons } from '../study/wordFrequencyIcons'
 import Combobox from '../ui/Combobox.vue'
 import Input from '../ui/Input.vue'
 import ResponsiveDialog from '../ui/ResponsiveDialog.vue'
@@ -27,6 +28,7 @@ const emit = defineEmits<{ selectAll: []; clear: []; finish: []; open: []; apply
 const id = useId()
 const open = shallowRef(false)
 const target = shallowRef('')
+const pendingTarget = shallowRef(false)
 const name = shallowRef('')
 const step = shallowRef<Choice | null>(null)
 const heading = useTemplateRef('step-heading')
@@ -36,23 +38,24 @@ useResizeObserver(bar, ([entry]) => emit('resize', Math.ceil(entry.target.getBou
 interface Choice {
   label: string
   action: BulkAction
+  icon: LucideIcon
 }
-const addChoice: Choice = { label: 'Добавить в тему', action: { type: 'add', id: '' } }
+const addChoice: Choice = { label: 'Добавить в тему', action: { type: 'add', id: '' }, icon: FolderInput }
 const groups = computed<{ label: string; choices: Choice[] }[]>(() => [
   { label: 'Частота повторения', choices: [
-    { label: 'Повторять чаще', action: { type: 'frequency', frequency: 'often' } },
-    { label: 'Повторять обычно', action: { type: 'frequency', frequency: 'normal' } },
-    { label: 'Повторять реже', action: { type: 'frequency', frequency: 'rare' } },
-    { label: 'Не повторять', action: { type: 'frequency', frequency: 'paused' } },
+    { label: 'Повторять чаще', action: { type: 'frequency', frequency: 'often' }, icon: wordFrequencyIcons.often },
+    { label: 'Повторять обычно', action: { type: 'frequency', frequency: 'normal' }, icon: wordFrequencyIcons.normal },
+    { label: 'Повторять реже', action: { type: 'frequency', frequency: 'rare' }, icon: wordFrequencyIcons.rare },
+    { label: 'Не повторять', action: { type: 'frequency', frequency: 'paused' }, icon: wordFrequencyIcons.paused },
   ] },
   { label: 'Приоритет новых слов', choices: [
-    { label: 'Изучить следующими', action: { type: 'priority', enabled: true } },
-    { label: 'Убрать из приоритетной очереди', action: { type: 'priority', enabled: false } },
+    { label: 'Изучить следующими', action: { type: 'priority', enabled: true }, icon: ArrowUpToLine },
+    { label: 'Убрать из приоритетной очереди', action: { type: 'priority', enabled: false }, icon: ArrowDownToLine },
   ] },
   { label: 'Темы', choices: [
     addChoice,
-    { label: 'Создать новую тему', action: { type: 'create', name: '' } },
-    ...(props.currentCollection ? [{ label: 'Удалить из текущей темы', action: { type: 'remove' } } as const] : []),
+    { label: 'Создать новую тему', action: { type: 'create', name: '' }, icon: FolderPlus },
+    ...(props.currentCollection ? [{ label: 'Удалить из текущей темы', action: { type: 'remove' }, icon: FolderMinus } as const] : []),
   ] },
 ])
 const targetGroups = computed(() => [{
@@ -63,7 +66,7 @@ const isPause = computed(() => step.value?.action.type === 'frequency' && step.v
 const canApply = computed(() => {
   const action = step.value?.action
   if (!props.count || !action) return false
-  if (action.type === 'add') return validTarget.value
+  if (action.type === 'add') return !pendingTarget.value && validTarget.value
   if (action.type === 'create') return Boolean(normalizeThemeName(name.value))
   return action.type !== 'remove' || Boolean(props.currentCollection)
 })
@@ -72,6 +75,7 @@ function setOpen(value: boolean) {
   if (value) {
     step.value = props.preferredTargetId !== undefined ? addChoice : null
     target.value = props.preferredTargetId ?? ''
+    pendingTarget.value = false
     name.value = ''
     emit('open')
   }
@@ -79,6 +83,7 @@ function setOpen(value: boolean) {
 }
 async function choose(choice: Choice | null) {
   step.value = choice
+  pendingTarget.value = false
   await nextTick()
   heading.value?.focus({ preventScroll: true })
 }
@@ -115,6 +120,7 @@ defineExpose({ close })
           <section v-for="group in groups" :key="group.label" class="dictionary-bulk-options">
             <h4>{{ group.label }}</h4>
             <Button v-for="choice in group.choices" :key="choice.label" type="button" variant="ghost" @click="choose(choice)">
+              <component :is="choice.icon" :size="16" aria-hidden="true" />
               {{ choice.label }}
             </Button>
           </section>
@@ -126,7 +132,7 @@ defineExpose({ close })
           <h3 ref="step-heading" tabindex="-1" class="dictionary-dialog-caption">{{ step.label }}</h3>
           <div v-if="step.action.type === 'add'" class="dictionary-dialog-field">
             <label :for="id + '-target'">Тема назначения</label>
-            <Combobox :id="id + '-target'" v-model="target" :groups="targetGroups" placeholder="Найти личную тему" />
+            <Combobox :id="id + '-target'" v-model="target" v-model:pending="pendingTarget" :groups="targetGroups" placeholder="Найти личную тему" />
             <p v-if="target && !validTarget" class="dictionary-note" role="status">Выбранная тема недоступна.</p>
             <p v-else-if="!collections.length" class="dictionary-note">Создайте тему, чтобы добавить в неё слова.</p>
           </div>
