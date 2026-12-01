@@ -295,9 +295,23 @@ test('Verb table, notes and floating search fit eight widths at normal text and 
           return range.getClientRects().length === 1 && line.left >= button.left && line.right <= button.right
         }))
         assert.ok(singleLines, label)
-        if (width === 320 && text === 200 && process.env.VERB_SCREENSHOTS_DIR) {
-          await page.locator('#verb-tense-heading').evaluate(el => el.scrollIntoView({ block: 'start' }))
-          await snap(page, 'text-200-320', false)
+        if (width === 320 && text === 200) {
+          const lastLine = await page.locator('.verb-form').first().evaluate(cell => {
+            const text = cell.firstChild!
+            const range = document.createRange()
+            const finalCharacter = text.textContent!.length - 1
+            const tops = [finalCharacter - 1, finalCharacter].map(index => {
+              range.setStart(text, index)
+              range.setEnd(text, index + 1)
+              return range.getBoundingClientRect().top
+            })
+            return tops[0] === tops[1]
+          })
+          assert.ok(lastLine, 'The long Greek form must not leave a single letter on its last line')
+          if (process.env.VERB_SCREENSHOTS_DIR) {
+            await page.locator('#verb-tense-heading').evaluate(el => el.scrollIntoView({ block: 'start' }))
+            await snap(page, 'text-200-320', false)
+          }
         }
 
         await choose(page, 'σταματάω')

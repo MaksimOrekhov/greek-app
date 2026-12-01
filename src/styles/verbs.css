@@ -76,7 +76,11 @@
 .verb-person span { display: block; }
 .verb-person-greek { font-family: var(--font-greek); }
 .verb-person-russian, .verb-reading { color: var(--muted-foreground); font-size: .9375rem; }
-.verb-form { font: 650 1.3125rem/1.35 var(--font-greek); }
+.verb-form {
+  font: 650 1.3125rem/1.35 var(--font-greek);
+  hyphens: auto;
+  text-wrap: balance;
+}
 @container verb-card (width > 32rem) {
   .verb-table tbody tr + tr > :is(th,td) { border-top: 1px solid var(--border); }
 }
