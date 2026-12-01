@@ -703,6 +703,28 @@ async function blockPracticeStorage(page: Page, mode: 'read' | 'write' | 'both' 
 
 const storageWarning = (page: Page) => page.getByText('Практика доступна, но сохранение занятия на устройстве не подтверждено.', { exact: false })
 
+test('Blocked practice reads still reconcile a word removed in another tab before rating', async t => {
+  const { context, page } = await openFixture([fresh, due, learned], practiceRoute())
+  t.after(() => context.close())
+  await button(page, 'Начать практику').click()
+  await flip(page)
+  const before = await snapshot(page)
+  await blockPracticeStorage(page, 'read')
+  await writeFromSecondTab(page, fresh)
+  assert.equal(await wordShown(page), fresh)
+
+  await button(page, 'Не знаю').click()
+  await page.getByText('Карточка 1 из 2', { exact: true }).waitFor()
+  assert.equal(await wordShown(page), due)
+  assert.equal(await button(page, 'Не знаю').count(), 0)
+  await storageWarning(page).waitFor()
+
+  await blockPracticeStorage(page, 'none')
+  await storageWarning(page).waitFor({ state: 'hidden' })
+  assert.deepEqual((await savedPractice(page)).practice, { ids: [due, learned], position: 0, seen: [due], ratings: {} })
+  assert.deepEqual(await snapshot(page), before)
+})
+
 test('Practice keeps position and ratings during failed writes and reads, then saves automatically and resumes after reload', async t => {
   const { context, page } = await openFixture([fresh, due, learned, priority], practiceRoute())
   t.after(() => context.close())

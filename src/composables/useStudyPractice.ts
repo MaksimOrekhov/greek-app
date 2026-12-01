@@ -102,16 +102,17 @@ export function useStudyPractice(options: {
 
   function refreshStorage(active: PracticeContext | null, refreshEligibility = false) {
     if (!canAct(active)) return
+    if (refreshEligibility) {
+      mergeWordPreferences()
+      reconcileCollections()
+      if (!canAct(active)) return
+    }
+
     const storage = getBrowserStorage()
     const raw = readPractice(storage, active.key)
     if (raw === undefined) {
       storageNotice.value = 'unconfirmed'
       return
-    }
-    if (refreshEligibility) {
-      mergeWordPreferences()
-      reconcileCollections()
-      if (!canAct(active)) return
     }
 
     if (raw !== active.saved) {
