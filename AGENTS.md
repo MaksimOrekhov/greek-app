@@ -24,7 +24,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `src/pages/TheoryPage.vue` presents the theory catalog, with catalog state in `src/composables/useTheoryCatalog.ts` and grouping and ranking in `src/lib/theoryCatalog.ts`. `src/pages/TheoryTopicPage.vue` loads the selected article and composes its summary, contents and explanation.
 - `src/pages/DictionaryPage.vue` presents vocabulary statistics and the dictionary page.
 - `src/pages/StudyTopicsPage.vue` and `src/pages/StudyTopicPage.vue` manage study topics. `src/lib/topicCatalog.ts` groups and searches the catalog for display, and `src/lib/topicStats.ts` counts active and paused words. `src/pages/StudyPracticePage.vue` presents free practice. `src/composables/useStudyPractice.ts` manages scoped local sessions and `src/lib/studyPractice.ts` implements practice rules. `src/lib/studyCollections.ts` resolves topic membership and priorities.
-- `src/pages/VerbsPage.vue` presents one selected verb, its tense tabs, and previous/next verb navigation.
+- `src/pages/VerbsPage.vue` presents the selected verb, its tense controls, and source-order navigation. `src/lib/verbCatalog.ts` builds the ranked verb search index from existing forms. `src/components/verbs/VerbParadigm.vue` renders the responsive paradigm table.
 - `src/components/Flashcard.vue` renders and flips the active word card. `src/components/study/WordPreferenceDialog.vue` presents frequency and timing on cards and in the dictionary.
 - `src/components/StudyModeToggle.vue` selects which language appears first.
 - `src/components/ReviewRatings.vue` collects the learner's recall rating after a card is flipped.
