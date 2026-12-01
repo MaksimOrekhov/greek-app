@@ -1,0 +1,44 @@
+.reading-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
+.guide-panel { padding: var(--ui-space-4); }
+.guide-heading { display: flex; align-items: flex-start; gap: var(--ui-space-3); margin-bottom: var(--ui-space-3); }
+.guide-heading h2 { margin: 0; font: 700 1.375rem/1.3 var(--font-heading); }
+.guide-heading p { margin: .2em 0 0; color: var(--muted-foreground); font-size: .9375rem; }
+.guide-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 2.4em;
+  min-height: 2.4em;
+  border-radius: var(--ui-radius-control);
+  color: var(--primary-hover);
+  background: var(--muted);
+  font: 650 1.125rem/1 var(--font-greek);
+}
+.rule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rule-card {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--muted);
+}
+.rule-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-bottom: var(--ui-space-1); }
+.rule-card-top svg { flex: none; color: var(--primary); }
+.rule-letters { white-space: nowrap; font: 650 1.375rem/1.2 var(--font-greek); }
+.rule-sound { color: var(--primary-hover); font: 700 1rem/1.3 var(--font-heading); }
+.rule-example-word { font: 550 1.0625rem/1.4 var(--font-greek); }
+.rule-transcription, .rule-note, .guide-footnote, .guide-tip p { color: var(--muted-foreground); font-size: .9375rem; line-height: 1.55; }
+.guide-footnote { margin: var(--ui-space-3) 0 0; }
+.guide-footnote span { font-weight: 650; color: var(--foreground); }
+.guide-tip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.guide-tip > svg { margin-top: 2px; color: var(--primary); }
+.guide-tip p { margin: 0; }

@@ -21,7 +21,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `src/router.ts` maps the hash-based URLs to pages so direct links work on GitHub Pages.
 - `src/pages/CardsPage.vue` composes the daily plan, flashcards, and settings. `src/composables/useDailyStudy.ts` manages the current portion. `src/lib/dailyStudy.ts` calculates study days, daily budgets, and review priority.
 - `src/pages/ReadingPage.vue` presents the pronunciation guide page.
-- `src/pages/TheoryPage.vue` presents the searchable theory catalog; `src/pages/TheoryTopicPage.vue` presents a registered theory topic.
+- `src/pages/TheoryPage.vue` presents the theory catalog, with catalog state in `src/composables/useTheoryCatalog.ts` and grouping and ranking in `src/lib/theoryCatalog.ts`. `src/pages/TheoryTopicPage.vue` loads the selected article and composes its summary, contents and explanation.
 - `src/pages/DictionaryPage.vue` presents vocabulary statistics and the dictionary page.
 - `src/pages/StudyTopicsPage.vue` and `src/pages/StudyTopicPage.vue` manage study topics. `src/lib/topicCatalog.ts` groups and searches the catalog for display, and `src/lib/topicStats.ts` counts active and paused words. `src/pages/StudyPracticePage.vue` presents free practice. `src/composables/useStudyPractice.ts` manages scoped local sessions and `src/lib/studyPractice.ts` implements practice rules. `src/lib/studyCollections.ts` resolves topic membership and priorities.
 - `src/pages/VerbsPage.vue` presents one selected verb, its tense tabs, and previous/next verb navigation.
@@ -49,7 +49,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `src/data/verbs.ts` contains lemma-level verb conjugations, Russian meanings, and approximate reading support.
 - `src/data/readingRules.ts` contains the pronunciation guide content.
 - `src/data/theory/topics.ts` registers theory topics and links to existing learning resources; `src/data/theory/content/` stores each topic's summary and detailed explanation as Markdown.
-- `src/data/theory/markdown.ts` renders local Markdown with raw HTML disabled; `src/data/theory/routes.ts` defines the theory routes.
+- `src/data/theory/markdown.ts` uses MarkdownIt tokens for heading IDs, contents and safe rendering. `src/data/theory/searchIndex.ts` builds the Vite text index, loaded independently from the articles. `src/data/theory/loadArticle.ts` loads the selected article's two Markdown files. `src/lib/theoryNavigation.ts` handles deep links and scroll restoration within theory.
 - `.env.local` contains local Supabase config and is ignored by Git; GitHub Pages builds read the equivalent repository Actions variables.
 - `src/style.css` contains global layout, responsive styles, and visual tokens.
 - `.github/workflows/deploy.yml` builds the app and deploys `dist/` to GitHub Pages on pushes to `main`; `.github/workflows/pr-checks.yml` runs tests and a build on each pull request targeting `main` without publishing.

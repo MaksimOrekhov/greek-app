@@ -81,33 +81,6 @@ h1 span { color: var(--green); font-family: Georgia, 'Noto Sans Greek', serif; f
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-.study-area.is-reading { width: min(100% - 36px, 760px); }
-.reading-guide { display: grid; gap: 14px; }
-.guide-panel { padding: 19px 20px; border: 1px solid rgba(58, 59, 50, .07); border-radius: 16px; background: rgba(255, 255, 255, .72); box-shadow: 0 12px 36px rgba(64, 64, 46, .035); }
-.guide-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; }
-.guide-icon { display: grid; place-items: center; flex: 0 0 37px; height: 37px; border-radius: 11px; background: #f0eee6; color: #78886c; font: 600 16px 'Noto Sans Greek', Georgia, serif; }
-.guide-heading h2 { margin: 0 0 3px; font: 700 14px 'Manrope', sans-serif; letter-spacing: -.25px; }
-.guide-heading p { margin: 0; color: #92938a; font-size: 11px; }
-.vowel-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.vowel-row { min-height: 63px; display: grid; grid-template-columns: minmax(60px, .9fr) 16px minmax(26px, .4fr) minmax(0, 2fr); align-items: center; gap: 8px; padding: 9px 11px; border-radius: 10px; background: #f6f6f2; }
-.rule-letters { color: #34392f; font: 600 19px 'Noto Sans Greek', 'DM Sans', sans-serif; letter-spacing: .2px; }
-.rule-arrow { color: #a3a398; font-size: 12px; }
-.rule-sound { color: #52654a; font: 700 17px 'Manrope', sans-serif; }
-.rule-example { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.rule-example strong { overflow: hidden; color: #4c5147; font: 500 12px 'Noto Sans Greek', 'DM Sans', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
-.rule-example small { overflow: hidden; color: #92938a; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.rule-card { min-width: 0; min-height: 106px; display: flex; flex-direction: column; align-items: flex-start; padding: 11px 12px; border-radius: 10px; background: #f6f6f2; }
-.rule-card-top { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.rule-card-top .rule-letters { font-size: 20px; }
-.rule-card-top .rule-sound { font-size: 16px; }
-.rule-example-word { color: #4c5147; font: 500 12px 'Noto Sans Greek', 'DM Sans', sans-serif; }
-.rule-transcription { margin-top: 3px; color: #92938a; font-size: 10px; line-height: 1.45; }
-.rule-note { margin-top: 6px; color: #74836a; font-size: 9px; line-height: 1.4; }
-.guide-footnote { margin: 13px 1px 0; color: #85877d; font-size: 10px; line-height: 1.55; }
-.guide-footnote span { color: #697c5d; font-weight: 700; }
-.guide-tip { display: flex; align-items: flex-start; gap: 8px; padding: 2px 3px; color: #919287; font-size: 10px; line-height: 1.55; }
-.guide-tip span { color: #aa9565; }
 .examples-panel { margin-top: 14px; padding: 17px 19px; border: 1px solid rgba(58, 59, 50, .07); border-radius: 16px; background: rgba(255, 255, 255, .72); box-shadow: 0 12px 36px rgba(64, 64, 46, .035); }
 .examples-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .examples-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #f0eee6; color: #78886c; font: 700 27px/1 Georgia, serif; padding-top: 7px; }
@@ -233,34 +206,12 @@ h1 span { color: var(--green); font-family: Georgia, 'Noto Sans Greek', serif; f
   .verb-reading { font-size: 12px; }
 }
 
-@media (max-width: 600px) {
-  .study-area.is-reading { width: min(100% - 28px, 760px); padding-top: 38px; }
-  .guide-panel { padding: 15px 13px; }
-  .vowel-list { grid-template-columns: 1fr; }
-  .vowel-row { grid-template-columns: 66px 14px 24px minmax(0, 1fr); min-height: 58px; gap: 6px; padding: 8px 9px; }
-  .rule-grid { gap: 7px; }
-  .rule-card { min-height: 114px; padding: 9px; }
-  .rule-card-top { gap: 6px; }
-  .rule-card-top .rule-letters { font-size: 18px; }
-  .rule-card-top .rule-sound { font-size: 14px; }
-  .rule-example-word { font-size: 11px; }
-  .rule-transcription { font-size: 9px; }
-  .rule-note { font-size: 8px; }
-}
-
 /* Readability pass: make supporting text comfortable at normal zoom. */
 .eyebrow { font-size: 12px; }
 .intro-copy { font-size: 15px; }
 .category-pill, .face-label, .card-hint { font-size: 12px; }
 .pronunciation { font-size: 14px; }
 .nav-button { font-size: 14px; }
-.guide-heading h2 { font-size: 17px; }
-.guide-heading p { font-size: 13px; }
-.vowel-list { grid-template-columns: 1fr; }
-.rule-example strong, .rule-example small { white-space: normal; overflow: visible; }
-.rule-example strong, .rule-example-word { font-size: 14px; }
-.rule-example small, .rule-transcription { font-size: 12px; }
-.rule-note, .guide-footnote, .guide-tip { font-size: 12px; }
 .examples-heading h2 { font-size: 17px; }
 .examples-heading p { font-size: 13px; }
 .example-greek { font-size: 21px; }
@@ -269,9 +220,6 @@ h1 span { color: var(--green); font-family: Georgia, 'Noto Sans Greek', serif; f
 
 @media (max-width: 600px) {
   .intro-copy { font-size: 14px; }
-  .rule-grid { grid-template-columns: 1fr; }
-  .rule-example-word { font-size: 14px; }
-  .rule-transcription, .rule-note { font-size: 12px; }
   .examples-panel { padding: 14px 13px; }
   .example-greek { font-size: 19px; }
   .example-transliteration, .example-translation { font-size: 13px; }

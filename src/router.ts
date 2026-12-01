@@ -18,7 +18,16 @@ const router = createRouter({
     ...trainerRoutes,
     { path: '/:pathMatch(.*)*', redirect: '/cards' },
   ],
-  scrollBehavior: resolveScrollBehavior,
+  scrollBehavior(to, from, savedPosition) {
+    const returningToTheory = to.name === 'theory' && (from.name === 'theory-topic' || from.name === 'theory-reading')
+    const theoryAnchor = to.hash && (to.name === 'theory-topic' || to.name === 'theory-reading')
+    if (returningToTheory || theoryAnchor || (to.name === 'theory-topic' && savedPosition)) {
+      return import('./lib/theoryNavigation').then(({ resolveTheoryScroll }) =>
+        resolveTheoryScroll(to, from, savedPosition, () => router.currentRoute.value === to),
+      )
+    }
+    return resolveScrollBehavior(to, from, savedPosition)
+  },
 })
 
 export default router

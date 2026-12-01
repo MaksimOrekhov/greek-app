@@ -6,10 +6,15 @@
 @source '../components/study';
 @source '../components/topics';
 @source '../components/dictionary';
+@source '../components/theory';
+@source '../components/ReadingGuide.vue';
 @source '../components/VocabularyDictionary.vue';
 
 @source '../pages/StudyTopicsPage.vue';
 @source '../pages/StudyTopicPage.vue';
+@source '../pages/TheoryPage.vue';
+@source '../pages/TheoryTopicPage.vue';
+@source '../pages/ReadingPage.vue';
 @source '../components/AccountPanel.vue';
 @source '../components/Flashcard.vue';
 @source '../components/ReviewRatings.vue';

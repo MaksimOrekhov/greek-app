@@ -1,12 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import MarkdownIt from 'markdown-it'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { getTheoryTopic, theoryTopics, validateTheoryTopics } from '../src/data/theory/topics.ts'
 import { legacyReadingRoute, theoryRoutes } from '../src/data/theory/routes.ts'
-import { renderTheoryMarkdown } from '../src/data/theory/markdown.ts'
+import { parseTheoryMarkdown, renderTheoryMarkdown } from '../src/data/theory/markdown.ts'
+import { buildTheorySearchIndex } from '../src/data/theory/searchIndex.ts'
 import { resolveScrollBehavior, shouldOpenTheoryExplanation } from '../src/lib/scrollBehavior.ts'
+import { groupTheoryEntries, searchTheoryEntries, theoryEntries } from '../src/lib/theoryCatalog.ts'
 
 test('theory topic registry has complete metadata, unique IDs, and valid related references', () => {
   assert.deepEqual(validateTheoryTopics(), [])
@@ -398,4 +403,95 @@ test('P73/W34 theory registers three topics and renders the reviewed structures 
     const rendered = renderTheoryMarkdown(explanation)
     for (const form of forms) assert.ok(rendered.includes(form), id + ' ' + form)
   }
+})
+
+test('Visual groups show each article and reading once and keep order with a category fallback', () => {
+  const entries = theoryEntries()
+  const groups = groupTheoryEntries([...entries].reverse())
+  const all = groups.flatMap(group => group.items.map(entry => entry.to))
+  assert.equal(all.length, 20)
+  assert.deepEqual(new Set(all), new Set(entries.map(entry => entry.to)))
+  assert.deepEqual(groups.find(group => group.label === 'Существительные')?.items.map(entry => entry.id),
+    ['noun-gender', 'noun-cases', 'noun-masculine', 'noun-feminine', 'noun-neuter'])
+  assert.deepEqual(groups.find(group => group.label === 'Местоимения')?.items.map(entry => entry.id),
+    ['personal-pronouns-genitive', 'personal-pronouns-accusative'])
+  assert.equal(groups.find(group => group.label === 'Произношение')?.items[0].to, '/theory/reading')
+  const newGrammar = { ...theoryTopics[0], id: 'future-grammar' }
+  const newNumber = { ...theoryTopics.find(topic => topic.id === 'numbers-0-20')!, id: 'future-numbers', order: 20 }
+  const withNew = groupTheoryEntries(theoryEntries([...theoryTopics, newGrammar, newNumber]))
+  assert.deepEqual(withNew.find(group => group.label === 'Грамматика')?.items.map(entry => entry.id), ['future-grammar'])
+  assert.equal(withNew.find(group => group.label === 'Числительные')?.items.at(-1)?.id, 'future-numbers')
+})
+
+test('Theory search ranks titles, headings and keywords, then text using real accentless matches', () => {
+  const entries = theoryEntries()
+  const index = buildTheorySearchIndex(path => readFileSync(resolve('src/data/theory', path), 'utf8'))
+  const find = (query: string) => searchTheoryEntries(entries, query, index).map(entry => entry.id)
+  assert.deepEqual(find('  ΕΝΕΣΤΩΤΑΣ  '), ['present-tense-verbs'])
+  assert.equal(find('οριστικο αρθρο')[0], 'definite-article')
+  assert.deepEqual(find('артикль').slice(0, 2), ['definite-article', 'indefinite-article'])
+  assert.equal(find('винительный')[0], 'noun-cases')
+  assert.equal(find('склонение')[0], 'noun-masculine')
+  assert.equal(find('φιλος')[0], 'noun-masculine')
+  assert.deepEqual(find('Как следить за ударением'), ['noun-masculine'])
+  assert.ok(index['noun-masculine'].headings.includes('как следить за ударением'))
+  assert.deepEqual(find('ανθρωπου'), ['noun-masculine'])
+  assert.equal(searchTheoryEntries(entries, 'ανθρωπου', {}).length, 0)
+  assert.equal(new Set(find('артикль')).size, find('артикль').length)
+})
+
+test('All original Markdown files, heading IDs and table cells survive the theory renderer', () => {
+  const originalSources = createHash('sha256')
+  const originalAnchors = createHash('sha256')
+  const markdown = new MarkdownIt({ html: false })
+  const tableContents = (html: string) => Array.from(
+    html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g),
+    match => match[1].replace(/<span lang="el">([\s\S]*?)<\/span>/g, '$1').replaceAll(' scope="col"', ''),
+  )
+  for (const topic of theoryTopics) {
+    for (const section of ['summary', 'explanation'] as const) {
+      const file = topic[section]
+      const source = readFileSync(resolve('src/data/theory', file), 'utf8')
+      originalSources.update(file + '\0' + source + '\0')
+      const rendered = parseTheoryMarkdown(source, section)
+      const actualIds = [...rendered.html.matchAll(/<h[23] id="([^"]+)"/g)].map(match => match[1])
+      assert.deepEqual(rendered.headings.map(heading => heading.id), actualIds, file)
+      assert.equal(new Set(actualIds).size, actualIds.length, file)
+      for (const id of actualIds) originalAnchors.update(file + '\0' + id + '\0')
+      const plain = markdown.render(source)
+      assert.deepEqual(tableContents(rendered.html), tableContents(plain), file)
+      assert.deepEqual(
+        [...rendered.html.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
+        [...plain.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]), file,
+      )
+    }
+  }
+  assert.equal(originalSources.digest('hex'), '57c6c2c34709e0eb4aa43e8c1040dbef05804d5c75a02cbead1319f722385471')
+  assert.equal(originalAnchors.digest('hex'), 'eb599ad43b2fd2b5b8a291258f022c4754b8acfec9831e8616ce4662b2d98024')
+})
+
+test('Contents preserve inline heading text and legacy duplicate IDs and Markdown keeps unsafe markup inert', () => {
+  const rendered = parseTheoryMarkdown([
+    '## 1. Как **читать**',
+    '### Φίλος',
+    '### Φίλος',
+    '## 1. Как **читать**',
+    '<img src=x onerror=alert(1)>',
+    '<script>alert(1)</script>',
+    '[bad](javascript:alert(1))',
+    '[good](#/theory/definite-article)',
+    '- Пример',
+    '  - **καλός φίλος**',
+  ].join('\n\n'), 'explanation')
+  assert.deepEqual(rendered.headings, [
+    { level: 2, id: 'explanation-1-как-читать', text: '1. Как читать' },
+    { level: 3, id: 'explanation-φίλος', text: 'Φίλος' },
+    { level: 3, id: 'explanation-φίλος-2', text: 'Φίλος' },
+    { level: 2, id: 'explanation-1-как-читать-2', text: '1. Как читать' },
+  ])
+  assert.match(rendered.html, /<h3 id="explanation-φίλος-2"/)
+  assert.doesNotMatch(rendered.html, /<script\b|<img\b|href="javascript:/i)
+  assert.match(rendered.html, /href="#\/theory\/definite-article"/)
+  assert.match(rendered.html, /<strong><span lang="el">καλός φίλος<\/span><\/strong>/)
+  assert.ok(!shouldOpenTheoryExplanation(undefined, '#summary-φίλος'))
 })
