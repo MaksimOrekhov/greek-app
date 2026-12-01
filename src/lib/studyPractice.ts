@@ -23,13 +23,19 @@ export function ratePractice(state: PracticeState, rating: PracticeRating): Prac
   return practicePosition({ ...state, ratings: { ...state.ratings, [id]: rating } }, state.position + 1)
 }
 
-export function repeatUnknown(state: PracticeState) {
-  return createPractice(state.ids.filter(id => state.ratings[id] === 'unknown'))
+export function repeatUnknown(state: PracticeState, allowed?: ReadonlySet<string>) {
+  return createPractice(state.ids.filter(id => state.ratings[id] === 'unknown' && (allowed?.has(id) ?? true)))
 }
 
 export function practiceResult(state: PracticeState) {
   const values = Object.values(state.ratings)
-  return { seen: state.seen.length, known: values.filter(value => value === 'known').length, unknown: values.filter(value => value === 'unknown').length }
+  return {
+    total: state.ids.length,
+    seen: state.seen.length,
+    known: values.filter(value => value === 'known').length,
+    unknown: values.filter(value => value === 'unknown').length,
+    unrated: state.seen.filter(id => !Object.hasOwn(state.ratings, id)).length,
+  }
 }
 
 export function shufflePractice(state: PracticeState, random = Math.random) {

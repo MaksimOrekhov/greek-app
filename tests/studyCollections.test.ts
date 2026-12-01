@@ -186,7 +186,7 @@ test('Study 2.3 free practice tracks local marks and retries only unknown words'
   state = ratePractice(state, 'unknown')
   state = ratePractice(state, 'known')
   state = practicePosition(state, state.ids.length)
-  assert.deepEqual(practiceResult(state), { seen: 3, known: 1, unknown: 1 })
+  assert.deepEqual(practiceResult(state), { total: 3, seen: 3, known: 1, unknown: 1, unrated: 1 })
   assert.deepEqual(repeatUnknown(state).ids, [first])
   assert.deepEqual(shufflePractice(createPractice([first, second, third]), () => 0).ids, [second, third, first])
 })
@@ -198,6 +198,29 @@ test('Study 2.3 restores a saved practice position without resurrecting removed 
   assert.deepEqual(restored.seen, [first, third])
   assert.equal(restored.ratings[first], 'unknown')
   assert.equal(restorePractice({ ids: null }, new Set()), null)
+})
+
+test('Practice results count only the latest rating and distinguish unrated and unseen words', () => {
+  const fourth = words[3].greek
+  let state = createPractice([first, second, third, fourth])
+  state = ratePractice(state, 'unknown')
+  state = practicePosition(state, 0)
+  state = ratePractice(state, 'known')
+  state = practicePosition(state, 2)
+  state = practicePosition(state, state.ids.length)
+  assert.deepEqual(practiceResult(state), { total: 4, seen: 3, known: 1, unknown: 0, unrated: 2 })
+  assert.deepEqual(repeatUnknown(state, new Set(state.ids)).ids, [])
+})
+
+test('Practice retries intersect explicit unknown ratings with current eligibility', () => {
+  let state = createPractice([first, second, third])
+  state = ratePractice(state, 'unknown')
+  state = ratePractice(state, 'unknown')
+  state = practicePosition(state, state.ids.length)
+  assert.deepEqual(repeatUnknown(state, new Set([second, third])), createPractice([second]))
+  const restored = restorePractice(state, new Set([second, third]))!
+  assert.equal(restored.position, restored.ids.length)
+  assert.deepEqual(practiceResult(restored), { total: 2, seen: 2, known: 0, unknown: 1, unrated: 1 })
 })
 
 test('Study 2.3 storage distinguishes trusted empty, local-only, guest and isolated accounts', () => {

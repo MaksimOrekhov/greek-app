@@ -17,13 +17,13 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 ## App structure
 
 - `src/App.vue` composes the app shell, `src/components/layout/AppHeader.vue`, the account panel, and the page outlet. The header provides desktop navigation and a mobile bottom bar with additional routes in a dialog.
-- `src/components/ui/` contains shared components. `src/styles/design-system.css` provides the tokens and Tailwind utilities, `src/styles/fonts.css` provides the local Noto Sans subsets, and `src/styles/study-cards.css` styles the scheduled study page. `src/style.css` continues to serve screens awaiting migration.
+- `src/components/ui/` contains shared components. `src/styles/design-system.css` provides the tokens and Tailwind utilities, `src/styles/fonts.css` provides the local Noto Sans subsets, and `src/styles/study-learning.css` provides the shared card presentation for scheduled study and free practice. `src/style.css` continues to serve screens awaiting migration.
 - `src/router.ts` maps the hash-based URLs to pages so direct links work on GitHub Pages.
 - `src/pages/CardsPage.vue` composes the daily plan, flashcards, and settings. `src/composables/useDailyStudy.ts` manages the current portion. `src/lib/dailyStudy.ts` calculates study days, daily budgets, and review priority.
 - `src/pages/ReadingPage.vue` presents the pronunciation guide page.
 - `src/pages/TheoryPage.vue` presents the searchable theory catalog; `src/pages/TheoryTopicPage.vue` presents a registered theory topic.
 - `src/pages/DictionaryPage.vue` presents vocabulary statistics and the dictionary page.
-- `src/pages/StudyTopicsPage.vue` and `src/pages/StudyTopicPage.vue` manage study topics. `src/lib/topicCatalog.ts` groups and searches the catalog for display, and `src/lib/topicStats.ts` counts active and paused words. `src/pages/StudyPracticePage.vue` runs local practice. `src/lib/studyCollections.ts` resolves topic membership and priorities.
+- `src/pages/StudyTopicsPage.vue` and `src/pages/StudyTopicPage.vue` manage study topics. `src/lib/topicCatalog.ts` groups and searches the catalog for display, and `src/lib/topicStats.ts` counts active and paused words. `src/pages/StudyPracticePage.vue` presents free practice. `src/composables/useStudyPractice.ts` manages scoped local sessions and `src/lib/studyPractice.ts` implements practice rules. `src/lib/studyCollections.ts` resolves topic membership and priorities.
 - `src/pages/VerbsPage.vue` presents one selected verb, its tense tabs, and previous/next verb navigation.
 - `src/components/Flashcard.vue` renders and flips the active word card. `src/components/study/WordPreferenceDialog.vue` presents frequency and timing on cards and in the dictionary.
 - `src/components/StudyModeToggle.vue` selects which language appears first.
