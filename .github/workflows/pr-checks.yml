@@ -3,6 +3,7 @@ name: PR Checks
 on:
   pull_request:
     branches: [main]
+  # When PR #19 targets main, remove this push trigger and use the pull_request checkout alone.
   push:
     branches: [codex/study-2-4b-topics]
 

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { words } from '../src/data/words.ts'
 import { DAY_MS } from '../src/lib/dailyStudy.ts'
 import { buildStudyThemes, emptyCollections, type StudyTheme } from '../src/lib/studyCollections.ts'
-import { groupCategories, indexTopicWords, searchTopics } from '../src/lib/topicCatalog.ts'
+import { groupCategories, indexTopicWords, normalizeTopicQuery, searchTopics } from '../src/lib/topicCatalog.ts'
 import { topicStats } from '../src/lib/topicStats.ts'
 import type { WordFrequency } from '../src/lib/wordPreferences.ts'
 
@@ -42,9 +42,33 @@ test('Search folds case, whitespace, ё and Greek accents, and puts names first 
   assert.deepEqual(searchTopics(list, 'ЖДАТЬ', index), [{ theme: byName }, { theme: byWord, matchedWords: 1 }])
   assert.deepEqual(searchTopics(list, 'ВСЕ   О СЛОВЕ', index).map(match => match.theme), [byName])
   assert.deepEqual(searchTopics(list, 'ΠΕΡΙΜΕΝΩ', index).map(match => match.matchedWords), [1, 1])
-  assert.equal(searchTopics(list, word.transliteration, index).length, 2)
   assert.deepEqual(searchTopics(list, '  ', index), [])
   assert.deepEqual(searchTopics(list, 'нет такого', index), [])
+})
+
+test('Transliteration queries find real categories and a personal topic with or without stress marks', () => {
+  const personal = makeTheme('Слова с урока', ['περιμένω', 'καλημέρα', 'ευχαριστώ'])
+  const topics = [...categoryThemes, personal, personal]
+  const index = indexTopicWords(words)
+  const cases = [
+    ['пэримэно', 'Глаголы'],
+    ['ПЭРИМЭНО', 'Глаголы'],
+    ['пэримэ́но', 'Глаголы'],
+    ['калимэра', 'Приветствия'],
+    ['эфхаристо', 'Вежливые слова'],
+  ] as const
+
+  for (const [query, category] of cases) {
+    assert.deepEqual(searchTopics(topics, query, index).map(({ theme, matchedWords }) => [theme.key, matchedWords]), [
+      [`category:${category}`, 1], [personal.key, 1],
+    ], query)
+  }
+})
+
+test('Search folds Greek final sigma and preserves the Cyrillic breve', () => {
+  assert.equal(normalizeTopicQuery('ΦΊΛΟΣ'), normalizeTopicQuery('φιλοσ'))
+  assert.equal(normalizeTopicQuery('И\u0306'), 'й')
+  assert.notEqual(normalizeTopicQuery('й'), normalizeTopicQuery('и'))
 })
 
 test('Topic totals exclude paused and unfinished words from fresh, and use effective schedules for due', () => {
