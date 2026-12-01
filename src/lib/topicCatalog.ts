@@ -1,3 +1,4 @@
+import { normalizeSearchText } from './searchNormalization.ts'
 import type { WordCard } from '../data/words.ts'
 import type { StudyTheme } from './studyCollections.ts'
 
@@ -39,15 +40,8 @@ export function groupCategories(themes: readonly StudyTheme[]) {
   })
 }
 
-export function normalizeTopicQuery(value: string) {
-  return value.normalize('NFC').toLowerCase().replace(/ё/g, 'е').normalize('NFD')
-    .replace(/\p{Script=Greek}\p{M}+/gu, letter => letter[0])
-    .replace(/(?<=\p{Script=Cyrillic})\u0301/gu, '')
-    .replace(/ς/g, 'σ').normalize('NFC').trim().replace(/\s+/gu, ' ')
-}
-
 export function indexTopicWords(words: readonly WordCard[]) {
-  return new Map(words.map(word => [word.greek, [word.greek, word.russian, word.transliteration].map(normalizeTopicQuery)]))
+  return new Map(words.map(word => [word.greek, [word.greek, word.russian, word.transliteration].map(normalizeSearchText)]))
 }
 
 export interface TopicMatch {
@@ -56,7 +50,7 @@ export interface TopicMatch {
 }
 
 export function searchTopics(themes: readonly StudyTheme[], query: string, wordIndex: ReturnType<typeof indexTopicWords>): TopicMatch[] {
-  const needle = normalizeTopicQuery(query)
+  const needle = normalizeSearchText(query)
   if (!needle) return []
   const byName: TopicMatch[] = []
   const byWords: TopicMatch[] = []
@@ -64,7 +58,7 @@ export function searchTopics(themes: readonly StudyTheme[], query: string, wordI
   for (const theme of themes) {
     if (seen.has(theme.key)) continue
     seen.add(theme.key)
-    if (normalizeTopicQuery(theme.name).includes(needle)) {
+    if (normalizeSearchText(theme.name).includes(needle)) {
       byName.push({ theme })
       continue
     }

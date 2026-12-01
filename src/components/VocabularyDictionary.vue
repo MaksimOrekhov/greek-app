@@ -1,17 +1,27 @@
 <script setup lang="ts">
+import { ArrowLeft, ListChecks, Search, X } from '@lucide/vue'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { PART_OF_SPEECH_LABELS, type WordCard } from '../data/words'
 import DictionaryFilters from './dictionary/DictionaryFilters.vue'
 import DictionaryBulkActions, { type BulkAction } from './dictionary/DictionaryBulkActions.vue'
-import { defaultDictionaryFilters, DICTIONARY_STATUSES, matchingDictionaryEntries } from '../lib/dictionaryFilters'
-import { collectionSyncMessage, createCollection, studyThemes, updateCollectionWords } from '../composables/studyCollectionState'
+import DictionaryRows from './dictionary/DictionaryRows.vue'
+import DictionaryStats from './dictionary/DictionaryStats.vue'
+import { defaultDictionaryFilters, DICTIONARY_STATUSES, indexDictionaryWords, matchingDictionaryEntries, type DictionaryFilters as Filters } from '../lib/dictionaryFilters'
+import { collectionSyncMessage, createCollection, reconcileCollections, studyThemes, updateCollectionWords } from '../composables/studyCollectionState'
 import type { StudyTheme } from '../lib/studyCollections'
 import WordPreferenceDialog from './study/WordPreferenceDialog.vue'
-import { planStorageScope } from '../composables/studyPlanState'
+import { planStorageScope, planUserId } from '../composables/studyPlanState'
 import { bulkEditWordPreferences, setWordFrequency, setWordPriority, undoBulkWordPreferences, wordPreferences, wordPreferenceSyncMessage } from '../composables/wordPreferenceState'
 import { WORD_FREQUENCIES, wordFrequency, type WordFrequency, type WordPreferenceUndo } from '../lib/wordPreferences'
+import { getBrowserStorage } from '../lib/studyPlanStorage'
+import { readWordPreferences } from '../lib/wordPreferenceStorage'
+import { readCollections } from '../lib/studyCollectionStorage'
 import type { ProgressByWord } from '../lib/studyRules'
 import type { WordLearningStatus } from '../composables/useSpacedRepetition'
+import Alert from './ui/Alert.vue'
+import Input from './ui/Input.vue'
+import { Button } from './ui/button'
+import '../styles/dictionary.css'
 
 const props = defineProps<{
   words: WordCard[]
@@ -21,7 +31,7 @@ const props = defineProps<{
   now: number
   canManage: () => boolean
   topic?: StudyTheme
-  preferredTarget?: StudyTheme
+  preferredTargetId?: string
 }>()
 const emit = defineEmits<{ preferencesChanged: []; collectionsChanged: [] }>()
 
@@ -29,265 +39,282 @@ const search = shallowRef('')
 const filters = shallowRef(defaultDictionaryFilters())
 const statusFilter = computed({
   get: () => filters.value.status,
-  set: status => { filters.value = { ...filters.value, status } },
+  set: status => applyFilters({ ...filters.value, status }),
 })
-const selectedId = shallowRef<string | null>(null)
 const dialog = useTemplateRef('word-preference-dialog')
 const bulkDialog = useTemplateRef('bulk-dialog')
 const filterDialog = useTemplateRef('filter-dialog')
-const searchInput = useTemplateRef<HTMLInputElement>('dictionary-search-input')
-let selectedScope: string | undefined
-let trigger: HTMLButtonElement | null = null
+const searchHost = useTemplateRef('search-host')
+const toolbar = useTemplateRef('toolbar-actions')
+const context = computed(() => JSON.stringify([planStorageScope.value, props.topic?.key, props.preferredTargetId]))
 const selecting = shallowRef(false)
+const bulkHeight = shallowRef(0)
 const selection = shallowRef(new Set<string>())
 const message = shallowRef('')
+const warning = shallowRef('')
 const undo = shallowRef<WordPreferenceUndo[]>([])
-let bulkScope: string | null = null
-let undoScope: string | null = null
-const collections = computed(() => studyThemes.value.filter(theme => theme.kind === 'collection'))
+let bulkEdit: { context: string; selected: Set<string> } | null = null
+let undoContext: string | null = null
+const selectedWord = shallowRef<{ id: string; context: string; trigger: HTMLElement } | null>(null)
 const chosenTheme = computed(() => studyThemes.value.find(theme => theme.key === filters.value.theme))
+const collections = computed(() => props.canManage() ? studyThemes.value.filter(theme => theme.kind === 'collection') : [])
+const availableThemes = computed(() => props.canManage() ? studyThemes.value : studyThemes.value.filter(theme => theme.kind === 'category'))
+const preferredTarget = computed(() => collections.value.find(theme => theme.id === props.preferredTargetId))
 const currentCollection = computed(() => props.topic?.kind === 'collection' ? props.topic : null)
 
-const entries = computed(() => props.words.map((word) => {
+const searchIndex = computed(() => indexDictionaryWords(props.words))
+const entries = computed(() => props.words.map(word => {
   const id = word.greek
   const status = props.getWordLearningStatus(id)
   const frequency = wordFrequency(wordPreferences.value, id)
   const newWord = status === 'new' && !props.hasIntroduced(id)
-  return {
-    ...word, status, frequency, newWord,
-    prioritized: newWord && wordPreferences.value[id]?.priority?.value != null,
+  return { ...word, status, frequency, newWord, prioritized: newWord && wordPreferences.value[id]?.priority?.value != null }
+}))
+const counts = computed(() => {
+  const result = { all: entries.value.length, paused: 0, new: 0, learning: 0, due: 0, learned: 0 }
+  for (const entry of entries.value) {
+    result[entry.status]++
+    if (entry.frequency === 'paused') result.paused++
   }
-}))
-const selected = computed(() => entries.value.find((entry) => entry.greek === selectedId.value))
-
-async function openWordSettings(id: string, event: MouseEvent) {
-  if (!props.canManage()) return
-  selectedScope = planStorageScope.value
-  trigger = event.currentTarget as HTMLButtonElement
-  selectedId.value = id
-  await nextTick()
-  if (props.canManage() && selectedScope === planStorageScope.value) dialog.value?.open(trigger)
-}
-
-function canEditSelected() {
-  return props.canManage() && selectedScope === planStorageScope.value
-}
-
-function changeFrequency(frequency: WordFrequency) {
-  if (canEditSelected() && selected.value && setWordFrequency(selected.value.greek, frequency)) emit('preferencesChanged')
-}
-
-function changePriority(enabled: boolean) {
-  const entry = selected.value
-  if (!canEditSelected() || !entry?.newWord || (enabled && entry.frequency === 'paused')) return
-  if (setWordPriority(entry.greek, enabled)) emit('preferencesChanged')
-}
-
-async function restoreFocus() {
-  await nextTick()
-  if (trigger && !trigger.isConnected) searchInput.value?.focus({ preventScroll: true })
-}
-const counts = computed(() => ({
-  total: entries.value.length,
-  paused: entries.value.filter((entry) => entry.frequency === 'paused').length,
-  new: entries.value.filter((entry) => entry.status === 'new').length,
-  learning: entries.value.filter((entry) => entry.status === 'learning').length,
-  due: entries.value.filter((entry) => entry.status === 'due').length,
-  learned: entries.value.filter((entry) => entry.status === 'learned').length,
-}))
-
-const visibleEntries = computed(() => matchingDictionaryEntries(entries.value, filters.value, search.value, chosenTheme.value?.ids))
+  return result
+})
+const visibleEntries = computed(() => matchingDictionaryEntries(entries.value, filters.value, search.value, chosenTheme.value?.ids, searchIndex.value))
 const visibleIds = computed(() => new Set(visibleEntries.value.map(entry => entry.greek)))
 const entryById = computed(() => new Map(entries.value.map(entry => [entry.greek, entry])))
+const selected = computed(() => selectedWord.value && entryById.value.get(selectedWord.value.id))
+const activeFilters = computed(() => {
+  const { partOfSpeech, status, frequency, theme } = filters.value
+  return [
+    { key: 'partOfSpeech', label: partOfSpeech === 'all' ? '' : PART_OF_SPEECH_LABELS[partOfSpeech] },
+    { key: 'status', label: status === 'all' ? '' : DICTIONARY_STATUSES[status] },
+    { key: 'frequency', label: frequency === 'all' ? '' : frequency === 'priority' ? 'В приоритетной очереди' : WORD_FREQUENCIES[frequency].label },
+    { key: 'theme', label: theme === 'all' ? '' : chosenTheme.value?.name ?? '' },
+  ].filter(item => item.label)
+})
+
+function applyFilters(value: Filters) {
+  if (value.theme !== 'all' && !availableThemes.value.some(theme => theme.key === value.theme)) return
+  if (Object.entries(value).some(([key, next]) => filters.value[key as keyof Filters] !== next)) filters.value = value
+}
+
+function clearSearch() {
+  search.value = ''
+  focusSearch()
+}
+
+function focusSearch() {
+  searchHost.value?.querySelector('input')?.focus({ preventScroll: true })
+}
+
+async function openWordSettings(id: string, event: MouseEvent) {
+  if (!props.canManage() || !(event.currentTarget instanceof HTMLElement)) return
+  dialog.value?.close()
+  const target = { id, context: context.value, trigger: event.currentTarget }
+  selectedWord.value = target
+  await nextTick()
+  if (props.canManage() && selectedWord.value === target && target.context === context.value && visibleIds.value.has(id)) {
+    dialog.value?.open(target.trigger)
+  }
+}
+
+const wordActions = computed(() => {
+  const target = selectedWord.value
+  const canEdit = () => props.canManage() && !!target && target === selectedWord.value && target.context === context.value
+  return {
+    frequency(frequency: WordFrequency) {
+      if (canEdit() && selected.value && setWordFrequency(selected.value.greek, frequency)) emit('preferencesChanged')
+    },
+    priority(enabled: boolean) {
+      const entry = selected.value
+      if (canEdit() && entry?.newWord && (!enabled || entry.frequency !== 'paused') && setWordPriority(entry.greek, enabled)) {
+        emit('preferencesChanged')
+      }
+    },
+    async closed() {
+      await nextTick()
+      if (target && target === selectedWord.value && !target.trigger.isConnected) focusSearch()
+    },
+  }
+})
 
 function clearSelection() {
   selection.value = new Set()
+  bulkEdit = null
   bulkDialog.value?.close()
 }
 function finishSelection() {
   clearSelection()
   selecting.value = false
-  bulkScope = null
+}
+async function finishAndFocus() {
+  finishSelection()
+  await nextTick()
+  toolbar.value?.querySelector<HTMLElement>('[data-selection-start]')?.focus({ preventScroll: true })
 }
 function startSelection() {
-  if (!props.canManage()) return
-  bulkScope = planStorageScope.value
-  selecting.value = true
+  if (props.canManage()) selecting.value = true
 }
-function resetSelectionContext() {
+function resetContext() {
   finishSelection()
   undo.value = []
   message.value = ''
+  warning.value = ''
+  selectedWord.value = null
   dialog.value?.close()
   filterDialog.value?.close()
 }
-watch([props.canManage, planStorageScope, () => props.topic?.key], resetSelectionContext)
-watch([props.canManage, () => props.preferredTarget?.key], ([ready, target]) => {
+watch([props.canManage, context], resetContext, { flush: 'sync' })
+watch([props.canManage, () => preferredTarget.value?.id], ([ready, target], [wasReady, oldTarget]) => {
   if (ready && target) startSelection()
+  else if (wasReady && oldTarget) finishSelection()
 }, { immediate: true })
-watch([search, filters], clearSelection)
-watch(visibleIds, (visible) => {
+watch([search, filters], clearSelection, { flush: 'sync' })
+watch(chosenTheme, theme => {
+  if (!theme && filters.value.theme !== 'all') applyFilters({ ...filters.value, theme: 'all' })
+})
+watch(visibleIds, visible => {
   if ([...selection.value].some(id => !visible.has(id))) clearSelection()
+  if (selectedWord.value && !visible.has(selectedWord.value.id)) dialog.value?.close()
 })
 
-function toggleSelection(id: string) {
-  if (!selecting.value || !props.canManage()) return
+function selectWord(id: string, checked: boolean) {
+  if (!selecting.value || !props.canManage() || !visibleIds.value.has(id)) return
   const next = new Set(selection.value)
-  if (next.has(id)) next.delete(id)
-  else if (visibleIds.value.has(id)) next.add(id)
+  if (checked) next.add(id)
+  else next.delete(id)
   selection.value = next
 }
 
-function matchingSelection() {
-  return [...selection.value].filter(id => visibleIds.value.has(id))
+function openBulk() {
+  bulkEdit = { context: context.value, selected: selection.value }
+}
+
+function reportPreferences(changes: WordPreferenceUndo[]) {
+  if (!changes.length) return
+  const saved = readWordPreferences(getBrowserStorage(), planUserId.value)
+  if (changes.some(({ id, field }) => saved[id]?.[field]?.revision !== wordPreferences.value[id]?.[field]?.revision)) {
+    warning.value = 'Изменения применены в сеансе. Сохранение на устройстве не подтверждено.'
+  }
+}
+
+function applyPreferences(action: Extract<BulkAction, { type: 'frequency' | 'priority' }>, ids: string[]) {
+  const addingPriority = action.type === 'priority' && action.enabled
+  const eligible = addingPriority
+    ? ids.filter(id => entryById.value.get(id)?.newWord && wordFrequency(wordPreferences.value, id) !== 'paused') : ids
+  undo.value = bulkEditWordPreferences(eligible, action.type === 'frequency' ? { frequency: action.frequency } : { priority: action.enabled })
+  undoContext = context.value
+  if (undo.value.length) emit('preferencesChanged')
+  reportPreferences(undo.value)
+  const skipped = ids.length - undo.value.length
+  if (!warning.value) message.value = `Обновлено слов: ${undo.value.length}.`
+  if (skipped) message.value += ` Пропущено: ${skipped}. ` + (addingPriority
+    ? 'Слова уже открыты, исключены или находятся в очереди.' : 'У слов уже была такая настройка.')
+}
+
+function applyMembership(action: Extract<BulkAction, { type: 'create' | 'add' | 'remove' }>, ids: string[]) {
+  const target = action.type === 'add' ? action.id : currentCollection.value?.id
+  const id = action.type === 'create' ? createCollection(action.name) : collections.value.find(theme => theme.id === target)?.id
+  if (!id) {
+    warning.value = 'Тема недоступна. Выбранные слова сохранены для другой операции.'
+    return false
+  }
+  const include = action.type !== 'remove'
+  const changed = updateCollectionWords(id, ids, include)
+  if (changed || action.type === 'create') emit('collectionsChanged')
+  const saved = readCollections(getBrowserStorage(), planUserId.value)
+  if ((changed || action.type === 'create') && (!saved.collections[id] || saved.collections[id].deleted ||
+    ids.some(wordId => (saved.words[id]?.[wordId]?.value ?? false) !== include))) {
+    warning.value = 'Изменения применены в сеансе. Сохранение на устройстве не подтверждено.'
+  }
+  if (!warning.value) message.value = include ? `Добавлено в тему: ${changed}.` : `Удалено из темы: ${changed}.`
+  if (ids.length > changed) message.value += ` Пропущено: ${ids.length - changed}. ` +
+    (include ? 'Слова уже входят в тему.' : 'Слов уже нет в теме.')
+  return true
 }
 
 function applyBulk(action: BulkAction) {
-  if (!props.canManage() || !selecting.value || bulkScope !== planStorageScope.value) return
-  const selected = matchingSelection()
-  if (!selected.length) return
+  const edit = bulkEdit
+  if (!props.canManage() || !selecting.value || edit?.context !== context.value || edit.selected !== selection.value || !edit.selected.size) return
+  reconcileCollections()
+  if (edit.context !== context.value || !props.canManage() || edit !== bulkEdit || [...edit.selected].some(id => !visibleIds.value.has(id))) return
+  const ids = [...edit.selected]
   undo.value = []
-  undoScope = planStorageScope.value
-  if (action.type === 'frequency' || action.type === 'priority') {
-    const eligible = action.type === 'priority' && action.enabled
-      ? selected.filter(id => entryById.value.get(id)?.newWord && wordFrequency(wordPreferences.value, id) !== 'paused') : selected
-    undo.value = bulkEditWordPreferences(eligible, action.type === 'frequency' ? { frequency: action.frequency } : { priority: action.enabled })
-    if (undo.value.length) emit('preferencesChanged')
-    if (action.type === 'priority' && action.enabled) {
-      const skipped = selected.length - undo.value.length
-      message.value = `В очередь добавлено: ${undo.value.length}. Пропущено: ${skipped}.`
-      if (skipped) message.value += ' Среди пропущенных уже открытые, исключённые или уже поставленные в очередь слова.'
-    } else message.value = `Обновлено слов: ${undo.value.length}.`
-  } else {
-    const id = action.type === 'create' ? createCollection(action.name)
-      : action.type === 'add' ? action.id : currentCollection.value?.id
-    if (!id) return
-    const changed = updateCollectionWords(id, selected, action.type !== 'remove')
-    if (changed || action.type === 'create') emit('collectionsChanged')
-    message.value = action.type === 'remove' ? `Удалено из темы: ${changed}.` : `Добавлено в тему: ${changed}.`
-  }
-  finishSelection()
+  warning.value = ''
+  message.value = ''
+  if (action.type === 'frequency' || action.type === 'priority') applyPreferences(action, ids)
+  else if (!applyMembership(action, ids)) return
+  void finishAndFocus()
 }
 
 function undoBulk() {
-  if (!props.canManage() || undoScope !== planStorageScope.value) return
-  const count = undoBulkWordPreferences(undo.value, id => !props.hasIntroduced(id) && !props.progress[id])
+  if (!props.canManage() || undoContext !== context.value) return
+  const pending = undo.value
+  const count = undoBulkWordPreferences(pending, id => !props.hasIntroduced(id) && !props.progress[id])
   if (count) emit('preferencesChanged')
-  const skipped = undo.value.length - count
+  const skipped = pending.length - count
   undo.value = []
-  message.value = `Отменено: ${count}.` + (skipped ? ` Пропущено: ${skipped}.` : '')
+  warning.value = ''
+  if (count) reportPreferences(pending)
+  message.value = (warning.value ? '' : `Отменено: ${count}.`) + (skipped ? ` Пропущено: ${skipped}. Настройки или состояние слов успели измениться.` : '')
 }
 </script>
 
 <template>
-  <div class="dictionary-view">
-    <section v-if="!topic" class="dictionary-stats" aria-label="Статистика словаря">
-      <button class="dictionary-stat dictionary-stat-total" :class="{ 'is-selected': statusFilter === 'all' }" :aria-pressed="statusFilter === 'all'" aria-label="Показать все слова" @click="statusFilter = 'all'">
-        <span>Всего слов</span>
-        <strong>{{ counts.total }}</strong>
-      </button>
-      <button class="dictionary-stat dictionary-stat-learned" :class="{ 'is-selected': statusFilter === 'learned' }" :aria-pressed="statusFilter === 'learned'" aria-label="Показать выученные слова" @click="statusFilter = 'learned'">
-        <span>Выучено</span>
-        <strong>{{ counts.learned }}</strong>
-      </button>
-      <button class="dictionary-stat dictionary-stat-due" :class="{ 'is-selected': statusFilter === 'due' }" :aria-pressed="statusFilter === 'due'" aria-label="Показать слова, которые пора повторить" @click="statusFilter = 'due'">
-        <span>Пора повторить</span>
-        <strong>{{ counts.due }}</strong>
-      </button>
-      <button class="dictionary-stat dictionary-stat-learning" :class="{ 'is-selected': statusFilter === 'learning' }" :aria-pressed="statusFilter === 'learning'" aria-label="Показать слова в процессе изучения" @click="statusFilter = 'learning'">
-        <span>В процессе</span>
-        <strong>{{ counts.learning }}</strong>
-      </button>
-      <button class="dictionary-stat dictionary-stat-new" :class="{ 'is-selected': statusFilter === 'new' }" :aria-pressed="statusFilter === 'new'" aria-label="Показать новые слова" @click="statusFilter = 'new'">
-        <span>Новые</span>
-        <strong>{{ counts.new }}</strong>
-      </button>
-    </section>
+  <div class="dictionary-view" :style="{ '--dictionary-bulk-height': selecting ? bulkHeight + 'px' : '0px' }">
+    <Alert v-if="preferredTargetId !== undefined" :variant="preferredTarget ? 'info' : 'warning'" class="dictionary-target">
+      <span v-if="preferredTarget">Добавление слов в тему: <strong>{{ preferredTarget.name }}</strong></span>
+      <span v-else>{{ canManage() ? 'Тема для добавления слов недоступна.' : 'Загружаем тему для добавления слов.' }}</span>
+      <Button v-if="preferredTarget" as-child variant="ghost">
+        <RouterLink :to="{ name: 'topic', params: { theme: preferredTarget.key } }"><ArrowLeft :size="18" aria-hidden="true" />К теме</RouterLink>
+      </Button>
+      <Button v-else as-child variant="ghost"><RouterLink :to="{ name: 'topics' }">К темам</RouterLink></Button>
+    </Alert>
 
-    <p v-if="!topic" class="dictionary-note dictionary-activity">Активных слов {{ counts.total - counts.paused }} · исключено {{ counts.paused }}</p>
+    <div class="dictionary-toolbar">
+      <div ref="search-host" class="dictionary-search">
+        <Search :size="20" aria-hidden="true" />
+        <Input :model-value="search" type="search" aria-label="Поиск по словарю" placeholder="Слово, перевод или транскрипция"
+          @update:model-value="search = String($event)" />
+        <Button v-if="search" type="button" variant="ghost" size="icon" aria-label="Очистить поиск" @click="clearSearch">
+          <X :size="18" aria-hidden="true" />
+        </Button>
+      </div>
+      <div ref="toolbar-actions" class="dictionary-toolbar-actions">
+        <DictionaryFilters ref="filter-dialog" :key="context" :themes="availableThemes" :filters="filters" @apply="applyFilters" />
+        <Button v-if="!selecting" variant="outline" type="button" data-selection-start :disabled="!canManage()" @click="startSelection">
+          <ListChecks :size="18" aria-hidden="true" />Выбрать слова
+        </Button>
+      </div>
+    </div>
+
+    <DictionaryStats v-if="!topic" v-model="statusFilter" :counts="counts" />
+    <div v-if="activeFilters.length" class="dictionary-chips" aria-label="Активные фильтры">
+      <Button v-for="chip in activeFilters" :key="chip.key" type="button" variant="secondary" :aria-label="'Снять фильтр ' + chip.label"
+        @click="applyFilters({ ...filters, [chip.key]: 'all' })">
+        {{ chip.label }} <X :size="16" aria-hidden="true" />
+      </Button>
+      <Button type="button" variant="ghost" @click="applyFilters(defaultDictionaryFilters())">Сбросить все</Button>
+    </div>
     <p v-if="wordPreferenceSyncMessage" class="dictionary-note" role="status">{{ wordPreferenceSyncMessage }}</p>
     <p v-if="collectionSyncMessage" class="dictionary-note" role="status">{{ collectionSyncMessage }}</p>
-    <p v-if="!topic" class="dictionary-note">«Выучено» — базовый интервал повторения достиг 21 дня. Настройка частоты не меняет уровень знания слова. Слова, которым уже пора на повтор, показаны отдельно.</p>
+    <p v-if="selecting" class="dictionary-note">Выбор сбрасывается при изменении поиска или фильтров.</p>
+    <Alert v-if="message || warning" :variant="warning ? 'warning' : 'info'" class="dictionary-result">
+      <span role="status">{{ message }} {{ warning }}</span>
+      <Button v-if="undo.length" type="button" variant="outline" @click="undoBulk">Отменить</Button>
+    </Alert>
 
-    <section class="dictionary-panel" aria-label="Общий словарь">
-      <div class="dictionary-toolbar">
-        <label class="dictionary-search">
-          <span class="visually-hidden">Поиск по словарю</span>
-          <span aria-hidden="true">⌕</span>
-          <input ref="dictionary-search-input" v-model="search" type="search" placeholder="Найти слово или перевод">
-        </label>
-        <div class="dictionary-toolbar-actions">
-          <DictionaryFilters ref="filter-dialog" :key="planStorageScope" :themes="studyThemes" :filters="filters" @apply="filters = $event" />
-          <RouterLink v-if="!topic" class="secondary-action study-link-button" :to="{ name: 'topics' }">Темы</RouterLink>
-          <button v-if="!selecting" type="button" class="secondary-action" :disabled="!canManage()" @click="startSelection">Выбрать слова</button>
-        </div>
-      </div>
-      <p v-if="selecting" class="dictionary-selection-note">Выбор сбрасывается при изменении поиска или фильтров.</p>
-      <div v-if="message" class="dictionary-bulk-result">
-        <span role="status">{{ message }}</span>
-        <button v-if="undo.length" type="button" class="secondary-action" @click="undoBulk">Отменить</button>
-      </div>
-
-      <div class="dictionary-table-scroll">
-        <table class="dictionary-table" role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th v-if="selecting" scope="col" role="columnheader">Выбор</th>
-              <th scope="col" role="columnheader">Греческий</th>
-              <th scope="col" role="columnheader">Как читать</th>
-              <th scope="col" role="columnheader">Перевод</th>
-              <th scope="col" role="columnheader">Тип слова</th>
-              <th scope="col" role="columnheader">Статус</th>
-              <th scope="col" role="columnheader">Настройки</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr v-for="entry in visibleEntries" :key="entry.greek" class="dictionary-word-row" role="row">
-              <td v-if="selecting" class="dictionary-word-select" role="cell">
-                <label><input type="checkbox" :aria-label="`Выбрать ${entry.greek}`" :checked="selection.has(entry.greek)" @change="toggleSelection(entry.greek)"></label>
-              </td>
-              <td class="dictionary-greek" role="cell" lang="el">{{ entry.greek }}</td>
-              <td class="dictionary-transliteration" role="cell">{{ entry.transliteration }}</td>
-              <td class="dictionary-translation" role="cell">{{ entry.russian }}</td>
-              <td class="dictionary-part-of-speech" role="cell">{{ entry.partOfSpeech.map((type) => PART_OF_SPEECH_LABELS[type]).join(', ') }}</td>
-              <td class="dictionary-word-status" role="cell">
-                <span class="dictionary-status" :class="`status-${entry.status}`">{{ DICTIONARY_STATUSES[entry.status] }}</span>
-                <span v-if="entry.frequency !== 'normal'" class="dictionary-word-frequency">{{ WORD_FREQUENCIES[entry.frequency].label }}</span>
-                <span v-if="entry.prioritized && entry.frequency !== 'paused'" class="dictionary-word-frequency">В приоритетной очереди</span>
-              </td>
-              <td class="dictionary-word-actions" role="cell">
-                <button
-                  type="button"
-                  class="word-menu-trigger"
-                  :aria-label="`Настройки слова ${entry.greek}`"
-                  aria-haspopup="dialog"
-                  :disabled="!canManage()"
-                  @click="openWordSettings(entry.greek, $event)"
-                ><span aria-hidden="true">⋯</span></button>
-              </td>
-            </tr>
-            <tr v-if="!visibleEntries.length" role="row">
-              <td :colspan="selecting ? 7 : 6" class="dictionary-empty" role="cell">Ничего не найдено. Измените запрос или фильтр.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="dictionary-result-count">Показано слов: {{ visibleEntries.length }}</p>
+    <section class="dictionary-panel" :aria-label="topic ? 'Слова темы' : 'Общий словарь'">
+      <p class="dictionary-result-count" role="status">Найдено слов: {{ visibleEntries.length }}</p>
+      <DictionaryRows v-if="visibleEntries.length" :entries="visibleEntries" :selection="selection" :selecting="selecting"
+        :can-manage="canManage()" @select="selectWord" @settings="openWordSettings" />
+      <p v-else class="dictionary-empty">Ничего не найдено. Измените запрос или фильтры.</p>
     </section>
     <DictionaryBulkActions v-if="selecting" ref="bulk-dialog" :count="selection.size" :options-count="visibleEntries.length"
-      :collections="collections" :preferred-target="preferredTarget" :current-collection="currentCollection"
-      @select-all="selection = new Set(visibleIds)" @clear="clearSelection" @finish="finishSelection" @apply="applyBulk" />
-    <WordPreferenceDialog
-      ref="word-preference-dialog"
-      :word="selected?.greek ?? ''"
-      :frequency="selected?.frequency ?? 'normal'"
-      :progress="selected ? progress[selected.greek] : undefined"
-      :now="now"
-      :new-word="selected?.newWord"
-      :prioritized="selected?.prioritized"
-      @frequency="changeFrequency"
-      @priority="changePriority"
-      @closed="restoreFocus"
-    />
+      :collections="collections" :preferred-target-id="preferredTargetId" :current-collection="currentCollection"
+      @select-all="selection = new Set(visibleIds)" @clear="clearSelection" @finish="finishAndFocus"
+      @open="openBulk" @apply="applyBulk" @resize="bulkHeight = $event" />
+    <WordPreferenceDialog ref="word-preference-dialog" :word="selected?.greek ?? ''" :frequency="selected?.frequency ?? 'normal'"
+      :progress="selected ? progress[selected.greek] : undefined" :now="now" :new-word="selected?.newWord"
+      :prioritized="selected?.prioritized" v-on="wordActions" />
   </div>
 </template>

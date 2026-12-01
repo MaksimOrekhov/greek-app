@@ -223,7 +223,7 @@ test('Topic totals follow frequencies and cloud state while scheduled and free p
   const { context, page, errors } = await openTopics(390, 844, themeRoute)
   t.after(() => context.close())
   const before = await learningSnapshot(page)
-  await page.getByRole('cell', { name: 'пэримэ́но', exact: true }).waitFor()
+  await page.locator('.dictionary-transliteration').getByText('пэримэ́но', { exact: true }).waitFor()
   const stat = (name: string) => page.locator('.topic-detail-stats > div').filter({ has: page.getByText(name, { exact: true }) }).locator('dd')
   assert.equal(await stat('Всего слов').textContent(), '3')
   assert.equal(await stat('К повтору').textContent(), '1')

@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { words } from '../src/data/words.ts'
 import { DAY_MS } from '../src/lib/dailyStudy.ts'
 import { buildStudyThemes, emptyCollections, type StudyTheme } from '../src/lib/studyCollections.ts'
-import { groupCategories, indexTopicWords, normalizeTopicQuery, searchTopics } from '../src/lib/topicCatalog.ts'
+import { groupCategories, indexTopicWords, searchTopics } from '../src/lib/topicCatalog.ts'
+import { normalizeSearchText } from '../src/lib/searchNormalization.ts'
 import { topicStats } from '../src/lib/topicStats.ts'
 import type { WordFrequency } from '../src/lib/wordPreferences.ts'
 
@@ -66,9 +67,9 @@ test('Transliteration queries find real categories and a personal topic with or 
 })
 
 test('Search folds Greek final sigma and preserves the Cyrillic breve', () => {
-  assert.equal(normalizeTopicQuery('ΦΊΛΟΣ'), normalizeTopicQuery('φιλοσ'))
-  assert.equal(normalizeTopicQuery('И\u0306'), 'й')
-  assert.notEqual(normalizeTopicQuery('й'), normalizeTopicQuery('и'))
+  assert.equal(normalizeSearchText('ΦΊΛΟΣ'), normalizeSearchText('φιλοσ'))
+  assert.equal(normalizeSearchText('И\u0306'), 'й')
+  assert.notEqual(normalizeSearchText('й'), normalizeSearchText('и'))
 })
 
 test('Topic totals exclude paused and unfinished words from fresh, and use effective schedules for due', () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { normalizeSearchText } from '../../lib/searchNormalization'
 import { computed, ref } from 'vue'
 import { theoryResources, theoryTopics } from '../../data/theory/topics'
 
@@ -8,9 +9,9 @@ const entries = computed(() => [
   ...theoryResources,
 ])
 const categories = computed(() => {
-  const search = query.value.trim().toLocaleLowerCase('ru')
+  const search = normalizeSearchText(query.value)
   const visible = entries.value.filter((entry) =>
-    !search || [entry.title, entry.description, ...entry.keywords].some((value) => value.toLocaleLowerCase('ru').includes(search)),
+    !search || [entry.title, entry.description, ...entry.keywords].some((value) => normalizeSearchText(value).includes(search)),
   )
   const groups = new Map<string, typeof visible>()
   for (const entry of visible) {
