@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { chromium, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 import { studyScopeKey } from '../../src/lib/studyPlanStorage.ts'
+import { studyDay } from '../../src/lib/dailyStudy.ts'
 
 const endpoint = 'https://study-audit.invalid'
 const accountA = 'a2000000-0000-4000-8000-000000000001'
@@ -45,6 +46,7 @@ test('simulated account load, pending synchronization, offline cache and account
   let failedWrite = false
   let failProfile = false
   let otpSent = false
+  let recordedReviewAt: number | undefined
   const apiErrors: string[] = []
 
   async function openFixture(id?: string) {
@@ -73,6 +75,13 @@ test('simulated account load, pending synchronization, offline cache and account
         if (request.method() === 'GET') {
           assert.equal(url.searchParams.get('user_id'), 'eq.' + id)
           if (failProfile && operation === 'word_progress') return reply({ message: 'Fixture profile failure' }, 400)
+          if (recordedReviewAt !== undefined && id === accountA && operation === 'study_reviews') {
+            return reply([{
+              action_id: 'a2000000-0000-4000-8000-000000000003', word_id: 'ναι', kind: 'primary',
+              reviewed_at: new Date(recordedReviewAt).toISOString(),
+              study_day: studyDay(recordedReviewAt, remote.time_zone),
+            }])
+          }
           return reply([])
         }
         const body = request.postDataJSON()
@@ -112,6 +121,9 @@ test('simulated account load, pending synchronization, offline cache and account
   await first.page.getByText('Проверьте почту и откройте ссылку на этом устройстве.').waitFor()
   assert.equal(otpSent, true)
   await first.page.keyboard.press('Escape')
+  await button(first.page, 'Настройки').click()
+  await button(first.page, 'Русский').click()
+  await button(first.page, 'Сохранить').click()
 
   async function signIn(page: Page, id: string) {
     const error = await page.evaluate(async ({ path, tokens }) => {
@@ -127,6 +139,8 @@ test('simulated account load, pending synchronization, offline cache and account
   await button(first.page, 'Аккаунт · Аккаунт').waitFor()
   failedWrite = true
   await button(first.page, 'Настройки').click()
+  assert.equal(await button(first.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
+  await button(first.page, 'Русский').click()
   await first.page.locator('#review-goal').fill('45')
   await button(first.page, 'Сохранить').click()
   await first.page.getByText('План сохранён на устройстве. Синхронизация ожидается.').waitFor()
@@ -147,6 +161,9 @@ test('simulated account load, pending synchronization, offline cache and account
 
   const second = await openFixture(accountA)
   await goal(second.page, 45)
+  await button(second.page, 'Настройки').click()
+  assert.equal(await button(second.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
+  await second.page.keyboard.press('Escape')
   const tab = await second.context.newPage()
   await tab.goto(root + '#/cards')
   await goal(tab, 45)
@@ -167,5 +184,39 @@ test('simulated account load, pending synchronization, offline cache and account
   await goal(first.page, 20)
   await goal(second.page, 45)
   assert.equal(await first.page.evaluate(key => JSON.parse(localStorage.getItem(key)!).reviewLimit, studyScopeKey(accountA) + 'settings'), 45)
+  await button(first.page, 'Настройки').click()
+  assert.equal(await button(first.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
+  await button(first.page, 'Русский').click()
+  await first.page.locator('#review-goal').fill('55')
+  const staleSubmit = (await button(first.page, 'Сохранить').elementHandle())!
+  await signIn(first.page, accountA)
+  await goal(first.page, 45)
+  await staleSubmit.evaluate(element => element.click())
+  await goal(first.page, 45)
+  await button(first.page, 'Настройки').click()
+  assert.equal(await button(first.page, 'Русский').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await first.page.evaluate(scopes => scopes.map(scope =>
+    JSON.parse(localStorage.getItem(scope + 'front-language') ?? 'null')),
+  [studyScopeKey(null), studyScopeKey(accountA), studyScopeKey(accountB)]), ['russian', 'russian', null])
+
+  // Give both accounts an empty queue, with today's rating present only for A.
+  recordedReviewAt = Date.now()
+  for (const id of [accountA, accountB]) {
+    const remote = settings.get(id)!
+    remote.new_limit = 0
+    remote.updated_at_ms = recordedReviewAt + 1
+  }
+  await first.page.reload()
+  const dailyComplete = first.page.getByRole('heading', { name: 'План на сегодня выполнен', exact: true })
+  await dailyComplete.waitFor()
+  assert.equal(await metrics(first.page).getAttribute('aria-valuenow'), '1')
+  await signIn(first.page, accountB)
+  await goal(first.page, 20)
+  await first.page.getByRole('heading', { name: 'Пока нет доступных карточек', exact: true }).waitFor()
+  assert.equal(await dailyComplete.count(), 0)
+  assert.equal(await metrics(first.page).getAttribute('aria-valuenow'), '0')
+  await signIn(first.page, accountA)
+  await dailyComplete.waitFor()
+  assert.equal(await metrics(first.page).getAttribute('aria-valuenow'), '1')
   assert.deepEqual(apiErrors, [])
 })

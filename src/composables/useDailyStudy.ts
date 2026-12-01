@@ -4,7 +4,7 @@ import {
   classifyReview, completedReviews, dailyAvailability, isStudySettings, nextExtraBudget,
   planWordIds, shuffleRemaining, studyDay, type DailyPortion, type PlanMode, type StudyLimits,
 } from '../lib/dailyStudy'
-import { getBrowserStorage, readPortion, writeLocalValue } from '../lib/studyPlanStorage'
+import { getBrowserStorage, readLocalValue, readPortion, writeLocalValue } from '../lib/studyPlanStorage'
 import { wordFrequency, type WordFrequency } from '../lib/wordPreferences'
 import {
   extraBudget, planStorageScope, planSyncPending, studyReviews, studySettings, updateExtraBudget, updateStudySettings,
@@ -16,6 +16,7 @@ import type { StudyTheme } from '../lib/studyCollections'
 
 interface StudySession { scope: string }
 const noThemeWords: ReadonlySet<string> = new Set()
+const unsavedDirections = new Map<string, StudyLanguage>()
 
 export function useDailyStudy(wordIds: readonly string[], sync: {
   review: (id: string) => Promise<void>
@@ -29,6 +30,13 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const day = computed(() => studyDay(now.value, studySettings.value.timeZone))
   const extra = computed(() => extraBudget.value?.day === day.value ? extraBudget.value.value : 0)
   const completed = computed(() => completedReviews(studyReviews.value.values(), day.value, studySettings.value.timeZone, introductions.value))
+  const hasDailyRatings = computed(() => {
+    if (completed.value.size > 0) return true
+    for (const review of studyReviews.value.values()) {
+      if (review.kind === 'initial' && studyDay(review.at, studySettings.value.timeZone) === day.value) return true
+    }
+    return false
+  })
   const available = computed(() => {
     const theme = sync.theme?.()
     return dailyAvailability(wordIds, progress.value, introductions.value,
@@ -56,8 +64,16 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
   const flipped = shallowRef(false)
   const notice = shallowRef('')
   const frontLanguage = shallowRef<StudyLanguage>('greek')
+  const directionNotSaved = shallowRef(false)
   const inspectedProgress = shallowRef(progress.value)
   const validIds = new Set(wordIds)
+  const finishedPortion = computed(() => {
+    const current = portion.value
+    if (!current?.lastRatingId || current.day !== day.value || current.position !== current.ids.length) return false
+    const review = studyReviews.value.get(current.lastRatingId)
+    return !!review && studyDay(review.at, studySettings.value.timeZone) === day.value
+      && current.ids.includes(review.wordId) && !current.ids.some(id => eligible(id, current.mode))
+  })
 
   const canContinue = computed(() => available.value.primary.length > 0 && available.value.remainingReviews > 0
     || available.value.unfinished.length > 0 || available.value.fresh.length > 0)
@@ -163,11 +179,13 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     if (saved) setPortion(context, { ...saved, position: positionFrom(saved, saved.position, 1) })
   }
 
-  function moveWithinPortion(context: StudySession, step: 1 | -1) {
+  function moveWithinPortion(context: StudySession, step: 1 | -1, lastRatingId?: string) {
     const current = portion.value
     if (!current) return
     const position = positionFrom(current, current.position + step, step)
-    if (position !== current.position) setPortion(context, { ...current, day: day.value, position })
+    if (position !== current.position || lastRatingId) {
+      setPortion(context, { ...current, day: day.value, position, lastRatingId: lastRatingId ?? current.lastRatingId })
+    }
   }
 
   function skipBlockedWord(context: StudySession) {
@@ -216,8 +234,9 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     const at = now.value
     const timeZone = studySettings.value.timeZone
     const kind = classifyReview(progress.value[id], introductions.value[id], day.value, timeZone, completed.value.has(id))
-    rateWord(id, rating, { id: crypto.randomUUID(), wordId: id, at, day: day.value, kind })
-    moveWithinPortion(context, 1)
+    const reviewId = crypto.randomUUID()
+    rateWord(id, rating, { id: reviewId, wordId: id, at, day: day.value, kind })
+    moveWithinPortion(context, 1, reviewId)
     void sync.review(id)
   }
 
@@ -228,12 +247,18 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     sync.plan()
   }
 
-  function saveLimits(limits: StudyLimits) {
+  function saveSettings(limits: StudyLimits, language: StudyLanguage) {
     const current = studySettings.value
     const next = { ...current, ...limits, updatedAt: Math.max(now.value, current.updatedAt + 1), revision: crypto.randomUUID() }
     if (!isStudySettings(next)) return
-    updateStudySettings(next)
-    sync.plan()
+    const limitsChanged = limits.reviewLimit !== current.reviewLimit || limits.newLimit !== current.newLimit || limits.adaptive !== current.adaptive
+    if (limitsChanged) updateStudySettings(next)
+    const key = planStorageScope.value + 'front-language'
+    frontLanguage.value = language
+    directionNotSaved.value = !writeLocalValue(getBrowserStorage(), key, language)
+    if (directionNotSaved.value) unsavedDirections.set(key, language)
+    else unsavedDirections.delete(key)
+    if (limitsChanged) sync.plan()
   }
 
   function changeFrequency(context: StudySession, id: string, next: WordFrequency) {
@@ -258,6 +283,14 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
     sync.preferences()
   }
 
+  watch([planStorageScope, sync.canStudy], ([scope, ready]) => {
+    if (!ready) return
+    const key = scope + 'front-language'
+    const unsaved = unsavedDirections.get(key)
+    const direction = unsaved ?? readLocalValue(getBrowserStorage(), key)
+    frontLanguage.value = direction === 'russian' ? 'russian' : 'greek'
+    directionNotSaved.value = unsaved !== undefined
+  }, { immediate: true, flush: 'sync' })
   watch(frontLanguage, () => { flipped.value = false })
   watch([activeId, frequency], ([id, next], [previousId, previousFrequency]) => {
     const context = session.value
@@ -346,7 +379,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
       changeFrequency: onCard(changeFrequency),
       undoPause: inSession(() => undoPause()),
       addExtra: inSession(addExtra),
-      saveLimits: inSession((_, limits: StudyLimits) => saveLimits(limits)),
+      saveSettings: inSession((_, limits: StudyLimits, language: StudyLanguage) => saveSettings(limits, language)),
       finish: inSession(active => {
         if (suspendedPortion.value) resumePrimary(active)
         else setPortion(active, null)
@@ -356,7 +389,7 @@ export function useDailyStudy(wordIds: readonly string[], sync: {
 
   return {
     activeId, activeProgress, now, available, canAddExtra, canContinue, completed, flipped, frontLanguage, hasPrevious, mode,
-    notice, planSyncPending, portion, scope: portionScope, settings: studySettings,
+    notice, planSyncPending, portion, finishedPortion, hasDailyRatings, scope: portionScope, settings: studySettings, directionNotSaved,
     frequency, canUndoPause, suspendedPortion, actions,
     getNextIntervalDays, nextDueDate: () => {
       const theme = sync.theme?.()

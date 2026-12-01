@@ -96,6 +96,8 @@
   font-size: .9375rem;
 }
 .trainer-feedback h3, .trainer-results h2 { display: flex; align-items: start; gap: var(--ui-space-2); }
+.trainer-quick-feedback-heading { scroll-margin-block-start: var(--ui-space-3); }
+.trainer-feedback-continue { justify-self: start; }
 .trainer-page .trainer-feedback[data-tone='success'] {
   background: color-mix(in srgb, var(--success) 7%, var(--surface));
 }

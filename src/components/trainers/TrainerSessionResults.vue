@@ -10,11 +10,13 @@ defineEmits<{ restart: []; catalog: [] }>()
   <TrainerResultSummary
     :metrics="[
       { label: 'Найдено пар', value: `${results.foundPairs} из ${results.totalPairs}` },
-      { label: 'Первый ответ верный', value: `${results.firstTryCorrect} из ${results.foundPairs}` },
+      { label: 'Пары без ошибок', value: `${results.firstTryCorrect} из ${results.foundPairs}` },
       { label: 'Ошибочные попытки', value: results.errors },
       { label: 'Завершённые раунды', value: `${results.completedRounds} из ${results.totalRounds}` },
     ]"
     @restart="$emit('restart')"
     @catalog="$emit('catalog')"
-  />
+  >
+    <p>Одна ошибочная попытка затрагивает обе пары, из которых были выбраны элементы.</p>
+  </TrainerResultSummary>
 </template>

@@ -10,7 +10,7 @@ import '../styles/reading-guide.css'
 const route = useRoute()
 const sections = [
   { id: 'vowels', mark: 'α', title: 'Гласные', description: 'Одна буква — один простой звук', rules: vowelLetters },
-  { id: 'vowel-pairs', mark: 'αι', title: 'Сочетания гласных', description: 'В греческом эти пары читаются как один звук', rules: vowelPairs },
+  { id: 'vowel-pairs', mark: 'αι', title: 'Сочетания гласных', description: 'Некоторые сочетания передают один звук, другие — сочетание звуков', rules: vowelPairs },
   { id: 'consonant-pairs', mark: 'μπ', title: 'Сочетания согласных', description: 'Некоторые пары обозначают особый звук', rules: consonantPairs },
 ]
 </script>

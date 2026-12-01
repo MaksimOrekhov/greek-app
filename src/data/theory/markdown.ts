@@ -49,6 +49,13 @@ parser.renderer.rules.th_open = (tokens, index, options, _env, renderer) => {
   tokens[index].attrSet('scope', 'col')
   return renderer.renderToken(tokens, index, options)
 }
+parser.renderer.rules.td_open = (tokens, index, options, _env, renderer) => {
+  const word = inlineText(tokens[index + 1])
+  if (/^(Именительный|Родительный|Винительный|Звательный)(?=$|[,\s])/u.test(word)) {
+    tokens[index].attrSet('data-case-label', '')
+  }
+  return renderer.renderToken(tokens, index, options)
+}
 
 export function parseTheoryMarkdown(source: string, section: TheoryMarkdownSection = 'article') {
   const env = {}

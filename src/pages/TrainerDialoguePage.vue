@@ -7,6 +7,7 @@ import TrainerLayout from '../components/trainers/TrainerLayout.vue'
 import Card from '../components/ui/Card.vue'
 import { useDialogueSession } from '../composables/useDialogueSession.ts'
 import { questionContinueLabel, questionProgress } from '../lib/trainers/questionPresentation.ts'
+import type { DialogueQuestionState } from '../lib/trainers/dialogue/dialogueSession.ts'
 
 const router = useRouter()
 const { session, currentQuestion, results, start, selectOption, checkAnswer, advance } = useDialogueSession()
@@ -16,7 +17,8 @@ const continueLabel = computed(() => questionContinueLabel(session.value))
 
 start()
 
-function handleAdvance() {
+function handleAdvance(checkedQuestion: DialogueQuestionState) {
+  if (!checkedQuestion.checked || checkedQuestion !== currentQuestion.value) return
   advance()
   void nextTick(() => exercise.value?.focusQuestion())
 }

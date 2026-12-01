@@ -14,7 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [optionId: string]
   check: []
-  advance: []
+  advance: [checkedQuestion: DialogueQuestionState]
 }>()
 
 const questionHeading = useTemplateRef<HTMLHeadingElement>('questionHeading')
@@ -76,6 +76,11 @@ defineExpose({ focusQuestion })
 
     <TrainerFeedback v-if="questionState.checked" class="dialogue-feedback" :tone="questionState.isCorrect ? 'success' : 'error'"
       :title="questionState.isCorrect ? 'Правильно!' : 'Ответ не подходит'">
+      <template #action>
+        <Button class="trainer-feedback-continue" type="button" @click="emit('advance', questionState)">
+          {{ continueLabel }} <ArrowRight :size="16" aria-hidden="true" />
+        </Button>
+      </template>
       <p class="dialogue-explanation">{{ questionState.question.explanation }}</p>
       <ul class="dialogue-translations" aria-label="Переводы и разбор всех вариантов">
         <li v-for="option in orderedOptions" :key="option.id">
@@ -88,7 +93,7 @@ defineExpose({ focusQuestion })
     <Button v-if="!questionState.checked" class="trainer-action" variant="primary" type="button" :disabled="!questionState.selectedOptionId" @click="emit('check')">
       Проверить
     </Button>
-    <Button v-else class="trainer-action" variant="primary" type="button" @click="emit('advance')">
+    <Button v-else class="trainer-action" variant="primary" type="button" @click="emit('advance', questionState)">
       {{ continueLabel }} <ArrowRight :size="16" aria-hidden="true" />
     </Button>
   </section>

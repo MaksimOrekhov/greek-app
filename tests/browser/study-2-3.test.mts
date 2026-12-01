@@ -226,13 +226,14 @@ test('Deleted-theme handlers cannot spend an eligible extra budget, write a port
       actions.move(1)
       actions.shuffle()
       actions.addExtra()
-      actions.saveLimits({ reviewLimit: 15, newLimit: 6, adaptive: false })
+      actions.saveSettings({ reviewLimit: 15, newLimit: 6, adaptive: false }, 'russian')
       actions.finish()
     }
     const result = {
       eligibleBeforeDelete, previousPortions, calls,
       activeScope: study.scope.value, portion: study.portion.value,
       portions: Object.keys(localStorage).filter(key => key.endsWith('portion')),
+      directionKeys: Object.keys(localStorage).filter(key => key.endsWith(':front-language')),
     }
     dispose()
     return result
@@ -241,6 +242,7 @@ test('Deleted-theme handlers cannot spend an eligible extra budget, write a port
   assert.equal(result.activeScope, null)
   assert.equal(result.portion, null)
   assert.deepEqual(result.portions, result.previousPortions)
+  assert.deepEqual(result.directionKeys, [])
   assert.deepEqual(result.calls, [])
   assert.deepEqual(await snapshot(page), before)
   await page.getByRole('link', { name: 'Карточки', exact: true }).click()

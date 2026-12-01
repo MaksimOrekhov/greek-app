@@ -189,7 +189,7 @@ async function checkRetryLayout(page: Page, takeScreenshot: boolean) {
   await button(page, 'Дальше').click()
   await panel.getByText('3 из 3', { exact: true }).waitFor()
   await button(page, 'Дальше').click()
-  await page.getByRole('heading', { name: 'Закрепление завершено' }).waitFor()
+  await page.getByRole('heading', { name: 'В этой порции больше нет карточек' }).waitFor()
   await panel.waitFor({ state: 'hidden' })
   await assertPageFits(page)
   const returnToPlan = button(page, 'Вернуться к основному плану')

@@ -29,7 +29,7 @@ const backLanguageName = computed(() => props.frontLanguage === 'greek' ? 'Ру�
     aria-label="Карточка слова"
     @click="emit('flip')"
   >
-    <span class="card-face card-front" :inert="flipped">
+    <span class="card-face card-front" :inert="flipped" :aria-hidden="flipped || undefined">
       <span class="card-topline">
         <Badge class="card-category">{{ word.category }}</Badge>
         <span class="face-label">{{ frontLanguageName }}</span>
@@ -46,7 +46,7 @@ const backLanguageName = computed(() => props.frontLanguage === 'greek' ? 'Ру�
       </span>
       <span class="card-hint"><RefreshCw :size="16" aria-hidden="true" />Показать ответ</span>
     </span>
-    <span class="card-face card-back" :inert="!flipped">
+    <span class="card-face card-back" :inert="!flipped" :aria-hidden="!flipped || undefined">
       <span class="card-topline">
         <Badge class="card-category">{{ word.category }}</Badge>
         <span class="face-label">{{ backLanguageName }}</span>

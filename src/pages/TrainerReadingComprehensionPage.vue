@@ -6,6 +6,7 @@ import ReadingComprehensionResults from '../components/trainers/ReadingComprehen
 import TrainerLayout from '../components/trainers/TrainerLayout.vue'
 import Card from '../components/ui/Card.vue'
 import { useReadingComprehensionSession } from '../composables/useReadingComprehensionSession.ts'
+import type { ReadingRound } from '../lib/trainers/readingComprehension/readingSession.ts'
 
 const router = useRouter()
 const { session, currentRound, results, start, selectOption, checkRound, advance } = useReadingComprehensionSession()
@@ -19,7 +20,8 @@ const progress = computed(() => {
 
 start()
 
-function handleAdvance() {
+function handleAdvance(checkedRound: ReadingRound) {
+  if (!checkedRound.checked || checkedRound !== currentRound.value) return
   advance()
   void nextTick(() => exercise.value?.focusTextHeading())
 }
