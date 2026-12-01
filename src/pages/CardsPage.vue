@@ -186,13 +186,13 @@ const controls = computed(() => {
           />
           <div class="study-card-actions">
             <Button type="button" variant="ghost" aria-label="Предыдущее слово" :disabled="!hasPrevious" v-on="{ click: controls.previous }">
-              <ArrowLeft :size="18" aria-hidden="true" />Назад
+              <ArrowLeft :size="18" aria-hidden="true" /><span>Назад</span>
             </Button>
             <Button type="button" variant="icon" size="icon" aria-label="Перемешать оставшиеся карточки" v-on="{ click: controls.shuffle }">
               <Shuffle :size="20" aria-hidden="true" />
             </Button>
             <Button type="button" variant="ghost" v-on="{ click: controls.next }">
-              Дальше<ArrowRight :size="18" aria-hidden="true" />
+              <span>Дальше</span><ArrowRight :size="18" aria-hidden="true" />
             </Button>
           </div>
         </template>
