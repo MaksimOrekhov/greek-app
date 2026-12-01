@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   closeLabel?: string
   restoreFocus?: HTMLElement | null
 }>(), { closeLabel: 'Закрыть' })
+const emit = defineEmits<{ openAutoFocus: [event: Event] }>()
 const open = defineModel<boolean>('open', { default: false })
 
 function onCloseAutoFocus(event: Event) {
@@ -27,6 +28,7 @@ function onCloseAutoFocus(event: Event) {
         data-slot="dialog-content"
         class="ui-dialog"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
+        @open-auto-focus="emit('openAutoFocus', $event)"
         @close-auto-focus="onCloseAutoFocus"
       >
         <div class="ui-dialog-head">

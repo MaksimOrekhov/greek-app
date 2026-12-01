@@ -23,7 +23,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `src/pages/ReadingPage.vue` presents the pronunciation guide page.
 - `src/pages/TheoryPage.vue` presents the searchable theory catalog; `src/pages/TheoryTopicPage.vue` presents a registered theory topic.
 - `src/pages/DictionaryPage.vue` presents vocabulary statistics and the dictionary page.
-- `src/pages/StudyTopicsPage.vue` and `src/pages/StudyTopicPage.vue` manage study topics. `src/pages/StudyPracticePage.vue` runs local practice. `src/lib/studyCollections.ts` resolves topic membership and priorities.
+- `src/pages/StudyTopicsPage.vue` and `src/pages/StudyTopicPage.vue` manage study topics. `src/lib/topicCatalog.ts` groups and searches the catalog for display, and `src/lib/topicStats.ts` counts active and paused words. `src/pages/StudyPracticePage.vue` runs local practice. `src/lib/studyCollections.ts` resolves topic membership and priorities.
 - `src/pages/VerbsPage.vue` presents one selected verb, its tense tabs, and previous/next verb navigation.
 - `src/components/Flashcard.vue` renders and flips the active word card. `src/components/study/WordPreferenceDialog.vue` presents frequency and timing on cards and in the dictionary.
 - `src/components/StudyModeToggle.vue` selects which language appears first.
