@@ -1,32 +1,29 @@
 <script setup lang="ts">
-export type StudyLanguage = 'greek' | 'russian'
+import { computed } from 'vue'
+import ToggleGroup from './ui/ToggleGroup.vue'
 
-defineProps<{ modelValue: StudyLanguage }>()
-const emit = defineEmits<{ 'update:modelValue': [value: StudyLanguage] }>()
+export type StudyLanguage = 'greek' | 'russian'
+const model = defineModel<StudyLanguage>({ required: true })
+const language = computed<string | undefined>({
+  get: () => model.value,
+  set: (value) => {
+    if (value === 'greek' || value === 'russian') model.value = value
+  },
+})
+const options = [
+  { value: 'greek', label: 'Ελληνικά', lang: 'el' },
+  { value: 'russian', label: 'Русский', lang: 'ru' },
+]
 </script>
 
 <template>
-  <div class="mode-control" role="group" aria-label="Язык на лицевой стороне карточки">
-    <span class="mode-label">Сначала показывать</span>
-    <div class="mode-options">
-      <button
-        type="button"
-        class="mode-option"
-        :class="{ 'is-selected': modelValue === 'greek' }"
-        :aria-pressed="modelValue === 'greek'"
-        @click="emit('update:modelValue', 'greek')"
-      >
-        Ελληνικά
-      </button>
-      <button
-        type="button"
-        class="mode-option"
-        :class="{ 'is-selected': modelValue === 'russian' }"
-        :aria-pressed="modelValue === 'russian'"
-        @click="emit('update:modelValue', 'russian')"
-      >
-        Русский
-      </button>
-    </div>
+  <div class="study-language-control">
+    <span>Сначала показывать</span>
+    <ToggleGroup v-model="language" :options="options" label="Язык на лицевой стороне карточки" />
   </div>
 </template>
+
+<style scoped>
+.study-language-control { display: grid; gap: var(--ui-space-1); }
+.study-language-control > span { color: var(--muted-foreground); font-size: .875rem; font-weight: 600; }
+</style>

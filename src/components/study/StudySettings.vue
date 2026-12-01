@@ -1,53 +1,70 @@
 <script setup lang="ts">
-import { reactive, useTemplateRef } from 'vue'
+import { Settings2 } from '@lucide/vue'
+import { reactive, shallowRef, watch } from 'vue'
 import StudyModeToggle, { type StudyLanguage } from '../StudyModeToggle.vue'
+import Input from '../ui/Input.vue'
+import ResponsiveDialog from '../ui/ResponsiveDialog.vue'
+import Switch from '../ui/Switch.vue'
+import { Button } from '../ui/button'
 import { DEFAULT_STUDY_LIMITS, type StudyLimits } from '../../lib/dailyStudy'
 
 const props = defineProps<{ settings: StudyLimits }>()
 const language = defineModel<StudyLanguage>('language', { required: true })
 const emit = defineEmits<{ save: [limits: StudyLimits] }>()
-const dialog = useTemplateRef<HTMLDialogElement>('settings-dialog')
+const open = shallowRef(false)
 const draft = reactive({ ...DEFAULT_STUDY_LIMITS })
 
-function open() {
-  const { reviewLimit, newLimit, adaptive } = props.settings
-  Object.assign(draft, { reviewLimit, newLimit, adaptive })
-  dialog.value?.showModal()
-}
+watch(open, (isOpen) => {
+  if (isOpen) {
+    const { reviewLimit, newLimit, adaptive } = props.settings
+    Object.assign(draft, { reviewLimit, newLimit, adaptive })
+  }
+}, { flush: 'sync' })
 
 function save() {
   emit('save', { ...draft })
-  dialog.value?.close()
+  open.value = false
 }
 </script>
 
 <template>
-  <button class="secondary-action plan-settings" type="button" aria-haspopup="dialog" @click="open">
-    <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="white"/><circle cx="15" cy="17" r="2.5" fill="white"/>
-    </svg>
-    Настройки
-  </button>
-  <dialog ref="settings-dialog" class="study-settings-dialog" aria-labelledby="study-settings-title">
-    <form class="study-settings-form" @submit.prevent="save">
-      <header>
-        <h2 id="study-settings-title">Настройки обучения</h2>
-        <button type="button" class="secondary-action settings-close" aria-label="Закрыть настройки" autofocus @click="dialog?.close()">×</button>
-      </header>
-      <label for="review-goal">Повторений в день</label>
-      <input id="review-goal" v-model.number="draft.reviewLimit" type="number" min="10" max="200" step="5" inputmode="numeric" required>
-      <label for="new-goal">Новых слов в день</label>
-      <input id="new-goal" v-model.number="draft.newLimit" type="number" min="0" max="30" step="1" inputmode="numeric" required>
-      <label class="adaptive-control">
-        <input v-model="draft.adaptive" type="checkbox" aria-describedby="adaptive-help">
-        Адаптивное обучение
-      </label>
-      <p id="adaptive-help">При большой очереди повторений новые слова подождут.</p>
+  <ResponsiveDialog v-model:open="open" title="Настройки обучения" close-label="Закрыть настройки">
+    <template #trigger>
+      <Button variant="outline" type="button" class="plan-settings">
+        <Settings2 :size="18" aria-hidden="true" />Настройки
+      </Button>
+    </template>
+    <form class="study-limits-form" @submit.prevent="save">
+      <div class="study-limit-fields">
+        <label>Повторений в день
+          <Input id="review-goal" v-model.number="draft.reviewLimit" type="number" min="10" max="200" step="5" inputmode="numeric" required />
+        </label>
+        <label>Новых слов в день
+          <Input id="new-goal" v-model.number="draft.newLimit" type="number" min="0" max="30" step="1" inputmode="numeric" required />
+        </label>
+      </div>
+      <div class="study-adaptive-setting">
+        <div>
+          <label for="adaptive-study">Адаптивное обучение</label>
+          <p id="adaptive-help">При большой очереди повторений новые слова подождут.</p>
+        </div>
+        <Switch id="adaptive-study" v-model="draft.adaptive" aria-describedby="adaptive-help" />
+      </div>
       <StudyModeToggle v-model="language" />
-      <div class="settings-actions">
-        <button type="button" class="secondary-action" @click="Object.assign(draft, DEFAULT_STUDY_LIMITS)">Сбросить</button>
-        <button class="primary-action" type="submit">Сохранить</button>
+      <div class="study-settings-actions">
+        <Button type="button" variant="outline" @click="Object.assign(draft, DEFAULT_STUDY_LIMITS)">Сбросить</Button>
+        <Button type="submit">Сохранить</Button>
       </div>
     </form>
-  </dialog>
+  </ResponsiveDialog>
 </template>
+
+<style scoped>
+.study-limits-form, .study-limit-fields { display: grid; gap: var(--ui-space-4); }
+.study-limit-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.study-limits-form label { min-width: 0; font-size: .875rem; font-weight: 600; }
+.study-limit-fields label { display: grid; align-content: end; gap: var(--ui-space-1); }
+.study-adaptive-setting { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
+#adaptive-help { margin: 2px 0 0; color: var(--muted-foreground); font-size: .8125rem; }
+.study-settings-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
+</style>

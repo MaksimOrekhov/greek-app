@@ -35,13 +35,23 @@ export function readExtraBudget(storage: Storage | undefined, scope: string, day
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 2_147_483_647 ? value : 0
 }
 
-export function readPortion(storage: Storage | undefined, scope: string): DailyPortion | null {
-  const item = readLocalValue(storage, scope + 'portion') as Partial<DailyPortion> | null
+function parsePortion(value: unknown): DailyPortion | null {
+  const item = value as Partial<DailyPortion> | null
   if (!item || !isStudyDay(item.day) || !['today', 'review', 'new', 'retry'].includes(item.mode ?? '')
     || !Array.isArray(item.ids) || item.ids.some((id) => typeof id !== 'string')
     || new Set(item.ids).size !== item.ids.length || !Number.isInteger(item.position)
     || item.position! < 0 || item.position! > item.ids.length) return null
-  return item as DailyPortion
+  const { day, mode, ids, position } = item as DailyPortion
+  return { day, mode, ids, position }
+}
+
+export function readPortion(storage: Storage | undefined, scope: string): DailyPortion | null {
+  const value = readLocalValue(storage, scope + 'portion')
+  const portion = parsePortion(value)
+  if (portion?.mode !== 'retry') return portion
+  const resume = parsePortion((value as { resume?: unknown }).resume)
+  if (resume && resume.mode !== 'retry' && resume.day === portion.day) return { ...portion, resume }
+  return portion
 }
 
 export function mergeStudyRecords(local: Iterable<StudyReviewRecord>, remote: Iterable<StudyReviewRecord>) {

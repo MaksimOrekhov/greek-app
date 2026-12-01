@@ -1,0 +1,103 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../components/ui';
+@source '../components/layout';
+@source '../components/study';
+@source '../components/AccountPanel.vue';
+@source '../components/Flashcard.vue';
+@source '../components/ReviewRatings.vue';
+@source '../components/StudyModeToggle.vue';
+@source '../components/WordExamples.vue';
+@source '../pages/CardsPage.vue';
+
+:root {
+  --background: #f5f4ef;
+  --foreground: #252820;
+  --surface: #fff;
+  --muted: #f0efe9;
+  --muted-foreground: #5e6558;
+  --primary: #52654a;
+  --primary-foreground: #fff;
+  --primary-hover: #40533a;
+  --primary-active: #364631;
+  --secondary: #e9ede5;
+  --accent: #e0e6da;
+  --border: #e8e6df;
+  --control-border: #858e80;
+  --destructive: #a03536;
+  --destructive-hover: #862729;
+  --success: #325d41;
+  --warning: #80501e;
+  --warning-surface: #f9eedc;
+  --focus-ring: #647d57;
+  --overlay: rgb(40 45 37 / 48%);
+  --ui-shadow-panel: 0 16px 50px rgb(64 64 46 / 5%);
+  --ui-shadow-selection: 0 2px 8px rgb(43 45 37 / 8%);
+  --font-app: 'DM Sans', 'Noto Sans Greek', 'Noto Sans Variable', system-ui, sans-serif;
+  --font-heading: 'Manrope', var(--font-app);
+  --font-greek: 'Noto Sans Greek', var(--font-app);
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+  --ui-radius-control: 10px;
+  --ui-radius-panel: 16px;
+  --ui-radius-card: 14px;
+  --ui-control: 44px;
+  --ui-study-width: 650px;
+  --ui-layer-navigation: 20;
+  --ui-layer-bulk: 21;
+  --ui-layer-overlay: 40;
+  --ui-layer-dialog: 41;
+  --ui-transition: 150ms;
+  --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ui-nav-min-height: calc(4rem + var(--ui-safe-bottom));
+  --ui-nav-height: 0px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-control-border: var(--control-border);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-focus-ring: var(--focus-ring);
+  --radius-control: var(--ui-radius-control);
+  --radius-panel: var(--ui-radius-panel);
+  --spacing-control: var(--ui-control);
+  --font-app: var(--font-app);
+}
+
+[data-slot='button'],
+[data-slot='input'],
+[data-ui-focus] {
+  font-family: inherit;
+}
+
+button[data-slot='button']:not(:disabled) { cursor: pointer; }
+button[data-slot='button'][aria-busy='true'] { cursor: wait; }
+
+[data-slot='button']:focus-visible,
+[data-slot='input']:focus-visible,
+[data-ui-focus]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media (max-width: 979px) {
+  :root { --ui-nav-height: var(--ui-nav-min-height); }
+  html { scroll-padding-bottom: calc(var(--ui-nav-height) + 12px); }
+}

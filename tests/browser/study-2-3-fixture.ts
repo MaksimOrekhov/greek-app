@@ -14,7 +14,7 @@ const ids = words.map(word => word.greek)
 export function learningSnapshot() {
   const progress = getProgressSnapshot()
   const introductions = getIntroductionsSnapshot()
-  const reviews = [...studyReviews.value.values()]
+  const reviews = [...studyReviews.value.values()].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
   const settings = studySettings.value
   const now = Date.now()
   const day = studyDay(now, settings.timeZone)
