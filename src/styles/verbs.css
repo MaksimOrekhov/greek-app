@@ -1,0 +1,117 @@
+.study-area.verbs-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--ui-space-4);
+  width: min(900px, calc(100% - 28px));
+  padding: var(--ui-space-5) 0 var(--ui-space-6);
+  color: var(--foreground);
+  font: 400 1rem/1.5 var(--font-app);
+  overflow-wrap: anywhere;
+}
+.verbs-heading h1 {
+  margin: 0;
+  font: 650 clamp(1.75rem, 5vw, 2.5rem)/1.16 var(--font-heading);
+  letter-spacing: -.035em;
+}
+.verbs-heading p { margin: 4px 0 0; color: var(--muted-foreground); }
+
+.verb-picker {
+  container: verb-picker / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  padding: var(--ui-space-3);
+}
+.verb-search { min-width: 0; display: grid; gap: var(--ui-space-1); }
+.verb-search label { font-weight: 650; }
+.verb-option { display: grid; min-width: 0; gap: 2px; }
+.verb-option strong { color: var(--foreground); font: 650 1.125rem/1.3 var(--font-greek); }
+.verb-option small { color: var(--muted-foreground); font-size: .875rem; }
+.verb-navigation {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+.verb-navigation > button { padding-inline: var(--ui-space-2); white-space: nowrap; }
+.verb-navigation > button:first-child { justify-self: start; }
+.verb-navigation > button:last-child { justify-self: end; }
+.verb-position { color: var(--muted-foreground); text-align: center; font-variant-numeric: tabular-nums; }
+@container verb-picker (max-width: 24rem) {
+  .verb-navigation button { width: var(--ui-control); padding-inline: 0; }
+  .verb-navigation button span { display: none; }
+}
+
+.verb-card {
+  container: verb-card / inline-size;
+  display: grid;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-4);
+  box-shadow: var(--ui-shadow-panel);
+}
+.verb-card-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-4); }
+.verb-card-heading h2 {
+  margin: 0;
+  color: var(--foreground);
+  font: 600 clamp(2.125rem, 6vw, 2.75rem)/1.3 var(--font-greek);
+}
+.verb-lemma-reading { color: var(--muted-foreground); }
+.verb-meaning { margin: 0; color: var(--primary-hover); font-weight: 650; }
+
+.verb-card [data-slot='toggle-group'] { display: flex; flex-wrap: wrap; }
+.verb-card [data-slot='toggle-group'] > button { flex: 1 1 auto; padding-inline: var(--ui-space-2); }
+.verb-tense-options > button { min-width: max-content; white-space: nowrap; }
+.verb-card .verb-future-options[data-slot='toggle-group'] > button { flex-basis: 9rem; overflow-wrap: normal; }
+.verb-card [data-slot='toggle-group'] > button[data-state='on'] { font-weight: 750; }
+
+.verb-paradigm { min-width: 0; }
+.verb-paradigm h3, .verb-usage h3 { margin: 0 0 var(--ui-space-2); font: 700 1.0625rem/1.35 var(--font-heading); }
+.verb-table { width: 100%; border-collapse: collapse; text-align: start; }
+.verb-table :is(th,td) { padding: .5em .7em; vertical-align: middle; text-align: start; }
+.verb-table thead th { background: var(--muted); font-size: .9375rem; }
+.verb-person { font-weight: 500; }
+.verb-person span { display: block; }
+.verb-person-greek { font-family: var(--font-greek); }
+.verb-person-russian, .verb-reading { color: var(--muted-foreground); font-size: .9375rem; }
+.verb-form { font: 650 1.3125rem/1.35 var(--font-greek); }
+@container verb-card (width > 32rem) {
+  .verb-table tbody tr + tr > :is(th,td) { border-top: 1px solid var(--border); }
+}
+@container verb-card (max-width: 32rem) {
+  .verb-table, .verb-table tbody { display: block; }
+  .verb-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .verb-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr);
+    gap: 0 var(--ui-space-3);
+    padding-block: var(--ui-space-2);
+    border-top: 1px solid var(--border);
+  }
+  .verb-table tbody :is(th,td) { padding: 0; }
+  .verb-person { grid-row: span 2; align-self: start; }
+  .verb-form, .verb-reading { grid-column: 2; }
+}
+@container verb-card (max-width: 15rem) {
+  .verb-table tbody tr { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-1); }
+  .verb-person, .verb-form, .verb-reading { grid-area: auto; }
+}
+.verb-usage { padding-top: var(--ui-space-3); border-top: 1px solid var(--border); }
+.verb-usage p, .verbs-hint { margin: 0; color: var(--muted-foreground); font-size: .9375rem; }
+.verb-note { font-size: .9375rem; }
+.verb-theory { justify-self: start; }
+
+@media (min-width: 800px) {
+  .study-area.verbs-page { padding-top: var(--ui-space-6); }
+  .verb-picker { grid-template-columns: minmax(0, 1fr) auto; padding: var(--ui-space-4); }
+  .verb-card { padding: var(--ui-space-5); }
+}

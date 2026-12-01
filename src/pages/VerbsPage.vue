@@ -1,169 +1,120 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
-import {
-  ComboboxAnchor,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxPortal,
-  ComboboxRoot,
-  ComboboxTrigger,
-} from 'reka-ui'
-import { normalizeSearchText } from '../lib/searchNormalization'
-import { approximateReading, VERB_PERSONS, VERB_TENSES, verbs, type FutureAspect, type FutureForm, type VerbEntry, type VerbTense } from '../data/verbs'
+import { ArrowLeft, ArrowRight, BookOpen } from '@lucide/vue'
+import { computed, shallowRef } from 'vue'
+import Alert from '../components/ui/Alert.vue'
+import Card from '../components/ui/Card.vue'
+import Combobox from '../components/ui/Combobox.vue'
+import ToggleGroup from '../components/ui/ToggleGroup.vue'
+import { Button } from '../components/ui/button'
+import VerbParadigm from '../components/verbs/VerbParadigm.vue'
+import { VERB_TENSES, verbs, type FutureAspect, type VerbTense } from '../data/verbs'
+import { indexVerbs, searchVerbs, selectVerbFuture, verbFutureNote } from '../lib/verbCatalog'
+import '../styles/verbs.css'
 
-const selectedVerb = shallowRef<VerbEntry | null>(verbs[0])
-const searchTerm = shallowRef('')
-const verbSearchInput = useTemplateRef<HTMLInputElement>('verb-search-input')
+const index = indexVerbs(verbs)
+const entries = new Map(index.map(item => [item.verb.lemma, item]))
+const groups = [{ label: '', options: verbs.map(verb => ({ value: verb.lemma, label: verb.lemma })) }]
+const tenseOptions = Object.entries(VERB_TENSES).map(([value, label]) => ({ value, label }))
+const selectedLemma = shallowRef(verbs[0].lemma)
+const pending = shallowRef(false)
 const tense = shallowRef<VerbTense>('present')
-const futureAspect = shallowRef<FutureAspect>('continuous')
-const tenseOptions = Object.entries(VERB_TENSES) as [VerbTense, string][]
-const selectedFuture = computed<FutureForm>(() => selectedVerb.value?.future.find((form) => form.aspect === futureAspect.value) ?? selectedVerb.value?.future[0] ?? { aspect: 'single', label: VERB_TENSES.future, forms: [] })
-const visibleForms = computed(() => selectedVerb.value
-  ? tense.value === 'future' ? selectedFuture.value.forms : selectedVerb.value.forms[tense.value]
-  : [])
-const visibleTenseLabel = computed(() => tense.value === 'future' ? selectedFuture.value.label : selectedVerb.value?.pastLabel && tense.value === 'past' ? selectedVerb.value.pastLabel : VERB_TENSES[tense.value])
-const selectedVerbIndex = computed(() => selectedVerb.value ? verbs.indexOf(selectedVerb.value) : -1)
-const verbPosition = computed(() => `${String(selectedVerbIndex.value + 1).padStart(2, '0')} / ${String(verbs.length).padStart(2, '0')}`)
-const searchableVerbs = verbs.map(verb => normalizeSearchText(`${verb.lemma} ${verb.meaning} ${approximateReading(verb.lemma)}`))
-const filteredVerbs = computed(() => {
-  const query = normalizeSearchText(searchTerm.value)
-  return verbs.filter((_, index) => !query || searchableVerbs[index].includes(query))
+const preferredFuture = shallowRef<FutureAspect>('continuous')
+
+const selectedVerb = computed(() => entries.get(selectedLemma.value)!.verb)
+const selectedReading = computed(() => entries.get(selectedLemma.value)!.reading)
+const position = computed(() => verbs.indexOf(selectedVerb.value))
+const future = computed(() => selectVerbFuture(selectedVerb.value, preferredFuture.value))
+const futureOptions = computed(() => selectedVerb.value.future.map(form => ({ value: form.aspect, label: form.label })))
+const forms = computed(() => tense.value === 'future' ? future.value.forms : selectedVerb.value.forms[tense.value])
+const tenseLabel = computed(() => {
+  if (tense.value === 'future') return future.value.label
+  if (tense.value === 'past' && selectedVerb.value.pastLabel) return selectedVerb.value.pastLabel
+  return VERB_TENSES[tense.value]
 })
+const futureNote = computed(() => tense.value === 'future' ? verbFutureNote(selectedVerb.value, future.value) : undefined)
 
-function displayVerb(value: unknown): string {
-  return value && typeof value === 'object' && 'lemma' in value
-    ? `${(value as VerbEntry).lemma} — ${(value as VerbEntry).meaning}`
-    : ''
+function findVerbs(query: string) {
+  return searchVerbs(index, query).map(verb => verb.lemma)
 }
 
-function selectPreviousVerb() {
-  if (selectedVerbIndex.value > 0) selectedVerb.value = verbs[selectedVerbIndex.value - 1]
+function move(step: -1 | 1) {
+  const next = verbs[position.value + step]
+  if (!next) return
+  pending.value = false
+  selectedLemma.value = next.lemma
 }
 
-function selectNextVerb() {
-  if (selectedVerbIndex.value < verbs.length - 1) selectedVerb.value = verbs[selectedVerbIndex.value + 1]
+function setTense(value: string | undefined) {
+  if (value === 'present' || value === 'past' || value === 'future') tense.value = value
 }
 
-async function clearVerbSearch() {
-  searchTerm.value = ''
-  await nextTick()
-  verbSearchInput.value?.focus()
+function setFuture(aspect: string | undefined) {
+  const next = selectedVerb.value.future.find(form => form.aspect === aspect)
+  if (next) preferredFuture.value = next.aspect
 }
 </script>
 
 <template>
-  <section class="study-area is-verbs" aria-labelledby="page-title">
-    <div class="intro">
-      <div class="eyebrow"><span class="eyebrow-line"></span>ФОРМЫ И СПРЯЖЕНИЕ</div>
-      <h1 id="page-title">Греческие <span>глаголы.</span></h1>
-      <p class="intro-copy">Выберите глагол и изучайте его формы по одному времени.</p>
-    </div>
+  <section class="study-area verbs-page" aria-labelledby="page-title">
+    <header class="verbs-heading">
+      <h1 id="page-title">Греческие глаголы</h1>
+      <p>Выберите глагол и изучайте его формы по одному времени.</p>
+    </header>
 
-    <section class="verbs-panel" aria-label="Спряжение глаголов">
-      <div class="verb-picker">
-        <label class="verb-select-label" for="verb-search">Глагол</label>
-        <ComboboxRoot v-model="selectedVerb" :open-on-focus="true" :ignore-filter="true" class="verb-combobox">
-          <ComboboxAnchor class="verb-combobox-anchor">
-            <ComboboxInput
-              id="verb-search"
-              ref="verb-search-input"
-              v-model="searchTerm"
-              :display-value="displayVerb"
-              class="verb-combobox-input"
-              placeholder="Найти по-гречески или по-русски"
-              autocomplete="off"
-            />
-            <button
-              v-if="selectedVerb"
-              type="button"
-              class="verb-combobox-clear"
-              aria-label="Очистить поиск"
-              @click="clearVerbSearch"
-            >×</button>
-            <ComboboxTrigger class="verb-combobox-trigger" aria-label="Показать список глаголов"><span class="verb-combobox-chevron" aria-hidden="true"></span></ComboboxTrigger>
-          </ComboboxAnchor>
-          <ComboboxPortal>
-            <ComboboxContent class="verb-combobox-content" position="popper" :side-offset="6" :avoid-collisions="true">
-              <ComboboxEmpty class="verb-combobox-empty">Ничего не найдено</ComboboxEmpty>
-              <ComboboxItem
-                v-for="verb in filteredVerbs"
-                :key="verb.lemma"
-                :value="verb"
-                :text-value="`${verb.lemma} ${verb.meaning}`"
-                class="verb-combobox-item"
-              >
-                <span class="verb-option-title"><span class="verb-option-greek" lang="el">{{ verb.lemma }}</span><span aria-hidden="true"> — </span><span>{{ verb.meaning }}</span></span>
-                <span class="verb-option-reading">≈ {{ approximateReading(verb.lemma) }}</span>
-              </ComboboxItem>
-            </ComboboxContent>
-          </ComboboxPortal>
-        </ComboboxRoot>
-        <nav v-if="selectedVerb" class="verb-navigation" aria-label="Перейти к другому глаголу">
-          <button type="button" :disabled="selectedVerbIndex === 0" @click="selectPreviousVerb"><span aria-hidden="true">←</span> Предыдущий</button>
-          <span class="verb-position" aria-live="polite">{{ verbPosition }}</span>
-          <button type="button" :disabled="selectedVerbIndex === verbs.length - 1" @click="selectNextVerb">Следующий <span aria-hidden="true">→</span></button>
-        </nav>
+    <Card class="verb-picker">
+      <div class="verb-search">
+        <label for="verb-search">Глагол</label>
+        <Combobox id="verb-search" v-model="selectedLemma" v-model:pending="pending" :groups="groups"
+          :search="findVerbs" placeholder="Лемма, перевод или форма" clearable popover>
+          <template #option="{ option }">
+            <span v-if="entries.get(option.value)" class="verb-option">
+              <strong lang="el">{{ option.label }}</strong>
+              <span lang="ru">{{ entries.get(option.value)?.verb.meaning }}</span>
+              <small lang="ru">≈ {{ entries.get(option.value)?.reading }}</small>
+            </span>
+          </template>
+        </Combobox>
       </div>
+      <nav class="verb-navigation" aria-label="Перейти к другому глаголу">
+        <Button type="button" variant="ghost" aria-label="Предыдущий глагол" :disabled="position === 0" @click="move(-1)">
+          <ArrowLeft :size="18" aria-hidden="true" /><span>Предыдущий</span>
+        </Button>
+        <span class="verb-position" aria-live="polite">{{ position + 1 }} из {{ verbs.length }}</span>
+        <Button type="button" variant="ghost" aria-label="Следующий глагол" :disabled="position === verbs.length - 1" @click="move(1)">
+          <span>Следующий</span><ArrowRight :size="18" aria-hidden="true" />
+        </Button>
+      </nav>
+    </Card>
 
-      <article v-if="selectedVerb" class="verb-card">
-        <header class="verb-card-heading">
-          <div>
-            <h2 lang="el">{{ selectedVerb.lemma }}</h2>
-            <span class="verb-reading">≈ {{ approximateReading(selectedVerb.lemma) }}</span>
-          </div>
-          <span class="verb-meaning">{{ selectedVerb.meaning }}</span>
-        </header>
-
-        <div class="tense-tabs" role="group" aria-label="Время глагола">
-          <button
-            v-for="[key, label] in tenseOptions"
-            :key="key"
-            type="button"
-            :aria-pressed="tense === key"
-            :class="{ 'is-active': tense === key }"
-            @click="tense = key"
-          >{{ label }}</button>
+    <Card class="verb-card">
+      <header class="verb-card-heading">
+        <div>
+          <h2 lang="el">{{ selectedVerb.lemma }}</h2>
+          <span class="verb-lemma-reading" lang="ru">≈ {{ selectedReading }}</span>
         </div>
+        <p class="verb-meaning" lang="ru">{{ selectedVerb.meaning }}</p>
+      </header>
 
-        <div v-if="tense === 'future' && selectedVerb.future.length > 1" class="future-tabs" role="group" aria-label="Вид будущего времени">
-          <button
-            v-for="form in selectedVerb.future"
-            :key="form.aspect"
-            type="button"
-            :aria-pressed="selectedFuture.aspect === form.aspect"
-            :class="{ 'is-active': selectedFuture.aspect === form.aspect }"
-            @click="futureAspect = form.aspect"
-          >{{ form.label }}</button>
-        </div>
+      <ToggleGroup :model-value="tense" :options="tenseOptions" label="Время глагола" class="verb-tense-options"
+        @update:model-value="setTense" />
+      <ToggleGroup v-if="tense === 'future' && futureOptions.length > 1"
+        :model-value="future.aspect" :options="futureOptions" label="Вид будущего времени" class="verb-future-options"
+        @update:model-value="setFuture" />
+      <VerbParadigm :label="tenseLabel" :forms="forms" />
 
-        <p v-if="tense === 'past' && selectedVerb.note" class="verb-note">{{ selectedVerb.note }}</p>
-        <p v-if="tense === 'future' && selectedFuture.note" class="verb-note">{{ selectedFuture.note }}</p>
+      <Alert v-if="futureNote && futureNote !== selectedVerb.note" class="verb-note">{{ futureNote }}</Alert>
+      <section v-if="selectedVerb.note" class="verb-usage" aria-labelledby="verb-usage-heading">
+        <h3 id="verb-usage-heading">Особенности употребления</h3>
+        <p class="verb-note">{{ selectedVerb.note }}</p>
+      </section>
 
-        <div class="verb-table-wrap">
-          <table class="verb-table">
-            <thead>
-              <tr>
-                <th scope="col">Лицо</th>
-                <th scope="col">{{ visibleTenseLabel }}</th>
-                <th scope="col">Примерное чтение</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(form, index) in visibleForms" :key="`${selectedVerb.lemma}-${tense}-${selectedFuture.aspect}-${index}`">
-                <td data-label="Лицо"><span lang="el" class="verb-person-greek">{{ VERB_PERSONS[index].greek }}</span><span class="verb-person-russian">{{ VERB_PERSONS[index].russian }}</span></td>
-                <td data-label="Форма" lang="el" class="verb-form">{{ form }}</td>
-                <td data-label="Чтение" class="verb-reading">≈ {{ approximateReading(form) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
+      <Button v-if="tense === 'present'" as-child variant="outline" class="verb-theory">
+        <RouterLink :to="{ name: 'theory-topic', params: { topicId: 'present-tense-verbs' } }">
+          <BookOpen :size="18" aria-hidden="true" />Глаголы в настоящем времени
+        </RouterLink>
+      </Button>
+    </Card>
 
-      <p v-else class="verb-empty-selection">Выберите глагол из списка, чтобы увидеть его формы.</p>
-
-      <p class="verbs-hint">Чтение дано приблизительно. Перед будущей формой ставится θα: длительное будущее показывает процесс или повторение, простое — действие как целое; у некоторых глаголов формы совпадают.</p>
-    </section>
+    <p class="verbs-hint">Чтение дано приблизительно. Перед будущей формой ставится θα: длительное будущее показывает процесс или повторение, простое — действие как целое; у некоторых глаголов формы совпадают.</p>
   </section>
 </template>
