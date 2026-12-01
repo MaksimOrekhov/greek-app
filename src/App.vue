@@ -29,6 +29,7 @@ const cloudPending = computed(() => planSyncPending.value || Boolean(collectionS
 
 <template>
   <div class="page-shell">
+    <div class="page-decoration" aria-hidden="true"><span>α</span><span>ω</span></div>
     <AppHeader>
       <AccountPanel
         :configured="cloudConfigured"
@@ -75,3 +76,21 @@ const cloudPending = computed(() => planSyncPending.value || Boolean(collectionS
     </footer>
   </div>
 </template>
+
+<style scoped>
+.page-decoration {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color: rgb(105 121 92 / 10%);
+  pointer-events: none;
+}
+.page-decoration span { position: absolute; font: italic 230px/1 Georgia, serif; }
+.page-decoration span:first-child { inset: 33% auto auto 2.5%; transform: rotate(-13deg); }
+.page-decoration span:last-child { inset: auto 3% 13% auto; font-size: 200px; transform: rotate(9deg); }
+@media (max-width: 600px) {
+  .page-decoration span { font-size: 135px; }
+  .page-decoration span:first-child { left: -35px; top: 39%; }
+  .page-decoration span:last-child { right: -27px; bottom: 18%; font-size: 135px; }
+}
+</style>

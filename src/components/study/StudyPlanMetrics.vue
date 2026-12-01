@@ -28,7 +28,7 @@ defineProps<{ completed: number; reviewGoal: number; newCount: number; newLimit:
 </template>
 
 <style scoped>
-.study-metrics { padding: var(--ui-space-3); }
+.study-metrics { padding: 4px 1px; border: 0; background: transparent; }
 .study-metrics dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;

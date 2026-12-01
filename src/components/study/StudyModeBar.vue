@@ -32,7 +32,7 @@ const modes = [
         v-for="item in modes"
         :key="item.id"
         type="button"
-        :variant="(portion?.mode ?? 'today') === item.id ? 'primary' : 'ghost'"
+        variant="ghost"
         :aria-pressed="(portion?.mode ?? 'today') === item.id"
         @click="emit('select', item.id)"
       >
@@ -49,9 +49,14 @@ const modes = [
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-space-1);
-  border-radius: var(--ui-radius-panel);
+  border-radius: var(--ui-radius-control);
   padding: var(--ui-space-1);
   background: var(--muted);
+}
+.study-card-modes button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--ui-shadow-selection);
 }
 .study-card-modes button {
   flex: 1 1 min(100%, 5.625rem);
