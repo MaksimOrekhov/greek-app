@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, ChevronDown } from '@lucide/vue'
+import { shallowRef } from 'vue'
 import { SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from 'reka-ui'
 
 defineProps<{
@@ -7,23 +8,31 @@ defineProps<{
   labelledBy: string
   describedBy?: string
   disabled?: boolean
+  inline?: boolean
 }>()
 const model = defineModel<string>({ required: true })
+const open = shallowRef(false)
+
+function openOnClick(event: MouseEvent) {
+  if (event.button === 0 && !event.ctrlKey) open.value = true
+}
 </script>
 
 <template>
-  <SelectRoot v-model="model" :disabled="disabled">
+  <SelectRoot v-model="model" v-model:open="open" :disabled="disabled">
     <SelectTrigger
       class="ui-select-trigger"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
+      data-slot="select-trigger"
       data-ui-focus
+      @click="openOnClick"
     >
       <SelectValue>{{ options.find(option => option.value === model)?.label }}</SelectValue>
       <ChevronDown :size="18" aria-hidden="true" />
     </SelectTrigger>
-    <SelectPortal>
-      <SelectContent class="ui-choice-list ui-select-list" position="popper" :side-offset="4" :collision-padding="8">
+    <SelectPortal :disabled="inline">
+      <SelectContent class="ui-choice-list ui-select-list" position="popper" :side-offset="4" :collision-padding="8" :body-lock="!inline">
         <SelectViewport>
           <SelectItem v-for="option in options" :key="option.value" class="ui-choice-item" :value="option.value">
             <SelectItemText>{{ option.label }}</SelectItemText>
@@ -48,6 +57,7 @@ const model = defineModel<string>({ required: true })
   border-radius: var(--ui-radius-control);
   background: var(--surface);
   color: var(--foreground);
+  font: inherit;
   font-size: 1rem;
   text-align: start;
   overflow-wrap: anywhere;

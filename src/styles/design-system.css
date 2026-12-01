@@ -5,6 +5,9 @@
 @source '../components/layout';
 @source '../components/study';
 @source '../components/topics';
+@source '../components/dictionary';
+@source '../components/VocabularyDictionary.vue';
+
 @source '../pages/StudyTopicsPage.vue';
 @source '../pages/StudyTopicPage.vue';
 @source '../components/AccountPanel.vue';

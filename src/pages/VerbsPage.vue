@@ -10,6 +10,7 @@ import {
   ComboboxRoot,
   ComboboxTrigger,
 } from 'reka-ui'
+import { normalizeSearchText } from '../lib/searchNormalization'
 import { approximateReading, VERB_PERSONS, VERB_TENSES, verbs, type FutureAspect, type FutureForm, type VerbEntry, type VerbTense } from '../data/verbs'
 
 const selectedVerb = shallowRef<VerbEntry | null>(verbs[0])
@@ -25,9 +26,10 @@ const visibleForms = computed(() => selectedVerb.value
 const visibleTenseLabel = computed(() => tense.value === 'future' ? selectedFuture.value.label : selectedVerb.value?.pastLabel && tense.value === 'past' ? selectedVerb.value.pastLabel : VERB_TENSES[tense.value])
 const selectedVerbIndex = computed(() => selectedVerb.value ? verbs.indexOf(selectedVerb.value) : -1)
 const verbPosition = computed(() => `${String(selectedVerbIndex.value + 1).padStart(2, '0')} / ${String(verbs.length).padStart(2, '0')}`)
+const searchableVerbs = verbs.map(verb => normalizeSearchText(`${verb.lemma} ${verb.meaning} ${approximateReading(verb.lemma)}`))
 const filteredVerbs = computed(() => {
-  const query = searchTerm.value.trim().toLocaleLowerCase('ru')
-  return verbs.filter((verb) => !query || `${verb.lemma} ${verb.meaning} ${approximateReading(verb.lemma)}`.toLocaleLowerCase('ru').includes(query))
+  const query = normalizeSearchText(searchTerm.value)
+  return verbs.filter((_, index) => !query || searchableVerbs[index].includes(query))
 })
 
 function displayVerb(value: unknown): string {

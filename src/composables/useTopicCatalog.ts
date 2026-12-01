@@ -1,7 +1,8 @@
 import { computed, onMounted, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { words } from '../data/words'
-import { groupCategories, indexTopicWords, normalizeTopicQuery, searchTopics, type TopicGroupId } from '../lib/topicCatalog'
+import { groupCategories, indexTopicWords, searchTopics, type TopicGroupId } from '../lib/topicCatalog'
+import { normalizeSearchText } from '../lib/searchNormalization'
 import { studyThemes } from './studyCollectionState'
 import { planStorageScope } from './studyPlanState'
 
@@ -21,7 +22,7 @@ watch(planStorageScope, () => {
 export function useTopicCatalog(canStudy: () => boolean) {
   const collections = computed(() => canStudy() ? studyThemes.value.filter(theme => theme.kind === 'collection') : [])
   const groups = computed(() => groupCategories(studyThemes.value))
-  const searching = computed(() => Boolean(normalizeTopicQuery(query.value)))
+  const searching = computed(() => Boolean(normalizeSearchText(query.value)))
   const results = computed(() => searchTopics([
     ...(display.value !== 'categories' ? collections.value : []),
     ...(display.value !== 'mine' ? groups.value.flatMap(group => group.categories) : []),
