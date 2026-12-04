@@ -78,7 +78,6 @@ test('Study 2.3 keeps collection deletion ahead of offline renames and membershi
   assert.equal(mergeCollections(stale, deleted).words[a], undefined)
   assert.equal(mergeCollections(deleted, stale).words[b][first].value, true)
   assert.ok(buildStudyThemes(words, deleted).every(theme => theme.key !== `collection:${a}`))
-  assert.equal(words.length, 587)
 })
 
 test('Study 2.3 prioritizes focus over later across custom themes and built-in categories', () => {
@@ -141,14 +140,14 @@ test('Study 2.3 theme sessions share introductions, completed reviews and global
   assert.deepEqual(secondTheme.fresh, [])
 })
 
-test('Study 2.3 selects all 587 matching results once and changes frequency without overwriting priority', () => {
+test('Study 2.3 selects all matching dictionary results once and changes frequency without overwriting priority', () => {
   const entries = words.map(word => ({ ...word, status: 'new' as const, frequency: 'normal' as const, prioritized: false }))
   const filters = defaultDictionaryFilters()
   const selected = new Set(matchingDictionaryEntries(entries, filters, '').map(word => word.greek))
-  assert.equal(selected.size, 587)
+  assert.equal(selected.size, entries.length)
   const firstState: WordPreferences = { [first]: { priority: field(now - 1000) } }
   const change = batchWordPreferenceChanges(firstState, selected, { frequency: 'paused' }, now, () => uuid(101))
-  assert.equal(change.undo.length, 587)
+  assert.equal(change.undo.length, selected.size)
   assert.equal(change.patches[first].priority, undefined)
   const merged = mergeWordPreference(firstState[first], change.patches[first])
   assert.equal(merged.priority?.value, now - 1000)
@@ -235,7 +234,7 @@ test('Study 2.3 storage distinguishes trusted empty, local-only, guest and isola
   assert.deepEqual(parseCollections({ collections: { invalid: null } }), emptyCollections())
 })
 
-test('Study 2.3 sync batches 587 memberships and cancels before merging an old account response', async () => {
+test('Study 2.3 sync batches full-dictionary memberships and cancels before merging an old account response', async () => {
   const local = snapshot()
   local.words[a] = Object.fromEntries(words.map(word => [word.greek, field(true)]))
   const empty: CollectionRows = { collections: [], words: [], categories: [] }
@@ -249,7 +248,10 @@ test('Study 2.3 sync batches 587 memberships and cancels before merging an old a
     isActive: () => true,
   })
   assert.equal(loaded, true)
-  assert.deepEqual(sizes, [['collections', 2], ['words', 100], ['words', 100], ['words', 100], ['words', 100], ['words', 100], ['words', 89]])
+  const membershipCount = words.length + 2
+  const fullBatches = Array.from({ length: Math.floor(membershipCount / 100) }, () => ['words', 100])
+  const finalBatch = membershipCount % 100 ? [['words', membershipCount % 100]] : []
+  assert.deepEqual(sizes, [['collections', 2], ...fullBatches, ...finalBatch])
   assert.equal(pendingCollectionRows(local, local).words.length, 0)
   let active = true
   await synchronizeCollections({

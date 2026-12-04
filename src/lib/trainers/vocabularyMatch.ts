@@ -31,6 +31,10 @@ export const VOCABULARY_MATCH_CONFLICT_GROUPS: readonly (readonly string[])[] = 
   ['ωραία', 'καλά'],
   ['ωραία', 'εντάξει'],
   ['κύριος', 'κύριε'],
+  ['σερβιτόρος', 'γκαρσόνι'],
+  ['έπειτα', 'μετά'],
+  ['γυρίζω', 'στρίβω'],
+  ['όταν', 'πότε'],
 ]
 
 export const VOCABULARY_MATCH_SESSION_PAIR_COUNT = 20

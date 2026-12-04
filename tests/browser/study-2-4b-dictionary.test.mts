@@ -132,7 +132,7 @@ async function assertFits(page: Page, control?: Locator) {
 test('Shared search retains Greek and Russian stress and works within a personal topic', async t => {
   const { context, page, errors } = await openDictionary(1440, 900)
   t.after(() => context.close())
-  assert.equal(await page.locator('.dictionary-word-row').count(), 587)
+  assert.equal(await page.locator('.dictionary-word-row').count(), words.length)
   await snap(page, 'dictionary-1440')
   await page.setViewportSize({ width: 390, height: 844 })
   await snap(page, 'dictionary-390')
@@ -189,7 +189,7 @@ test('Dialog filters use Select and Combobox with a draft and independent remova
   assert.equal(await search(page).inputValue(), 'пэримэно')
   assert.equal(await page.locator('.dictionary-word-row').count(), 1)
   await button(page, 'Очистить поиск').click()
-  assert.equal(await page.locator('.dictionary-word-row').count(), 587)
+  assert.equal(await page.locator('.dictionary-word-row').count(), words.length)
   assert.deepEqual(errors, [])
 })
 
@@ -538,5 +538,103 @@ test('All-result selection covers temporary 1000- and 2000-word dictionaries', a
     await row(page, 'περιμένω').waitFor()
     await assertFits(page)
   }
+  assert.deepEqual(errors, [])
+})
+
+test('P81/W35 cards are searchable, fit mobile Study and enter the saved T5 rotation', async t => {
+  const { context, page, errors } = await openDictionary(390, 844)
+  t.after(() => context.close())
+  const added = words.slice(587)
+  const longestWord = added.reduce((a, b) => a.greek.length >= b.greek.length ? a : b)
+  const longestMeaning = added.reduce((a, b) => a.russian.length >= b.russian.length ? a : b)
+  const longestExample = added.reduce((a, b) => {
+    const length = (word: typeof a) => Math.max(...word.examples.map(({ greek }) => greek.length))
+    return length(a) >= length(b) ? a : b
+  })
+  for (const query of ['ηλιοθεραπεία', 'ηλιοθεραπεια', 'солнечные ванны', 'илиосэрапиа']) {
+    await search(page).fill(query)
+    await row(page, 'ηλιοθεραπεία').getByText('илиосэрапи́а', { exact: true }).waitFor()
+    await assertFits(page)
+  }
+
+  for (const category of new Set(added.map(word => word.category))) {
+    await page.goto(root + '#/topics/' + encodeURIComponent('category:' + category))
+    await page.getByRole('heading', { name: category, exact: true }).waitFor()
+    for (const card of added.filter(word => word.category === category)) await row(page, card.greek).waitFor()
+    await assertFits(page)
+  }
+
+  const sample = [...new Set([longestWord, longestMeaning, longestExample])]
+  const ids = sample.map(({ greek }) => greek)
+  const fixture = {
+    ...entries,
+    [key]: {
+      ...entries[key],
+      words: { ...entries[key].words, [lesson]: Object.fromEntries(ids.map(id => [id, field(true)])) },
+    },
+    [scope + 'settings']: { ...entries[scope + 'settings'], newLimit: ids.length },
+  }
+  await page.evaluate(data => {
+    for (const [storageKey, value] of Object.entries(data)) localStorage.setItem(storageKey, JSON.stringify(value))
+  }, fixture)
+  await page.addInitScript(() => {
+    const speech = window.speechSynthesis
+    const utterances: { text: string; lang: string }[] = []
+    Object.assign(window, { checkedUtterances: utterances })
+    speech.getVoices = () => []
+    speech.speak = utterance => {
+      utterances.push({ text: utterance.text, lang: utterance.lang })
+      utterance.dispatchEvent(new Event('start'))
+    }
+  })
+  await page.goto(root + '#/cards?theme=' + encodeURIComponent('collection:' + lesson))
+  await page.reload()
+  await page.getByRole('heading', { name: 'План на сегодня' }).waitFor()
+  await button(page, 'Начать занятие').click()
+  const face = page.locator('.flashcard .card-face:not([inert])')
+  const seen = new Set<string>()
+  for (const _card of sample) {
+    await face.locator('.word-text').waitFor()
+    const greek = (await face.locator('.word-text').textContent())!
+    const card = sample.find(entry => entry.greek === greek)!
+    assert.ok(card, greek)
+    seen.add(greek)
+    await assertFits(page)
+    assert.ok(await face.evaluate(node => node.scrollWidth <= node.clientWidth + 1))
+    await button(page, 'Прослушать: ' + greek).click()
+    await page.locator('.card-flip').click()
+    assert.equal(await face.locator('.word-text').textContent(), card.russian)
+    assert.ok(await face.evaluate(node => node.scrollWidth <= node.clientWidth + 1))
+    for (const example of card.examples) {
+      const phrase = page.locator('.example-item').filter({ has: page.getByText(example.greek, { exact: true }) })
+      await phrase.getByText(example.transliteration, { exact: true }).waitFor()
+      await phrase.getByText(example.russian, { exact: true }).waitFor()
+      assert.ok(await phrase.evaluate(node => node.scrollWidth <= node.clientWidth + 1))
+      await button(page, 'Прослушать пример: ' + example.greek).click()
+    }
+    await page.locator('.rating-good').click()
+  }
+  assert.deepEqual(seen, new Set(ids))
+  await page.getByText('Дневной лимит новых слов использован.', { exact: true }).waitFor()
+  const introduced = await stored(page, introductionsKey)
+  assert.deepEqual(Object.keys(introduced).sort(), [...ids].sort())
+  const spoken = await page.evaluate(() => (window as unknown as { checkedUtterances: { text: string; lang: string }[] }).checkedUtterances)
+  const expectedUtterances = sample.flatMap(card => [card.greek, ...card.examples.map(({ greek }) => greek)]).sort()
+  assert.deepEqual(spoken.map(({ text }) => text).sort(), expectedUtterances)
+  assert.ok(spoken.every(({ lang }) => lang === 'el-GR'))
+
+  const t5Key = 'greek-app:vocabulary-match:cycle:v1'
+  const original = words.slice(0, 587).map(({ greek }) => 'dictionary:' + greek)
+  await page.evaluate(({ t5Key, original }) => localStorage.setItem(t5Key, JSON.stringify({
+    version: 1, cycle: 0, order: original, completedIds: original,
+  })), { t5Key, original })
+  await page.goto(root + '#/trainers/vocabulary/match-pairs')
+  const options = page.locator('.match-column').last().locator('.match-option')
+  await options.first().waitFor()
+  const newWords = new Set(added.map(({ greek }) => greek))
+  const answers = await options.allTextContents()
+  assert.equal(answers.length, 4)
+  assert.ok(answers.every(answer => newWords.has(answer.trim())), answers.join(', '))
+  assert.deepEqual(await stored(page, introductionsKey), introduced)
   assert.deepEqual(errors, [])
 })
