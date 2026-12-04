@@ -66,6 +66,11 @@ const reviewedConflicts: readonly (readonly string[])[] = [
   ['καλά', 'ωραία'],
   ['εντάξει', 'ωραία'],
   ['κύριε', 'κύριος'],
+  ['σερβιτόρος', 'γκαρσόνι'],
+  ['έπειτα', 'μετά'],
+  ['γυρίζω', 'στρίβω'],
+  ['όταν', 'πότε'],
+  ['μόνος', 'ένα'],
 ]
 
 function independentlyAmbiguous(left: TrainerPair, right: TrainerPair): boolean {
@@ -139,6 +144,11 @@ test('independent semantic cases stay out of the same round while the generator 
     ['ωραία', 'εντάξει'],
     ['στην', 'σε'],
     ['επάνω', 'στο'],
+    ['σερβιτόρος', 'γκαρσόνι'],
+    ['έπειτα', 'μετά'],
+    ['γυρίζω', 'στρίβω'],
+    ['όταν', 'πότε'],
+    ['μόνος', 'ένα'],
   ] as const
   const allReviewedGreek = new Set(reviewedConflicts.flat())
 
@@ -264,13 +274,14 @@ test('the shared T1 engine accepts correct pairs, rejects wrong pairs and report
 
 test('completed sessions rotate through every dictionary entry before a new cycle', () => {
   const pairs = adaptWordsToTrainerPairs(words)
-  assert.equal(pairs.length, 587)
+  assert.equal(pairs.length, words.length)
   const pairIds = pairs.map((pair) => pair.id)
   let history = createVocabularyMatchHistory(pairIds, seededRandom(100))
   const visited = new Set<string>()
   let sessionCount = 0
 
-  while (visited.size < pairs.length && sessionCount < 30) {
+  const sessionLimit = Math.ceil(pairs.length / VOCABULARY_MATCH_SESSION_PAIR_COUNT) + 2
+  while (visited.size < pairs.length && sessionCount < sessionLimit) {
     const selected = selectVocabularyMatchPairs(pairs, history, seededRandom(1000 + sessionCount))
     const session = createTrainerSession('vocabulary-match', selected, seededRandom(2000 + sessionCount))
     for (const round of session.rounds) {
@@ -288,7 +299,7 @@ test('completed sessions rotate through every dictionary entry before a new cycl
   }
 
   assert.equal(visited.size, pairs.length)
-  assert.ok(sessionCount <= Math.ceil(pairs.length / 20) + 2)
+  assert.ok(sessionCount <= sessionLimit)
 })
 
 test('history reconciles added and removed words and tolerates invalid or inaccessible storage', () => {
@@ -380,4 +391,27 @@ test('the dedicated route resolves outside the ordinary topic route and the page
   assert.match(results, /heading\.value\?\.focus\(\)/)
   assert.match(catalog, /Соедини пары: весь словарь/)
   assert.match(catalog, /route: 'trainer-vocabulary-match-pairs'/)
+})
+
+test('the P81/W35 words enter the saved P73/W34 rotation as unseen cards', () => {
+  const originalIds = adaptWordsToTrainerPairs(words.slice(0, 587)).map(({ id }) => id)
+  const pairs = adaptWordsToTrainerPairs(words)
+  const ids = pairs.map(({ id }) => id)
+  const added = new Set(ids.slice(originalIds.length))
+  const saved = { ...createVocabularyMatchHistory(originalIds, seededRandom(15)), completedIds: originalIds }
+  let history = loadVocabularyMatchHistory(ids, seededRandom(16), {
+    getItem: () => JSON.stringify(saved),
+    setItem: () => undefined,
+  })
+  assert.deepEqual(history.completedIds, originalIds)
+  assert.deepEqual(history.order.slice(0, originalIds.length), saved.order)
+  assert.deepEqual(new Set(history.order.slice(originalIds.length)), added)
+
+  const visited = new Set<string>()
+  for (let launch = 0; launch < 3; launch += 1) {
+    const selected = selectVocabularyMatchPairs(pairs, history, seededRandom(17 + launch))
+    for (const item of selected) if (added.has(item.id)) visited.add(item.id)
+    history = completeVocabularyMatchCycleItems(history, selected.map(({ id }) => id), ids, seededRandom(20 + launch))
+  }
+  assert.deepEqual(visited, added)
 })

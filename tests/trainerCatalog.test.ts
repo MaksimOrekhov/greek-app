@@ -51,7 +51,7 @@ test('trainer progress uses position and separate errors with actual session len
   })
 })
 
-// SHA-256 from the accepted 6a6fff2 main build.
+// Trainer bank digests from the accepted 6a6fff2 build. The dictionary digest includes P81/W35.1.
 const originalBanks = [
   ['src/data/trainers/generation/fillGapContent.ts', 'd1b4bd00c34dbf3483a67d107466ea409f54d172f30f34c88a56b5aa150b39d4'],
   ['src/data/trainers/generation/verifiedContent.ts', '8d5458f7a8db86ab421bace050e0f3d4c001f6c73625ae9fd76bbe44802ac966'],
@@ -63,7 +63,7 @@ const originalBanks = [
   ['src/data/trainers/dialogueQuestions.ts', '169bf85f696f72f47aa75ebf04d7e6b748bcbb761594397d936d2866a9f4c768'],
   ['src/data/trainers/readingTexts.ts', '717a9c6021be50bc515b95e693ec302d65023adf601266ac9ffc9302bbc1bc39'],
   ['src/data/trainers/verifiedArticleNouns.ts', '1d724eb9df76cf768c9870246c8e72e71bf09bf3a211a3a820ca82e60aebc673'],
-  ['src/data/words.ts', '75c2834bde59106e47f8798f46dbe7da2e65bddbd431728c4cfa6040b8436b68'],
+  ['src/data/words.ts', 'ce13ecb01e5781f14aa30993fe45448a4d8910c6737e55513f17aa67212ccbed'],
 ] as const
 
 test('trainer content, generator source tables and dictionary remain byte for byte identical', () => {
