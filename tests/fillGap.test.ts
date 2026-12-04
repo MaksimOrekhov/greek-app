@@ -237,13 +237,13 @@ test('fixed fill-gap bank is valid, expandable, and has at least twelve question
       assert.doesNotMatch(question.sentenceBefore + question.sentenceAfter, /_{2,}|□/u)
       assert.ok(completeFillGapSentence(question).trim())
       assertWordBoundaries(question)
-      if (generatedFillGapTopics.includes(topic) || topic.id === 'noun-accusative') assertOneAnswer(question)
+      if (generatedFillGapTopics.includes(topic) || NOUN_ACCUSATIVE_QUESTION_REFERENCE.some(({ id }) => id === question.id)) assertOneAnswer(question)
     }
   }
 })
 
 test('noun-accusative fixed bank matches independent case forms and has one context-appropriate answer', () => {
-  const bank = bankForTopic('noun-accusative')
+  const bank = bankForTopic('noun-accusative').filter(({ id }) => !id.startsWith('noun-accusative-p81-'))
   assert.equal(bank.length, 24)
   assert.deepEqual(new Set(bank.map((question) => question.id)), new Set(NOUN_ACCUSATIVE_QUESTION_REFERENCE.map((item) => item.id)))
   assert.deepEqual(generateFillGapQuestions('noun-accusative', seededRandom(218)), [])

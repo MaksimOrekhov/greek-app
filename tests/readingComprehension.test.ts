@@ -50,10 +50,10 @@ class MemoryStorage implements ReadingHistoryStorage {
 
 test('T7 bank matches its reviewed counts and keeps evidence inside each passage', () => {
   assert.equal(readingTexts.length, READING_TEXT_COUNT)
-  assert.equal(READING_TEXT_COUNT, 25)
-  assert.equal(readingTexts.filter((text) => text.level === 'A1').length, 14)
-  assert.equal(readingTexts.filter((text) => text.level === 'A2').length, 11)
-  assert.equal(readingTexts.flatMap((text) => text.questions).length, 75)
+  assert.equal(READING_TEXT_COUNT, 30)
+  assert.equal(readingTexts.filter((text) => text.level === 'A1').length, 16)
+  assert.equal(readingTexts.filter((text) => text.level === 'A2').length, 14)
+  assert.equal(readingTexts.flatMap((text) => text.questions).length, 90)
   assert.ok(readingTexts.filter((text) => text.level === 'A1').length >= 8)
   assert.ok(readingTexts.filter((text) => text.level === 'A2').length >= 9)
   assert.equal(new Set(readingTexts.map((text) => text.id)).size, READING_TEXT_COUNT)
@@ -252,10 +252,10 @@ test('T7.1 targeted content corrections keep questions independent and evidence 
     ]),
   )
   assert.deepEqual(skillCounts, {
-    'cause-effect': 11,
+    'cause-effect': 14,
     purpose: 4,
-    sequence: 5,
-    'specific-information': 55,
+    sequence: 6,
+    'specific-information': 66,
   })
 })
 
@@ -530,7 +530,7 @@ test('T7 history is versioned, bounded, reconciles removed content, and tolerate
   assert.doesNotThrow(() => createReadingSession(readingTexts, seeded(5), emptyReadingHistory()))
 })
 
-test('100 fixed seeds and fourteen history-backed sessions cover the bank without within-session repeats', () => {
+test('100 fixed seeds and eighteen history-backed sessions cover the bank without within-session repeats', () => {
   for (let seed = 0; seed < 100; seed += 1) {
     const session = createReadingSession(readingTexts, seeded(seed + 1000))
     assert.equal(new Set(session.rounds.map((round) => round.text.id)).size, 5)
@@ -544,7 +544,7 @@ test('100 fixed seeds and fourteen history-backed sessions cover the bank withou
   let repeatsInsideSession = 0
   const levelCoverage = new Set<string>()
   const genreCoverage = new Set<string>()
-  for (let launch = 0; launch < 14; launch += 1) {
+  for (let launch = 0; launch < 18; launch += 1) {
     let session = createReadingSession(readingTexts, random, history)
     const selectedTextIds = session.rounds.map((round) => round.text.id)
     repeatsInsideSession += selectedTextIds.length - new Set(selectedTextIds).size
@@ -569,16 +569,16 @@ test('100 fixed seeds and fourteen history-backed sessions cover the bank withou
   assert.deepEqual(levelCoverage, new Set(['A1', 'A2']))
   assert.equal(genreCoverage.size, Object.keys(readingGenreLabels).length)
   assert.equal(repeatsInsideSession, 0)
-  assert.equal([...textOccurrences.values()].reduce((sum, count) => sum + count - 1, 0), 70 - READING_TEXT_COUNT)
+  assert.equal([...textOccurrences.values()].reduce((sum, count) => sum + count - 1, 0), 90 - READING_TEXT_COUNT)
 })
 
-test('history rotation covers the full text bank within seven sessions across 100 fixed seeds', () => {
+test('history rotation covers the full text bank within ten sessions across 100 fixed seeds', () => {
   for (let seed = 0; seed < 100; seed += 1) {
     let history = emptyReadingHistory()
     const random = seeded(seed + 7000)
     const seenTextIds = new Set<string>()
 
-    for (let launch = 0; launch < 7; launch += 1) {
+    for (let launch = 0; launch < 10; launch += 1) {
       let session = createReadingSession(readingTexts, random, history)
       for (let roundIndex = 0; roundIndex < 5; roundIndex += 1) {
         const round = session.rounds[session.currentRoundIndex]!
@@ -592,7 +592,7 @@ test('history rotation covers the full text bank within seven sessions across 10
       }
     }
 
-    assert.equal(seenTextIds.size, READING_TEXT_COUNT, `Seed ${seed} did not cover every text in seven sessions`)
+    assert.equal(seenTextIds.size, READING_TEXT_COUNT, `Seed ${seed} did not cover every text in ten sessions`)
   }
 })
 

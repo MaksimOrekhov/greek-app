@@ -693,4 +693,107 @@ export const dialogueQuestions: DialogueQuestion[] = [
     ],
     correctOptionId: 'six', explanation: 'Нужно определить, о ком спрашивают. Дочь младше и ей шесть лет.',
   },
+  {
+    id: 'd-p81-split-bill', level: 'A2', categoryId: 'politeness-requests', situationId: 'p81-split-bill', intentId: 'request-one-bill-for-table', replySpeaker: 'Σοφία',
+    context: [
+      { speaker: 'Σοφία', greek: 'Θέλουμε τον λογαριασμό, παρακαλώ.', translation: 'Принесите счёт, пожалуйста.' },
+      { speaker: 'Σερβιτόρος', greek: 'Έναν λογαριασμό για τους δυο σας ή δύο χωριστά;', translation: 'Один счёт на двоих или два отдельных?' },
+    ],
+    options: [
+      { id: 'one', greek: 'Έναν για τους δυο μας, παρακαλώ.', translation: 'Один на двоих, пожалуйста.', explanation: 'София отвечает на уточнение официанта. Δυο μας означает «нас двоих».' },
+      { id: 'pay', greek: 'Έχω μόνο πέντε ευρώ.', translation: 'У меня только пять евро.', explanation: 'Реплика сообщает, сколько у Софии денег. Официант спрашивает, сколько нужно счетов.' },
+      { id: 'change', greek: 'Μπορείτε να μας φέρετε τον κατάλογο;', translation: 'Вы можете принести нам меню?', explanation: 'София уже закончила обед и попросила счёт. Меню было бы новой просьбой, а вопрос официанта остался бы без ответа.' },
+    ],
+    correctOptionId: 'one', explanation: 'Официант уточняет, как оформить счёт. Подходит ответ, который выбирает один из его вариантов.',
+  },
+  {
+    id: 'd-p81-vegetarian-replacement', level: 'A2', categoryId: 'everyday-talk', situationId: 'p81-vegetarian-replacement', intentId: 'choose-meat-free-replacement', replySpeaker: 'Άρης',
+    context: [
+      { speaker: 'Άρης', greek: 'Δεν τρώω κρέας. Έχετε σαλάτα;', translation: 'Я не ем мяса. У вас есть салат?' },
+      { speaker: 'Σερβιτόρος', greek: 'Σαλάτα δεν έχουμε σήμερα. Έχουμε τυρόπιτα και κοτόπουλο.', translation: 'Салата сегодня нет. Есть пирог с сыром и курица.' },
+    ],
+    options: [
+      { id: 'chicken', greek: 'Τότε θα πάρω το κοτόπουλο.', translation: 'Тогда я возьму курицу.', explanation: 'Ответ противоречит условию гостя: он не ест мяса.' },
+      { id: 'salad', greek: 'Μια σαλάτα, παρακαλώ.', translation: 'Один салат, пожалуйста.', explanation: 'Салата сегодня нет, гость уже получил этот ответ.' },
+      { id: 'vegetables', greek: 'Τότε μια τυρόπιτα, παρακαλώ.', translation: 'Тогда пирог с сыром, пожалуйста.', explanation: 'Из двух доступных блюд по просьбе гостя подходит пирог с сыром.' },
+    ],
+    correctOptionId: 'vegetables', explanation: 'Арис не ест мяса. Из предложенных блюд ему подходит пирог с сыром.',
+  },
+  {
+    id: 'd-p81-side-on-other-plate', level: 'A2', categoryId: 'everyday-talk', situationId: 'p81-side-on-other-plate', intentId: 'request-side-separately', replySpeaker: 'Άννα',
+    context: [
+      { speaker: 'Άννα', greek: 'Θέλω το ψάρι. Θέλω και πατάτες, αλλά σε άλλο πιάτο.', translation: 'Я хочу рыбу. И ещё хочу картошку, но на другой тарелке.' },
+      { speaker: 'Σερβιτόρος', greek: 'Λοιπόν, βάζω τις πατάτες μαζί με το ψάρι;', translation: 'Так, положить картошку вместе с рыбой?' },
+    ],
+    options: [
+      { id: 'skip', greek: 'Όχι, δε θέλω καθόλου πατάτες.', translation: 'Нет, я совсем не хочу картошку.', explanation: 'Анна просит картошку. Она уточняет способ подачи.' },
+      { id: 'separate', greek: 'Όχι, τις πατάτες σε άλλο πιάτο, παρακαλώ.', translation: 'Нет, картошку на другой тарелке, пожалуйста.', explanation: 'Реплика повторяет просьбу подать картошку отдельно.' },
+      { id: 'together', greek: 'Ναι, βάλτε τα όλα στο ίδιο πιάτο.', translation: 'Да, положите всё на одну и ту же тарелку.', explanation: 'Это противоположно просьбе Анны о другой тарелке.' },
+    ],
+    correctOptionId: 'separate', explanation: 'Анна хочет картошку и просит подать её на другой тарелке.',
+  },
+  {
+    id: 'd-p81-pass-the-pepper', level: 'A1', categoryId: 'politeness-requests', situationId: 'p81-pass-the-pepper', intentId: 'offer-nearby-seasoning', replySpeaker: 'Μάριος',
+    context: [
+      { speaker: 'Νίκη', greek: 'Μάριε, δίπλα σου είναι το πιπέρι. Μου το δίνεις, σε παρακαλώ;', translation: 'Мариос, рядом с тобой перец. Передашь его мне, пожалуйста?' },
+    ],
+    options: [
+      { id: 'pepper', greek: 'Ορίστε το πιπέρι.', translation: 'Вот, пожалуйста, перец.', explanation: 'Просьба выполнена, передан именно перец.' },
+      { id: 'salt', greek: 'Ορίστε το αλάτι.', translation: 'Вот, пожалуйста, соль.', explanation: 'Соль тоже приправа, но Ники просит перец.' },
+      { id: 'location', greek: 'Το πιπέρι δεν είναι εδώ.', translation: 'Перца здесь нет.', explanation: 'Это противоречит сообщению, что перец стоит рядом.' },
+    ],
+    correctOptionId: 'pepper', explanation: 'Мариос передаёт перец, который стоит рядом с ним.',
+  },
+  {
+    id: 'd-p81-phone-for-sister', level: 'A2', categoryId: 'everyday-talk', situationId: 'p81-phone-for-sister', intentId: 'relay-callback-request', replySpeaker: 'Πάνος',
+    context: [
+      { speaker: 'Εύα', greek: 'Γεια σου, Πάνο. Είναι εκεί η Άννα;', translation: 'Привет, Панос. Анна у тебя?' },
+      { speaker: 'Πάνος', greek: 'Όχι, είναι στη δουλειά.', translation: 'Нет, она на работе.' },
+      { speaker: 'Εύα', greek: 'Μπορείς να της πεις να μου τηλεφωνήσει όταν γυρίσει;', translation: 'Можешь сказать ей, чтобы она позвонила мне, когда вернётся?' },
+    ],
+    options: [
+      { id: 'own', greek: 'Ναι, θα μου τηλεφωνήσεις όταν γυρίσεις.', translation: 'Да, ты позвонишь мне, когда вернёшься.', explanation: 'В этой реплике Панос говорит, что Ева позвонит ему. По просьбе Евы звонить должна Анна.' },
+      { id: 'now', greek: 'Ναι, είναι δίπλα μου τώρα. Σου τη δίνω.', translation: 'Да, она сейчас рядом. Передаю ей трубку.', explanation: 'Панос уже сказал, что Анна на работе, поэтому сейчас передать ей трубку нельзя.' },
+      { id: 'relay', greek: 'Ναι, θα της το πω όταν γυρίσει.', translation: 'Да, я ей скажу, когда она вернётся.', explanation: 'Панос обещает передать Анне просьбу Евы, когда Анна вернётся.' },
+    ],
+    correctOptionId: 'relay', explanation: 'Панос сообщает, что Анна на работе. Он соглашается передать ей просьбу позвонить Еве, когда Анна вернётся.',
+  },
+  {
+    id: 'd-p81-meeting-landmark', level: 'A1', categoryId: 'plans-time', situationId: 'p81-meeting-landmark', intentId: 'verify-tavern-landmark', replySpeaker: 'Δανάη',
+    context: [
+      { speaker: 'Δανάη', greek: 'Λοιπόν, το βράδυ θα είμαστε στην ταβέρνα απέναντι από την πλατεία.', translation: 'Итак, вечером мы будем в таверне напротив площади.' },
+      { speaker: 'Μάνος', greek: 'Στην άλλη, δίπλα στο μουσείο;', translation: 'В другой, рядом с музеем?' },
+    ],
+    options: [
+      { id: 'time-only', greek: 'Στις οκτώ το βράδυ.', translation: 'В восемь вечера.', explanation: 'Время не помогает выбрать из двух разных таверн.' },
+      { id: 'correct-place', greek: 'Όχι, σ’ αυτήν απέναντι από την πλατεία.', translation: 'Нет, в той, что напротив площади.', explanation: 'Απέναντι από την πλατεία — согласованный ориентир.' },
+      { id: 'near-museum', greek: 'Ναι, δίπλα στο μουσείο, όπως είπα.', translation: 'Да, рядом с музеем, как я сказала.', explanation: 'Даная называла площадь, а не музей.' },
+    ],
+    correctOptionId: 'correct-place', explanation: 'Даная уточняет ориентир. Друзья уже договорились о таверне напротив площади.',
+  },
+  {
+    id: 'd-p81-weekend-company', level: 'A2', categoryId: 'plans-time', situationId: 'p81-weekend-company', intentId: 'accept-invitation-when-not-alone', replySpeaker: 'Μυρτώ',
+    context: [
+      { speaker: 'Μυρτώ', greek: 'Το Σάββατο έρχομαι μαζί σας μόνο αν έρθει κι ο Πέτρος.', translation: 'В субботу я пойду с вами, только если Петрос тоже придёт.' },
+      { speaker: 'Ίκαρος', greek: 'Ναι, ο Πέτρος έρχεται σίγουρα μαζί μας.', translation: 'Да, Петрос точно пойдёт с нами.' },
+    ],
+    options: [
+      { id: 'join', greek: 'Ωραία, τότε έρχομαι κι εγώ.', translation: 'Хорошо, тогда я тоже приду.', explanation: 'Её условие выполнено: Петрос идёт.' },
+      { id: 'misheard', greek: 'Κρίμα που δεν έρχεται ο Πέτρος.', translation: 'Жаль, что Петрос не придёт.', explanation: 'Икарос подтвердил, что Петрос придёт.' },
+      { id: 'wrong-day', greek: 'Ωραία, τα λέμε την Κυριακή.', translation: 'Хорошо, увидимся в воскресенье.', explanation: 'В разговоре договорились о субботе.' },
+    ],
+    correctOptionId: 'join', explanation: 'Мирто готова пойти, если придёт Петрос. Собеседник подтверждает, что Петрос с ними.',
+  },
+  {
+    id: 'd-p81-stay-by-sea', level: 'A2', categoryId: 'places-travel', situationId: 'p81-stay-by-sea', intentId: 'choose-seaside-activity-without-swim', replySpeaker: 'Ίριδα',
+    context: [
+      { speaker: 'Λουκάς', greek: 'Θέλω να πάω στη θάλασσα, αλλά δεν κάνω μπάνιο σήμερα. Τι μπορούμε να κάνουμε εκεί;', translation: 'Я хочу пойти к морю, но сегодня не купаюсь. Что мы можем там поделать?' },
+    ],
+    options: [
+      { id: 'swim', greek: 'Μπορούμε να κολυμπήσουμε μαζί.', translation: 'Можем искупаться вместе.', explanation: 'Лукас сказал, что сегодня не купается.' },
+      { id: 'home', greek: 'Μένουμε σπίτι και βλέπουμε τηλεόραση.', translation: 'Останемся дома и посмотрим телевизор.', explanation: 'Лукас спрашивает, чем заняться у моря. Слово εκεί относится к морю.' },
+      { id: 'walk', greek: 'Μπορούμε να πάμε μια βόλτα δίπλα στη θάλασσα.', translation: 'Можем прогуляться вдоль моря.', explanation: 'Прогулка у моря подходит, купаться для неё не нужно.' },
+    ],
+    correctOptionId: 'walk', explanation: 'Ирида предлагает прогулку вдоль моря. Гость хочет к морю, но не хочет купаться.',
+  },
 ]

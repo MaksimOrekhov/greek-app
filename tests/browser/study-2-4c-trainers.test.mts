@@ -19,11 +19,12 @@ import { VERIFIED_ORDER_PRICES } from '../../src/data/trainers/orderItemsContent
 import { orderItemsQuestions } from '../../src/data/trainers/orderItemsQuestions.ts'
 import { buildOrderItemsExplanation, type OrderItemsItem, type OrderItemsQuestion } from '../../src/lib/trainers/orderItems/orderItems.ts'
 import { adaptWordsToTrainerPairs } from '../../src/lib/trainers/vocabularyMatch.ts'
+import { createFillGapSession } from '../../src/lib/trainers/fillGap/fillGapSession.ts'
 import { VOCABULARY_MATCH_HISTORY_KEY } from '../../src/lib/trainers/vocabularyMatchHistory.ts'
 import { ORDER_ITEMS_HISTORY_STORAGE_KEY } from '../../src/lib/trainers/orderItems/orderItemsHistory.ts'
-import { DIALOGUE_HISTORY_KEY } from '../../src/lib/trainers/dialogue/dialogueHistory.ts'
+import { DIALOGUE_HISTORY_KEY, emptyDialogueQuestionHistory, rememberDialogueQuestions } from '../../src/lib/trainers/dialogue/dialogueHistory.ts'
 import { READING_HISTORY_KEY } from '../../src/lib/trainers/readingComprehension/readingHistory.ts'
-import { ARTICLE_GENDER_HISTORY_KEY } from '../../src/lib/trainers/articleGender/articleGenderHistory.ts'
+import { ARTICLE_GENDER_HISTORY_KEY, createArticleGenderHistory } from '../../src/lib/trainers/articleGender/articleGenderHistory.ts'
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core')
 const seed = 261
@@ -223,7 +224,7 @@ test('trainer catalog preserves query, multiple sections, scroll, and only links
   await page.setViewportSize({ width: 390, height: 670 })
   const search = page.getByRole('textbox', { name: 'Поиск по темам', exact: true })
   assert.equal(await page.locator('.trainer-standalone-card').count(), 4)
-  assert.equal(await page.locator('.trainer-topic-card').count(), 12)
+  assert.equal(await page.locator('.trainer-topic-card').count(), 15)
   await search.fill('  ЕИМАI  ')
   await page.getByText('По запросу ничего не найдено.').waitFor()
   await search.fill('ΕΙΜΑΙ')
@@ -282,12 +283,12 @@ test('trainer catalog preserves query, multiple sections, scroll, and only links
 const pairsForTheme = trainerPairSets['directions-and-movement'].pairs
 const pairsForDictionary = adaptWordsToTrainerPairs(words)
 
-async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fromRight = false) {
+async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fromRight = false, themePairs = pairsForTheme) {
   const available = page.locator('.match-column').first().locator('.match-option:not(:disabled) .match-option-label')
   const prompt = (await available.first().textContent())!
   const right = page.locator('.match-column').last().locator('.match-option:not(:disabled) .match-option-label')
   const choices = await right.allTextContents()
-  const matching = (dictionary ? pairsForDictionary : pairsForTheme).filter(pair => pair.prompt === prompt && choices.includes(pair.answer))
+  const matching = (dictionary ? pairsForDictionary : themePairs).filter(pair => pair.prompt === prompt && choices.includes(pair.answer))
   assert.equal(matching.length, 1, prompt + ' / ' + choices.join(', '))
   const answer = matching[0]!.answer
   const promptButton = available.first().locator('..')
@@ -440,11 +441,11 @@ test('T2 completes a session, distinguishes missed and incorrectly selected choi
   assert.deepEqual(errors, [])
 })
 
-async function gapQuestion(page: Page) {
+async function gapQuestion(page: Page, topic = 'object-pronouns') {
   const hint = await page.locator('.fill-gap-hint').textContent()
   const pieces = await page.locator('.sentence-line > span:not(.sentence-gap)').allTextContents()
   const question = trainerFillGapQuestions.find(item =>
-    item.topicId === 'object-pronouns' && item.hint === hint
+    item.topicId === topic && item.hint === hint
     && item.sentenceBefore === pieces[0] && item.sentenceAfter === pieces[1])
   assert.ok(question, hint + ' / ' + pieces.join('…'))
   return question
@@ -557,6 +558,7 @@ test('T4 completes a session with 44 px controls, removal focus, reset, no numer
 })
 
 async function dialogueFixture(page: Page) {
+  await page.locator('.dialogue-transcript .dialogue-greek').first().waitFor()
   const spoken = await page.locator('.dialogue-transcript .dialogue-greek').allTextContents()
   const item = dialogueQuestions.find(q => q.context.map(line => line.greek).join('\n') === spoken.join('\n'))
   assert.ok(item, spoken.join(' '))
@@ -601,6 +603,7 @@ test('T6 completes a session, uses the reply speaker, and reveals all translatio
 })
 
 async function readingFixture(page: Page) {
+  await page.locator('.reading-source p').first().waitFor()
   const paragraphs = await page.locator('.reading-source p').allTextContents()
   const text = readingTexts.find(item => item.greek.split(/\n\s*\n/).join('\n') === paragraphs.join('\n'))
   assert.ok(text, paragraphs.join(' '))
@@ -864,4 +867,166 @@ test('catalog and complex states of all eight trainers fit eight widths at 100% 
       assert.deepEqual(errors, [], kind)
     } finally { await context.close() }
   }
+})
+
+test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', async t => {
+  const { context, page, before, errors } = await setup()
+  t.after(() => context.close())
+  for (const id of ['basic-prepositions', 'time-frequency-and-reason', 'noun-genitive']) {
+    await open(page, '/trainers/' + id)
+    const seenAnswers = new Set<string>()
+    for (let round = 1; round <= 5; round += 1) {
+      for (const answer of await page.locator('.match-column').last().locator('.match-option-label').allTextContents()) {
+        seenAnswers.add(answer)
+      }
+      for (let pair = 0; pair < 4; pair += 1) {
+        await matchPair(page, false, false, false, trainerPairSets[id].pairs)
+      }
+      await button(page, round === 5 ? 'Показать результат' : 'Следующий раунд').press('Enter')
+    }
+    if (id === 'time-frequency-and-reason') {
+      for (const answer of ['Πηγαίνετε ποτέ στην Κρήτη;', 'Τρως ποτέ χταπόδι;', 'Πρώτα πηγαίνω ευθεία, έπειτα στρίβω αριστερά.']) {
+        assert.ok(seenAnswers.has(answer), answer)
+      }
+    }
+    await results(page, { 'Найдено пар': '20 из 20', 'Пары без ошибок': '20 из 20',
+      'Ошибочные попытки': 0, 'Завершённые раунды': '5 из 5' })
+  }
+  for (const id of [
+    'basic-prepositions', 'time-frequency-and-reason', 'noun-genitive',
+    'noun-accusative', 'object-pronouns', 'present-tense-actions',
+  ]) {
+    const longest = trainerFillGapQuestions.filter(q => q.topicId === id && q.id.includes('-p81-'))
+      .sort((a, b) => b.hint.length + completeFillGapSentence(b).length - a.hint.length - completeFillGapSentence(a).length)[0]!
+    const reviewedSuffixes = id === 'noun-accusative'
+      ? ['waiting-man', 'waiting-woman', 'read-what']
+      : id === 'time-frequency-and-reason' ? ['crete', 'octopus', 'travel'] : []
+    const required = new Set([longest.id, ...reviewedSuffixes.map(suffix => id + '-p81-' + suffix)])
+    const sessionSeed = Array.from({ length: 600 }, (_, index) => index + 1).find(value => {
+      const session = createFillGapSession(id, trainerFillGapQuestions, randomSource(value))
+      const selected = new Set(session.rounds.flatMap(round => round.questions.map(({ question }) => question.id)))
+      return [...required].every(questionId => selected.has(questionId))
+    })
+    assert.ok(sessionSeed, id)
+    await page.evaluate(initial => {
+      let state = initial
+      Math.random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        return state / 2 ** 32
+      }
+    }, sessionSeed)
+    await open(page, '/trainers/' + id + '/fill-gaps')
+    let newQuestions = 0
+    for (let round = 0; round < 10; round += 1) {
+      const question = await gapQuestion(page, id)
+      if (question.id.includes('-p81-')) newQuestions += 1
+      required.delete(question.id)
+      const choice = question.options.find(option => option.id === question.correctOptionId)!
+      await selectedCopy(page, '.gap-option [lang=el]', choice.text).press('Space')
+      assert.equal(await page.locator('.sentence-line').textContent(), completeFillGapSentence(question))
+      await button(page, checkLabel).press('Enter')
+      await page.locator('.trainer-feedback').getByText(question.explanation, { exact: true }).waitFor()
+      if (question.id === longest.id) await checkP81TextSize(page)
+      await button(page, nextQuestion).press('Enter')
+    }
+    assert.ok(newQuestions > 0, id)
+    assert.equal(required.size, 0, id)
+    await results(page, { 'Правильных ответов': '10 из 10', 'Ошибок': 0, 'Точность': '100%', 'Завершено раундов': '5 из 5' })
+  }
+  await assertIsolation(page, before, trainerHistories.t3)
+  assert.deepEqual(errors, [])
+})
+
+async function checkP81TextSize(page: Page) {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 670 })
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+    await settleLayout(page)
+    await assertGeometry(page)
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+  await page.setViewportSize({ width: 390, height: 844 })
+}
+
+test('P81/W35 rotates new dialogues, readings and nouns into sessions with the old history', async t => {
+  const { context, page, errors } = await setup()
+  t.after(() => context.close())
+  const oldDialogues = dialogueQuestions.slice(0, 53)
+  const dialogueHistory = rememberDialogueQuestions(emptyDialogueQuestionHistory(), oldDialogues)
+  const oldTexts = readingTexts.slice(0, 25)
+  const readingHistory = {
+    version: 1, recentTextIds: oldTexts.map(item => item.id),
+    recentQuestionIds: oldTexts.flatMap(item => item.questions.map(question => question.id)),
+  }
+  const formerNouns = articleGenderNouns.slice(0, 208).map(item => item.wordId)
+  const nounHistory = {
+    ...createArticleGenderHistory(formerNouns, randomSource(seed), 2, 15),
+    completedIds: formerNouns, mistakeQueue: [formerNouns[0]],
+  }
+  await page.evaluate(entries => entries.forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value))), [
+    [DIALOGUE_HISTORY_KEY, dialogueHistory], [READING_HISTORY_KEY, readingHistory], [ARTICLE_GENDER_HISTORY_KEY, nounHistory],
+  ] as const)
+
+  await open(page, routes.t6)
+  const newDialogues = new Set<string>()
+  for (let i = 0; i < 10; i += 1) {
+    const item = await dialogueFixture(page)
+    if (item.id.startsWith('d-p81-')) newDialogues.add(item.id)
+    assert.equal(await page.locator('.dialogue-translations').count(), 0)
+    const choice = item.options.find(option => option.id === item.correctOptionId)!
+    await selectedCopy(page, '.dialogue-option-greek', choice.greek).press('Space')
+    await button(page, checkLabel).press('Enter')
+    const translations = page.locator('.dialogue-translations li')
+    assert.equal(await translations.count(), 3)
+    for (const option of item.options) {
+      assert.ok((await translations.filter({ hasText: option.translation }).textContent())?.includes(option.explanation))
+    }
+    if (item.id === 'd-p81-phone-for-sister') {
+      await page.locator('.dialogue-explanation').getByText(/просьбу позвонить Еве, когда Анна вернётся/u).waitFor()
+      await checkP81TextSize(page)
+    }
+    await page.locator('.trainer-action').and(button(page, nextQuestion)).press('Enter')
+  }
+  assert.equal(newDialogues.size, 8)
+  await results(page, { 'Правильные ответы': '10 из 10', 'Точность': '100%', 'Ошибки': 0, 'Завершено раундов': '5 из 5' })
+
+  await open(page, routes.t7)
+  const newTexts = new Set<string>()
+  for (let i = 0; i < 5; i += 1) {
+    const item = await readingFixture(page)
+    newTexts.add(item.id)
+    if (item.id === 'r-p81-call-after-class') {
+      await page.locator('.reading-heading').getByText('A2 · Рассказ о повседневной жизни', { exact: true }).waitFor()
+    }
+    assert.equal(await page.locator('.reading-translation').count(), 0)
+    for (const field of await page.locator('fieldset.reading-question').all()) {
+      const prompt = await field.locator('legend').textContent()
+      const question = item.questions.find(q => q.promptRu === prompt)!
+      const option = question.options.find(o => o.id === question.correctOptionId)!
+      await selectedCopy(field, '.reading-option-copy', option.textRu).press('Space')
+    }
+    await button(page, 'Проверить ответы').press('Enter')
+    await page.locator('.reading-translation').getByText(item.translationRu, { exact: true }).waitFor()
+    assert.equal(await page.locator('.reading-option-feedback').count(), 6)
+    if (item.level === 'A2') await checkP81TextSize(page)
+    await page.locator('.trainer-action').and(button(page, i === 4 ? 'Показать результаты' : 'Следующий текст')).press('Enter')
+  }
+  assert.deepEqual([...newTexts].sort(), readingTexts.slice(25).map(({ id }) => id).sort())
+  await results(page, { 'Прочитано текстов': '5 из 5', 'Правильные ответы': '10 из 10',
+    'Точность': '100%', 'Ошибки': 0, 'Завершено раундов': '5 из 5' })
+
+  await open(page, routes.t10)
+  const newNouns = new Set<string>()
+  for (let i = 0; i < 20; i += 1) {
+    const greek = await page.locator('#article-gender-word').textContent()
+    const noun = articleGenderNouns.find(item => item.greek === greek)!
+    if (!formerNouns.includes(noun.wordId)) newNouns.add(noun.wordId)
+    await button(page, 'Артикль ' + noun.article).press('Space')
+    assert.equal(await page.locator('.article-gender-answer strong').textContent(), noun.article + ' ' + noun.greek)
+    if (noun.greek === 'ηλιοθεραπεία') await checkP81TextSize(page)
+    await button(page, nextWord).press('Enter')
+  }
+  assert.ok(newNouns.size > 0)
+  await results(page, { 'Слов обработано': 20, 'Правильные ответы': 20, 'Ошибки': 0, 'Точность': '100%' })
+  assert.deepEqual(errors, [])
 })

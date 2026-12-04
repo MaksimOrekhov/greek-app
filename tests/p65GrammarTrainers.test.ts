@@ -38,7 +38,7 @@ test('indeclinable colours stay the same while article options test three gender
 })
 
 for (const [topic, reference] of Object.entries(references)) {
-  const p65Questions = trainerFillGapQuestions.filter((question) => !question.id.startsWith('object-pronouns-p73-'))
+  const p65Questions = trainerFillGapQuestions.filter((question) => !/^object-pronouns-p(?:73|81)-/.test(question.id))
   test(topic + ' fixed cloze has exactly one reviewed completion for each context', () => {
     const questions = p65Questions.filter((question) => question.topicId === topic)
     assert.equal(questions.length, Object.keys(reference).length)

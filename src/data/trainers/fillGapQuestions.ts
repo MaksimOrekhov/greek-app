@@ -1330,6 +1330,486 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     choices: ['το', 'σε', 'με'], correct: 'το',
     explanation: 'Το заменяет το κλειδί. Σε относится к собеседнику, με — к тому, кто говорит.',
   }),
+  fixedQuestion('basic-prepositions-p81-bus', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Πηγαίνω στη δουλειά ', sentenceAfter: ' το λεωφορείο.', hint: 'Я еду на работу на автобусе.',
+    choices: ['με', 'για', 'από'], correct: 'με',
+    explanation: 'Με указывает, на чём едут.',
+  }),
+  fixedQuestion('basic-prepositions-p81-friend', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Πάω στη συναυλία ', sentenceAfter: ' τον φίλο μου.', hint: 'Я иду на концерт со своим другом.',
+    choices: ['από', 'για', 'με'], correct: 'με',
+    explanation: 'Με называет того, кто идёт вместе с вами.',
+  }),
+  fixedQuestion('basic-prepositions-p81-potatoes', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Θέλω καλαμάρι ', sentenceAfter: ' πατάτες.', hint: 'Я хочу кальмаров с картошкой.',
+    choices: ['σε', 'με', 'από'], correct: 'με',
+    explanation: 'Με связывает блюдо с гарниром.',
+  }),
+  fixedQuestion('basic-prepositions-p81-boat', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Πάμε βόλτα ', sentenceAfter: ' τη βάρκα.', hint: 'Мы катаемся на лодке.',
+    choices: ['με', 'για', 'από'], correct: 'με',
+    explanation: 'Με указывает на средство передвижения.',
+  }),
+  fixedQuestion('basic-prepositions-p81-fork', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Τρώω τη σαλάτα ', sentenceAfter: ' το πιρούνι.', hint: 'Я ем салат вилкой.',
+    choices: ['σε', 'για', 'με'], correct: 'με',
+    explanation: 'Με показывает, чем пользуются.',
+  }),
+  fixedQuestion('basic-prepositions-p81-plane', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Πώς ταξιδεύετε; — ', sentenceAfter: ' το αεροπλάνο.', hint: 'На чём вы летите? — На самолёте.',
+    choices: ['Για', 'Με', 'Από'], correct: 'Με',
+    explanation: 'В ответе называется транспорт, поэтому нужно Με.',
+  }),
+  fixedQuestion('basic-prepositions-p81-cyprus', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Είμαι ', sentenceAfter: ' την Κύπρο.', hint: 'Я с Кипра.',
+    choices: ['από', 'για', 'με'], correct: 'από',
+    explanation: 'Από указывает, откуда человек родом.',
+  }),
+  fixedQuestion('basic-prepositions-p81-letter', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Το γράμμα είναι ', sentenceAfter: ' τον Γιάννη.', hint: 'Письмо от Янниса.',
+    choices: ['για', 'με', 'από'], correct: 'από',
+    explanation: 'Από называет отправителя. Για указало бы получателя подарка или письма.',
+  }),
+  fixedQuestion('basic-prepositions-p81-school', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Τα παιδιά γυρίζουν ', sentenceAfter: ' το σχολείο.', hint: 'Дети возвращаются из школы.',
+    choices: ['με', 'από', 'για'], correct: 'από',
+    explanation: 'Από показывает, откуда возвращаются.',
+  }),
+  fixedQuestion('basic-prepositions-p81-route', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Πάμε ', sentenceAfter: ' το μουσείο μέχρι την πλατεία.', hint: 'Мы идём от музея до площади.',
+    choices: ['από', 'για', 'με'], correct: 'από',
+    explanation: 'Από отмечает исходную точку маршрута.',
+  }),
+  fixedQuestion('basic-prepositions-p81-music-house', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Ακούω μουσική ', sentenceAfter: ' το διπλανό σπίτι.', hint: 'Я слышу музыку из соседнего дома.',
+    choices: ['με', 'για', 'από'], correct: 'από',
+    explanation: 'Από показывает источник звука.',
+  }),
+  fixedQuestion('basic-prepositions-p81-from-whom', 'basic-prepositions', {
+    instruction, sentenceBefore: '', sentenceAfter: ' ποιον είναι αυτή η κάρτα;', hint: 'От кого эта открытка?',
+    choices: ['Για', 'Από', 'Με'], correct: 'Από',
+    explanation: 'Από ποιον спрашивает об отправителе.',
+  }),
+  fixedQuestion('basic-prepositions-p81-flowers', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Τα λουλούδια είναι ', sentenceAfter: ' τη μητέρα μου.', hint: 'Цветы для моей мамы.',
+    choices: ['για', 'από', 'με'], correct: 'για',
+    explanation: 'Για называет, для кого цветы.',
+  }),
+  fixedQuestion('basic-prepositions-p81-food', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Μετά το μάθημα πάμε ', sentenceAfter: ' φαγητό.', hint: 'После урока мы идём поесть.',
+    choices: ['με', 'από', 'για'], correct: 'για',
+    explanation: 'Για φαγητό передаёт цель похода.',
+  }),
+  fixedQuestion('basic-prepositions-p81-gift', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Διαλέγω ένα παιχνίδι ', sentenceAfter: ' το παιδί.', hint: 'Я выбираю игрушку для ребёнка.',
+    choices: ['σε', 'για', 'από'], correct: 'για',
+    explanation: 'Για показывает, кому предназначена игрушка.',
+  }),
+  fixedQuestion('basic-prepositions-p81-salt', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Πάω ', sentenceAfter: ' αλάτι.', hint: 'Я иду за солью.',
+    choices: ['για', 'με', 'από'], correct: 'για',
+    explanation: 'Για αλάτι означает «за солью». Με αλάτι означало бы «с солью».',
+  }),
+  fixedQuestion('basic-prepositions-p81-for-whom', 'basic-prepositions', {
+    instruction, sentenceBefore: '', sentenceAfter: ' ποιον αγοράζεις αυτό το βιβλίο;', hint: 'Для кого ты покупаешь эту книгу?',
+    choices: ['Με', 'Από', 'Για'], correct: 'Για',
+    explanation: 'Για ποιον спрашивает, для кого покупают книгу.',
+  }),
+  fixedQuestion('basic-prepositions-p81-restaurant', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Δουλεύουν ', sentenceAfter: ' ένα εστιατόριο.', hint: 'Они работают в ресторане.',
+    choices: ['από', 'σε', 'για'], correct: 'σε',
+    explanation: 'Σε указывает на место работы. С ένα предлог пишется отдельно.',
+  }),
+  fixedQuestion('basic-prepositions-p81-to-whom', 'basic-prepositions', {
+    instruction, sentenceBefore: '', sentenceAfter: ' ποιον τηλεφωνάς;', hint: 'Кому ты звонишь?',
+    choices: ['Σε', 'Με', 'Για'], correct: 'Σε',
+    explanation: 'Τηλεφωνάω σε употребляется, когда называют того, кому звонят.',
+  }),
+  fixedQuestion('basic-prepositions-p81-teacher', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Δίνω το τετράδιο ', sentenceAfter: ' δάσκαλο.', hint: 'Я даю тетрадь учителю.',
+    choices: ['στην', 'στο', 'στον'], correct: 'στον',
+    explanation: 'Δίνω σε передаёт адресата, а δάσκαλος требует формы στον.',
+  }),
+  fixedQuestion('basic-prepositions-p81-square', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Ο Πέτρος πηγαίνει ', sentenceAfter: ' πλατεία.', hint: 'Петрос идёт на площадь.',
+    choices: ['στο', 'στην', 'στον'], correct: 'στην',
+    explanation: 'Πλατεία женского рода. Перед π пишется στην.',
+  }),
+  fixedQuestion('basic-prepositions-p81-reception', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Τηλεφωνάω ', sentenceAfter: ' ρεσεψιόν.', hint: 'Звоню на стойку регистрации.',
+    choices: ['στη', 'στον', 'στο'], correct: 'στη',
+    explanation: 'Ρεσεψιόν женского рода. Перед ρ по школьной норме пишется στη.',
+  }),
+  fixedQuestion('basic-prepositions-p81-hotel', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Οι γονείς μου μένουν ', sentenceAfter: ' ξενοδοχείο.', hint: 'Мои родители живут в гостинице.',
+    choices: ['στον', 'στην', 'στο'], correct: 'στο',
+    explanation: 'Ξενοδοχείο среднего рода. Σε + το даёт στο.',
+  }),
+  fixedQuestion('basic-prepositions-p81-office', 'basic-prepositions', {
+    instruction, sentenceBefore: 'Ο δάσκαλος είναι ', sentenceAfter: ' γραφείο του σήμερα.', hint: 'Учитель сегодня в кабинете.',
+    choices: ['στη', 'στο', 'στον'], correct: 'στο',
+    explanation: 'Γραφείο среднего рода, поэтому στο γραφείο.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-return', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' γυρίζεις σπίτι;', hint: 'Когда ты возвращаешься домой?',
+    choices: ['Πότε', 'Ποτέ', 'Γιατί'], correct: 'Πότε',
+    explanation: 'Πότε просит назвать время возвращения.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-lessons', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' αρχίζουν τα μαθήματα;', hint: 'Когда начинаются уроки?',
+    choices: ['Όταν', 'Πάντα', 'Πότε'], correct: 'Πότε',
+    explanation: 'Πότε ставят в вопросе о времени.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-journey', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' φεύγετε για την Αθήνα;', hint: 'Когда вы уезжаете в Афины?',
+    choices: ['Ποτέ', 'Πότε', 'Γιατί'], correct: 'Πότε',
+    explanation: 'Речь о времени отъезда, поэтому Πότε.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-meeting', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' συναντιόμαστε;', hint: 'Когда мы встречаемся?',
+    choices: ['Πότε', 'Πού', 'Γιατί'], correct: 'Πότε',
+    explanation: 'Вопрос о времени начинается с Πότε.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-rain', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' βρέχει, μένω σπίτι.', hint: 'Когда идёт дождь, я остаюсь дома.',
+    choices: ['Πότε', 'Ποτέ', 'Όταν'], correct: 'Όταν',
+    explanation: 'Όταν связывает дождь с тем, что человек остаётся дома.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-hunger', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' πεινάει, ο Πέτρος τρώει ένα σάντουιτς.', hint: 'Когда Петрос голоден, он ест бутерброд.',
+    choices: ['Πάντα', 'Όταν', 'Πότε'], correct: 'Όταν',
+    explanation: 'Όταν вводит часть фразы «когда он голоден».',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-heat', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' κάνει ζέστη, πάμε στη θάλασσα.', hint: 'Когда жарко, мы ходим на море.',
+    choices: ['Όταν', 'Πότε', 'Γιατί'], correct: 'Όταν',
+    explanation: 'Όταν показывает, при какой погоде это происходит.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-return-music', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' γυρίζω σπίτι, ακούω μουσική.', hint: 'Когда я возвращаюсь домой, я слушаю музыку.',
+    choices: ['Ποτέ', 'Πότε', 'Όταν'], correct: 'Όταν',
+    explanation: 'Όταν связывает возвращение и прослушивание музыки.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-taxi', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Δεν παίρνω ', sentenceAfter: ' ταξί.', hint: 'Я никогда не езжу на такси.',
+    choices: ['πρώτα', 'ποτέ', 'πάντα'], correct: 'ποτέ',
+    explanation: 'Δεν вместе с ποτέ передаёт «никогда».',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-late', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Δεν αργεί ', sentenceAfter: ' στο μάθημα.', hint: 'Она никогда не опаздывает на урок.',
+    choices: ['ποτέ', 'πάντα', 'μετά'], correct: 'ποτέ',
+    explanation: 'Ποτέ с отрицанием означает, что такого не бывает.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-alone', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Δεν τρώει ', sentenceAfter: ' μόνος του.', hint: 'Он никогда не ест один.',
+    choices: ['πάντα', 'πρώτα', 'ποτέ'], correct: 'ποτέ',
+    explanation: 'Δεν τρώει ποτέ показывает, что он ни разу так не ест.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-crete', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Πηγαίνεις ', sentenceAfter: ' στην Κρήτη;', hint: 'Ты бываешь на Крите?',
+    choices: ['πότε', 'ποτέ', 'πάντα'], correct: 'ποτέ',
+    explanation: 'С ποτέ спрашивают, бывает ли такое. Πότε просило бы назвать время поездки.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-octopus', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Τρώτε ', sentenceAfter: ' χταπόδι;', hint: 'Вы хоть иногда едите осьминога?',
+    choices: ['ποτέ', 'πάντα', 'πότε'], correct: 'ποτέ',
+    explanation: 'С ποτέ вопрос означает «бывает ли такое?». На него можно ответить «да» или «нет».',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-travel', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Ταξιδεύεις ', sentenceAfter: ' μόνος σου;', hint: 'Ты иногда путешествуешь один?',
+    choices: ['πάντα', 'πότε', 'ποτέ'], correct: 'ποτέ',
+    explanation: 'С ποτέ спрашивают, случается ли тебе путешествовать одному. Πότε просило бы назвать время.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-always-water', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' βάζω νερό στο τραπέζι.', hint: 'Я всегда ставлю воду на стол.',
+    choices: ['Πρώτα', 'Πάντα', 'Κάπου κάπου'], correct: 'Πάντα',
+    explanation: 'Πάντα показывает постоянную привычку.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-always-call', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' τηλεφωνάει στη μητέρα του μετά τη δουλειά.', hint: 'Он всегда звонит маме после работы.',
+    choices: ['Πάντα', 'Κάπου κάπου', 'Ποτέ'], correct: 'Πάντα',
+    explanation: 'Подсказка говорит «всегда», поэтому Πάντα.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-always-question', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Απαντάτε ', sentenceAfter: ' στα γράμματα;', hint: 'Вы всегда отвечаете на письма?',
+    choices: ['ποτέ', 'κάπου κάπου', 'πάντα'], correct: 'πάντα',
+    explanation: 'Πάντα спрашивает, происходит ли это каждый раз.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-sometimes-lunch', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' τρώμε σε μια ταβέρνα.', hint: 'Время от времени мы едим в таверне.',
+    choices: ['Πρώτα', 'Κάπου κάπου', 'Πάντα'], correct: 'Κάπου κάπου',
+    explanation: 'Κάπου κάπου описывает действие, которое бывает иногда.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-sometimes-ball', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Τα παιδιά παίζουν μπάλα στην αυλή ', sentenceAfter: '.', hint: 'Время от времени дети играют в мяч во дворе.',
+    choices: ['κάπου κάπου', 'πάντα', 'ποτέ'], correct: 'κάπου κάπου',
+    explanation: 'Κάπου κάπου передаёт «время от времени».',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-why-choose', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' διαλέγεις αυτή την ταβέρνα;', hint: 'Почему ты выбираешь эту таверну?',
+    choices: ['Πότε', 'Πού', 'Γιατί'], correct: 'Γιατί',
+    explanation: 'Для вопроса о причине употребляется Γιατί.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-why-stay', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' μένει σπίτι η αδερφή σου;', hint: 'Почему твоя сестра остаётся дома?',
+    choices: ['Πάντα', 'Γιατί', 'Πότε'], correct: 'Γιατί',
+    explanation: 'Γιατί просит объяснить причину.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-because-tired', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Δεν πάω βόλτα ', sentenceAfter: ' είμαι κουρασμένος.', hint: 'Я не иду гулять, потому что устал.',
+    choices: ['γιατί', 'πότε', 'και'], correct: 'γιατί',
+    explanation: 'Γιατί вводит причину, а και лишь соединяет сообщения.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-because-busy', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: 'Τηλεφωνάω το βράδυ ', sentenceAfter: ' δουλεύω το πρωί.', hint: 'Я звоню вечером, потому что утром работаю.',
+    choices: ['πότε', 'και', 'γιατί'], correct: 'γιατί',
+    explanation: 'Γιατί связывает время звонка с причиной.',
+  }),
+  fixedQuestion('time-frequency-and-reason-p81-first', 'time-frequency-and-reason', {
+    instruction, sentenceBefore: '', sentenceAfter: ' στρώνουμε το τραπέζι και μετά τρώμε.', hint: 'Сначала накрываем на стол, потом едим.',
+    choices: ['Κάπου κάπου', 'Πρώτα', 'Έπειτα'], correct: 'Πρώτα',
+    explanation: 'Πρώτα называет первый шаг.',
+  }),
+  fixedQuestion('noun-genitive-p81-nikos-book', 'noun-genitive', {
+    instruction, sentenceBefore: 'Αυτό το βιβλίο είναι ', sentenceAfter: '.', hint: 'Эта книга принадлежит Никосу.',
+    choices: ['του Νίκου', 'τον Νίκο', 'ο Νίκος'], correct: 'του Νίκου',
+    explanation: 'Του Νίκου показывает, чья книга.',
+  }),
+  fixedQuestion('noun-genitive-p81-kostas-suitcase', 'noun-genitive', {
+    instruction, sentenceBefore: 'Έχω τη βαλίτσα ', sentenceAfter: '.', hint: 'У меня чемодан Костаса.',
+    choices: ['τον Κώστα', 'ο Κώστας', 'του Κώστα'], correct: 'του Κώστα',
+    explanation: 'Принадлежность показывает του Κώστα. Слово Κώστα в двух вариантах одинаково.',
+  }),
+  fixedQuestion('noun-genitive-p81-yannis-coat', 'noun-genitive', {
+    instruction, sentenceBefore: 'Η ζακέτα ', sentenceAfter: ' είναι στο αυτοκίνητο.', hint: 'Куртка Янниса в машине.',
+    choices: ['ο Γιάννης', 'του Γιάννη', 'τον Γιάννη'], correct: 'του Γιάννη',
+    explanation: 'Του Γιάννη уточняет владельца куртки.',
+  }),
+  fixedQuestion('noun-genitive-p81-maria-mother', 'noun-genitive', {
+    instruction, sentenceBefore: 'Η μητέρα ', sentenceAfter: ' δουλεύει στο σχολείο.', hint: 'Мама Марии работает в школе.',
+    choices: ['της Μαρίας', 'τη Μαρία', 'η Μαρία'], correct: 'της Μαρίας',
+    explanation: 'Της Μαρίας показывает, чья мама.',
+  }),
+  fixedQuestion('noun-genitive-p81-eleni-phone', 'noun-genitive', {
+    instruction, sentenceBefore: 'Έχεις τον αριθμό τηλεφώνου ', sentenceAfter: ';', hint: 'У тебя есть номер Элени?',
+    choices: ['την Ελένη', 'η Ελένη', 'της Ελένης'], correct: 'της Ελένης',
+    explanation: 'Της Ελένης показывает, чей номер спрашивают.',
+  }),
+  fixedQuestion('noun-genitive-p81-friend-map', 'noun-genitive', {
+    instruction, sentenceBefore: 'Ο χάρτης ', sentenceAfter: ' μου είναι στο τραπέζι.', hint: 'Карта моего друга на столе.',
+    choices: ['ο φίλος', 'του φίλου', 'τον φίλο'], correct: 'του φίλου',
+    explanation: 'Του φίλου — «друга», а μου уточняет, что друг мой.',
+  }),
+  fixedQuestion('noun-genitive-p81-brother-keys', 'noun-genitive', {
+    instruction, sentenceBefore: 'Τα κλειδιά ', sentenceAfter: ' μου είναι στην τσάντα.', hint: 'Ключи моего брата в сумке.',
+    choices: ['του αδερφού', 'τον αδερφό', 'ο αδερφός'], correct: 'του αδερφού',
+    explanation: 'Του αδερφού показывает владельца ключей.',
+  }),
+  fixedQuestion('noun-genitive-p81-father-office', 'noun-genitive', {
+    instruction, sentenceBefore: 'Πού είναι το γραφείο ', sentenceAfter: ' σου;', hint: 'Где кабинет твоего отца?',
+    choices: ['τον πατέρα', 'ο πατέρας', 'του πατέρα'], correct: 'του πατέρα',
+    explanation: 'Του πατέρα σου означает «твоего отца».',
+  }),
+  fixedQuestion('noun-genitive-p81-student-notebook', 'noun-genitive', {
+    instruction, sentenceBefore: 'Διαβάζω το τετράδιο ', sentenceAfter: '.', hint: 'Я читаю тетрадь студента.',
+    choices: ['ο φοιτητής', 'του φοιτητή', 'τον φοιτητή'], correct: 'του φοιτητή',
+    explanation: 'Του φοιτητή показывает, чья тетрадь.',
+  }),
+  fixedQuestion('noun-genitive-p81-professor-answer', 'noun-genitive', {
+    instruction, sentenceBefore: 'Ακούω την απάντηση ', sentenceAfter: '.', hint: 'Я слушаю ответ преподавателя.',
+    choices: ['του καθηγητή', 'τον καθηγητή', 'ο καθηγητής'], correct: 'του καθηγητή',
+    explanation: 'Του καθηγητή относится к слову απάντηση: это ответ преподавателя.',
+  }),
+  fixedQuestion('noun-genitive-p81-woman-dog', 'noun-genitive', {
+    instruction, sentenceBefore: 'Ο σκύλος ', sentenceAfter: ' είναι στην αυλή.', hint: 'Собака женщины во дворе.',
+    choices: ['τη γυναίκα', 'η γυναίκα', 'της γυναίκας'], correct: 'της γυναίκας',
+    explanation: 'Της γυναίκας показывает, чья собака.',
+  }),
+  fixedQuestion('noun-genitive-p81-sister-room', 'noun-genitive', {
+    instruction, sentenceBefore: 'Το δωμάτιο ', sentenceAfter: ' μου είναι δίπλα στην κουζίνα.', hint: 'Комната моей сестры рядом с кухней.',
+    choices: ['η αδερφή', 'της αδερφής', 'την αδερφή'], correct: 'της αδερφής',
+    explanation: 'Της αδερφής μου означает «моей сестры».',
+  }),
+  fixedQuestion('noun-genitive-p81-friend-jacket', 'noun-genitive', {
+    instruction, sentenceBefore: 'Πού είναι το παλτό ', sentenceAfter: ' σου;', hint: 'Где пальто твоей подруги?',
+    choices: ['της φίλης', 'τη φίλη', 'η φίλη'], correct: 'της φίλης',
+    explanation: 'Της φίλης σου объясняет, кому принадлежит пальто.',
+  }),
+  fixedQuestion('noun-genitive-p81-grandma-recipe', 'noun-genitive', {
+    instruction, sentenceBefore: 'Αυτή είναι η συνταγή ', sentenceAfter: ' μου.', hint: 'Это рецепт моей бабушки.',
+    choices: ['τη γιαγιά', 'η γιαγιά', 'της γιαγιάς'], correct: 'της γιαγιάς',
+    explanation: 'Της γιαγιάς μου связывает рецепт с бабушкой.',
+  }),
+  fixedQuestion('noun-genitive-p81-mother-garden', 'noun-genitive', {
+    instruction, sentenceBefore: 'Στον κήπο ', sentenceAfter: ' μου έχει λουλούδια.', hint: 'В саду моей мамы растут цветы.',
+    choices: ['η μητέρα', 'της μητέρας', 'τη μητέρα'], correct: 'της μητέρας',
+    explanation: 'Της μητέρας μου указывает, чей сад.',
+  }),
+  fixedQuestion('noun-genitive-p81-uncle-car', 'noun-genitive', {
+    instruction, sentenceBefore: 'Το αυτοκίνητο ', sentenceAfter: ' μου είναι κόκκινο.', hint: 'Машина моего дяди красная.',
+    choices: ['του θείου', 'τον θείο', 'ο θείος'], correct: 'του θείου',
+    explanation: 'Του θείου μου значит «моего дяди».',
+  }),
+  fixedQuestion('noun-genitive-p81-aunt-glasses', 'noun-genitive', {
+    instruction, sentenceBefore: 'Τα γυαλιά ', sentenceAfter: ' σου είναι στο τραπέζι.', hint: 'Очки твоей тёти на столе.',
+    choices: ['τη θεία', 'η θεία', 'της θείας'], correct: 'της θείας',
+    explanation: 'Της θείας σου указывает, чьи очки.',
+  }),
+  fixedQuestion('noun-genitive-p81-child-ball', 'noun-genitive', {
+    instruction, sentenceBefore: 'Η μπάλα ', sentenceAfter: ' είναι κάτω από την καρέκλα.', hint: 'Мяч ребёнка под стулом.',
+    choices: ['τα παιδιά', 'του παιδιού', 'το παιδί'], correct: 'του παιδιού',
+    explanation: 'Του παιδιού указывает владельца мяча.',
+  }),
+  fixedQuestion('noun-genitive-p81-bar-owner', 'noun-genitive', {
+    instruction, sentenceBefore: 'Το ψωμί ', sentenceAfter: ' είναι φρέσκο.', hint: 'Хлеб в таверне свежий.',
+    choices: ['της ταβέρνας', 'την ταβέρνα', 'η ταβέρνα'], correct: 'της ταβέρνας',
+    explanation: 'Της ταβέρνας показывает, к какому заведению относится ψωμί.',
+  }),
+  fixedQuestion('noun-genitive-p81-school-door', 'noun-genitive', {
+    instruction, sentenceBefore: 'Η πόρτα ', sentenceAfter: ' είναι ανοιχτή.', hint: 'Дверь школы открыта.',
+    choices: ['το σχολείο', 'τα σχολεία', 'του σχολείου'], correct: 'του σχολείου',
+    explanation: 'Του σχολείου показывает, к чему относится дверь.',
+  }),
+  fixedQuestion('noun-genitive-p81-boat-color', 'noun-genitive', {
+    instruction, sentenceBefore: 'Ποιο είναι το χρώμα ', sentenceAfter: ';', hint: 'Какого цвета лодка?',
+    choices: ['η βάρκα', 'της βάρκας', 'τη βάρκα'], correct: 'της βάρκας',
+    explanation: 'Χρώμα της βάρκας буквально означает «цвет лодки».',
+  }),
+  fixedQuestion('noun-genitive-p81-anna-birthday', 'noun-genitive', {
+    instruction, sentenceBefore: 'Σήμερα είναι τα γενέθλια ', sentenceAfter: '.', hint: 'Сегодня день рождения Анны.',
+    choices: ['της Άννας', 'την Άννα', 'η Άννα'], correct: 'της Άννας',
+    explanation: 'Της Άννας показывает, чей сегодня день рождения.',
+  }),
+  fixedQuestion('noun-genitive-p81-george-family', 'noun-genitive', {
+    instruction, sentenceBefore: 'Ξέρω την οικογένεια ', sentenceAfter: '.', hint: 'Я знаю семью Йоргоса.',
+    choices: ['τον Γιώργο', 'ο Γιώργος', 'του Γιώργου'], correct: 'του Γιώργου',
+    explanation: 'Του Γιώργου уточняет, чью семью знает говорящий.',
+  }),
+  fixedQuestion('noun-genitive-p81-museum-tickets', 'noun-genitive', {
+    instruction, sentenceBefore: 'Ορίστε τα εισιτήρια ', sentenceAfter: '.', hint: 'Вот билеты в музей.',
+    choices: ['τα μουσεία', 'του μουσείου', 'το μουσείο'], correct: 'του μουσείου',
+    explanation: 'Του μουσείου связывает билеты с музеем.',
+  }),
+  fixedQuestion('noun-accusative-p81-payer', 'noun-accusative', {
+    instruction, sentenceBefore: '', sentenceAfter: ' πληρώνει τον λογαριασμό;', hint: 'Кто оплачивает счёт?',
+    choices: ['Ποιος', 'Ποιον', 'Ποιους'], correct: 'Ποιος',
+    explanation: 'Вопрос о том, кто выполняет действие: Ποιος.',
+  }),
+  fixedQuestion('noun-accusative-p81-waiting-man', 'noun-accusative', {
+    instruction, sentenceBefore: '', sentenceAfter: ' αδερφό περιμένεις; — Τον Νίκο.', hint: 'Какого брата ты ждёшь? — Никоса.',
+    choices: ['Ποια', 'Ποιους', 'Ποιον'], correct: 'Ποιον',
+    explanation: 'Αδερφό — форма мужского рода единственного числа после περιμένεις. С ней согласуется ποιον.',
+  }),
+  fixedQuestion('noun-accusative-p81-waiting-woman', 'noun-accusative', {
+    instruction, sentenceBefore: '', sentenceAfter: ' φίλη περιμένετε; — Την Ελένη.', hint: 'Какую подругу вы ждёте? — Элени.',
+    choices: ['Ποιους', 'Ποια', 'Ποιον'], correct: 'Ποια',
+    explanation: 'Φίλη — форма женского рода единственного числа. В сочетании ποια φίλη спрашивают, какую подругу ждут.',
+  }),
+  fixedQuestion('noun-accusative-p81-read-what', 'noun-accusative', {
+    instruction, sentenceBefore: '', sentenceAfter: ' διαβάζουν τα παιδιά; — Ένα παραμύθι.', hint: 'Что читают дети? — Сказку.',
+    choices: ['Τι', 'Πότε', 'Πού'], correct: 'Τι',
+    explanation: 'Τι спрашивает, что читают, πότε — когда, πού — где.',
+  }),
+  fixedQuestion('noun-accusative-p81-see-father', 'noun-accusative', {
+    instruction, sentenceBefore: 'Βλέπω ', sentenceAfter: ' κοντά στο σχολείο.', hint: 'Я вижу отца у школы.',
+    choices: ['ο πατέρας μου', 'του πατέρα μου', 'τον πατέρα μου'], correct: 'τον πατέρα μου',
+    explanation: 'После βλέπω нужен тот, кого видят: τον πατέρα μου.',
+  }),
+  fixedQuestion('noun-accusative-p81-buy-olives', 'noun-accusative', {
+    instruction, sentenceBefore: 'Αγοράζω ', sentenceAfter: ' για τη σαλάτα.', hint: 'Покупаю оливки для салата.',
+    choices: ['των ελιών', 'τις ελιές', 'οι ελιές'], correct: 'τις ελιές',
+    explanation: 'Τις ελιές показывает, что покупают.',
+  }),
+  fixedQuestion('noun-accusative-p81-love-teacher', 'noun-accusative', {
+    instruction, sentenceBefore: 'Τα παιδιά αγαπάνε ', sentenceAfter: '.', hint: 'Дети любят свою учительницу.',
+    choices: ['τη δασκάλα τους', 'η δασκάλα τους', 'της δασκάλας τους'], correct: 'τη δασκάλα τους',
+    explanation: 'Τη δασκάλα τους показывает, кого любят.',
+  }),
+  fixedQuestion('noun-accusative-p81-order-salad', 'noun-accusative', {
+    instruction, sentenceBefore: 'Θέλω ', sentenceAfter: ', παρακαλώ.', hint: 'Хочу этот салат, пожалуйста.',
+    choices: ['αυτό το σαλάτα', 'αυτόν τον σαλάτα', 'αυτή τη σαλάτα'], correct: 'αυτή τη σαλάτα',
+    explanation: 'Σαλάτα женского рода. Всё сочетание принимает форму αυτή τη σαλάτα.',
+  }),
+  fixedQuestion('object-pronouns-p81-brother-wait', 'object-pronouns', {
+    instruction, sentenceBefore: 'Ο αδερφός μου αργεί. ', sentenceAfter: ' περιμένω στη στάση.', hint: 'Мой брат опаздывает. Я жду его на остановке.',
+    choices: ['Τον', 'Την', 'Το'], correct: 'Τον',
+    explanation: 'Τον заменяет ο αδερφός μου: жду его.',
+  }),
+  fixedQuestion('object-pronouns-p81-maria-see', 'object-pronouns', {
+    instruction, sentenceBefore: 'Η Μαρία είναι εδώ. ', sentenceAfter: ' βλέπεις;', hint: 'Мария здесь. Ты её видишь?',
+    choices: ['Τον', 'Το', 'Τη'], correct: 'Τη',
+    explanation: 'Речь о Марии. Перед β по школьной норме пишется τη.',
+  }),
+  fixedQuestion('object-pronouns-p81-bill-pay', 'object-pronouns', {
+    instruction, sentenceBefore: 'Ορίστε ο λογαριασμός. ', sentenceAfter: ' πληρώνω.', hint: 'Вот счёт. Я его оплачиваю.',
+    choices: ['Το', 'Τον', 'Την'], correct: 'Τον',
+    explanation: 'Λογαριασμός мужского рода, поэтому Τον.',
+  }),
+  fixedQuestion('object-pronouns-p81-salad-want', 'object-pronouns', {
+    instruction, sentenceBefore: 'Ορίστε η σαλάτα. ', sentenceAfter: ' θέλω.', hint: 'Вот салат. Я хочу его.',
+    choices: ['Τη', 'Τον', 'Το'], correct: 'Τη',
+    explanation: 'Σαλάτα женского рода. Перед θ подходит τη.',
+  }),
+  fixedQuestion('object-pronouns-p81-father-hear', 'object-pronouns', {
+    instruction, sentenceBefore: 'Ο πατέρας μιλάει. ', sentenceAfter: ' ακούς;', hint: 'Отец говорит. Ты его слышишь?',
+    choices: ['Την', 'Το', 'Τον'], correct: 'Τον',
+    explanation: 'Речь об отце, поэтому Τον.',
+  }),
+  fixedQuestion('object-pronouns-p81-eleni-hear', 'object-pronouns', {
+    instruction, sentenceBefore: 'Η Ελένη μιλάει. ', sentenceAfter: ' ακούς;', hint: 'Элени говорит. Ты её слышишь?',
+    choices: ['Το', 'Την', 'Τον'], correct: 'Την',
+    explanation: 'Речь об Элени. Перед гласной пишется την.',
+  }),
+  fixedQuestion('present-tense-actions-p81-eat', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Την Κυριακή ', sentenceAfter: ' στο σπίτι της γιαγιάς.', hint: 'По воскресеньям мы едим у бабушки.',
+    choices: ['τρώμε', 'τρώτε', 'τρως'], correct: 'τρώμε',
+    explanation: 'Τρώμε относится к «мы».',
+  }),
+  fixedQuestion('present-tense-actions-p81-listen', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ ', sentenceAfter: ' μουσική στο λεωφορείο;', hint: 'Ты слушаешь музыку в автобусе?',
+    choices: ['ακούω', 'ακούει', 'ακούς'], correct: 'ακούς',
+    explanation: 'При εσύ нужна форма ακούς.',
+  }),
+  fixedQuestion('present-tense-actions-p81-put', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' τα ποτήρια στο τραπέζι.', hint: 'Я ставлю стаканы на стол.',
+    choices: ['βάζουν', 'βάζω', 'βάζει'], correct: 'βάζω',
+    explanation: 'Βάζω относится к говорящему εγώ.',
+  }),
+  fixedQuestion('present-tense-actions-p81-play', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα παιδιά ', sentenceAfter: ' μπάλα στην αυλή.', hint: 'Дети играют в мяч во дворе.',
+    choices: ['παίζουν', 'παίζει', 'παίζουμε'], correct: 'παίζουν',
+    explanation: 'Τα παιδιά — несколько детей, поэтому παίζουν.',
+  }),
+  fixedQuestion('present-tense-actions-p81-return', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσείς ', sentenceAfter: ' με το λεωφορείο;', hint: 'Вы возвращаетесь на автобусе?',
+    choices: ['γυρίζουν', 'γυρίζουμε', 'γυρίζετε'], correct: 'γυρίζετε',
+    explanation: 'При εσείς нужна форма γυρίζετε.',
+  }),
+  fixedQuestion('present-tense-actions-p81-phone', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Η Μαρία ', sentenceAfter: ' στη μητέρα της.', hint: 'Мария звонит своей маме.',
+    choices: ['τηλεφωνάμε', 'τηλεφωνάει', 'τηλεφωνάς'], correct: 'τηλεφωνάει',
+    explanation: 'Речь об одном человеке, поэтому τηλεφωνάει. В этой же роли встречается τηλεφωνά.',
+  }),
+  fixedQuestion('present-tense-actions-p81-travel', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Ο Νίκος και η Άννα ', sentenceAfter: ' στην Ιταλία.', hint: 'Они едут в Италию.',
+    choices: ['ταξιδεύουν', 'ταξιδεύει', 'ταξιδεύετε'], correct: 'ταξιδεύουν',
+    explanation: 'Подлежащее называет двоих, поэтому ταξιδεύουν.',
+  }),
+  fixedQuestion('present-tense-actions-p81-set-table', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' το τραπέζι και ο μπαμπάς μαγειρεύει.', hint: 'Мы накрываем на стол, а папа готовит.',
+    choices: ['στρώνετε', 'στρώνουν', 'στρώνουμε'], correct: 'στρώνουμε',
+    explanation: 'Первое действие выполняем «мы»: στρώνουμε.',
+  }),
+  fixedQuestion('present-tense-actions-p81-answer', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ ', sentenceAfter: ' στην ερώτηση του δασκάλου.', hint: 'Ты отвечаешь на вопрос учителя.',
+    choices: ['απαντάει', 'απαντάς', 'απαντάμε'], correct: 'απαντάς',
+    explanation: 'Εσύ требует формы απαντάς.',
+  }),
+  fixedQuestion('present-tense-actions-p81-choose', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' ένα δώρο για την αδερφή μας.', hint: 'Мы выбираем подарок для нашей сестры.',
+    choices: ['διαλέγουμε', 'διαλέγει', 'διαλέγετε'], correct: 'διαλέγουμε',
+    explanation: 'Εμείς требует формы διαλέγουμε.',
+  }),
 ]
 
 function normalize(value: string): string {

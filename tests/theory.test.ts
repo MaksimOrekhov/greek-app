@@ -109,7 +109,7 @@ test('noun cases topic is searchable, linked to grammar topics, and includes val
   assert.equal(cases.title, 'Падежи существительных')
   assert.equal(cases.greekTitle, 'Οι πτώσεις των ουσιαστικών')
   assert.equal(cases.category, 'Грамматика')
-  assert.deepEqual(cases.related, ['definite-article', 'indefinite-article', 'noun-gender', 'noun-masculine', 'noun-feminine', 'noun-neuter', 'present-tense-verbs', 'personal-pronouns-accusative', 'adjective-agreement'])
+  assert.deepEqual(cases.related, ['definite-article', 'indefinite-article', 'noun-gender', 'noun-masculine', 'noun-feminine', 'noun-neuter', 'present-tense-verbs', 'personal-pronouns-accusative', 'adjective-agreement', 'basic-prepositions'])
   for (const keyword of ['падеж', 'именительный', 'родительный', 'винительный', 'звательный']) {
     assert.ok(cases.keywords.includes(keyword), `missing search keyword: ${keyword}`)
   }
@@ -381,7 +381,7 @@ test('P65/W31.2 registers linked theory, renders the reviewed forms, and uses ha
 })
 
 test('P73/W34 theory registers three topics and renders the reviewed structures and cross-links', async () => {
-  assert.equal(theoryTopics.length, 19)
+  assert.equal(theoryTopics.length, 21)
   const reviewed = [
     ['directions-and-movement', ['маршрут', 'ευθεία'], ['απέναντι από το φαρμακείο', 'με τα πόδια', 'στρίβετε αριστερά', 'Το ισόγειο', 'Ο πρώτος όροφος', 'Ο δεύτερος όροφος', 'href="#/theory/ordinal-numbers"']],
     ['days-and-parts-of-day', ['время суток', 'Δευτέρα'], ['τη Δευτέρα', 'την Τρίτη', 'την Τετάρτη', 'την Πέμπτη', 'την Παρασκευή', 'το Σάββατο', 'την Κυριακή', 'το απόγευμα']],
@@ -409,7 +409,7 @@ test('Visual groups show each article and reading once and keep order with a cat
   const entries = theoryEntries()
   const groups = groupTheoryEntries([...entries].reverse())
   const all = groups.flatMap(group => group.items.map(entry => entry.to))
-  assert.equal(all.length, 20)
+  assert.equal(all.length, 22)
   assert.deepEqual(new Set(all), new Set(entries.map(entry => entry.to)))
   assert.deepEqual(groups.find(group => group.label === 'Существительные')?.items.map(entry => entry.id),
     ['noun-gender', 'noun-cases', 'noun-masculine', 'noun-feminine', 'noun-neuter'])
@@ -441,8 +441,8 @@ test('Theory search ranks titles, headings and keywords, then text using real ac
 })
 
 test('All original Markdown files, heading IDs and table cells survive the theory renderer', () => {
-  const originalSources = createHash('sha256')
-  const originalAnchors = createHash('sha256')
+  const sources = createHash('sha256')
+  const anchors = createHash('sha256')
   const markdown = new MarkdownIt({ html: false })
   const tableContents = (html: string) => Array.from(
     html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g),
@@ -453,12 +453,12 @@ test('All original Markdown files, heading IDs and table cells survive the theor
     for (const section of ['summary', 'explanation'] as const) {
       const file = topic[section]
       const source = readFileSync(resolve('src/data/theory', file), 'utf8')
-      originalSources.update(file + '\0' + source + '\0')
+      sources.update(file + '\0' + source + '\0')
       const rendered = parseTheoryMarkdown(source, section)
       const actualIds = [...rendered.html.matchAll(/<h[23] id="([^"]+)"/g)].map(match => match[1])
       assert.deepEqual(rendered.headings.map(heading => heading.id), actualIds, file)
       assert.equal(new Set(actualIds).size, actualIds.length, file)
-      for (const id of actualIds) originalAnchors.update(file + '\0' + id + '\0')
+      for (const id of actualIds) anchors.update(file + '\0' + id + '\0')
       const plain = markdown.render(source)
       assert.deepEqual(tableContents(rendered.html), tableContents(plain), file)
       assert.deepEqual(
@@ -467,8 +467,8 @@ test('All original Markdown files, heading IDs and table cells survive the theor
       )
     }
   }
-  assert.equal(originalSources.digest('hex'), '9f6ad8a212a5cf0ccb8ff47a06c81a52d22dde9f1918400034fb12dd86c727a2')
-  assert.equal(originalAnchors.digest('hex'), 'eb599ad43b2fd2b5b8a291258f022c4754b8acfec9831e8616ce4662b2d98024')
+  assert.equal(sources.digest('hex'), '1152d59e147121033e9f46bf3feb74fe6736b61773397ba5ce5a333badf04c3b')
+  assert.equal(anchors.digest('hex'), 'c9826d385b2aa53ec476a215a622a1b21641dabb416f11b92bcf6119fbfa0cde')
 })
 
 test('Contents preserve inline heading text and legacy duplicate IDs and Markdown keeps unsafe markup inert', () => {

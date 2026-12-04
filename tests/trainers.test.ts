@@ -49,6 +49,9 @@ test('trainer topics and all their pair sets are registered', () => {
     'directions-and-movement',
     'days-and-parts-of-day',
     'age-and-numbers',
+    'basic-prepositions',
+    'time-frequency-and-reason',
+    'noun-genitive',
   ])
   assert.deepEqual(trainerTopics.map((topic) => topic.availableExercises), [
     ['match-pairs', 'multi-select', 'fill-gaps'], ['match-pairs', 'multi-select', 'fill-gaps'],
@@ -57,6 +60,7 @@ test('trainer topics and all their pair sets are registered', () => {
     ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
     ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
     ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
+    ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'], ['match-pairs', 'fill-gaps'],
   ])
   assert.equal(trainerPairSets['personal-pronouns']?.pairs.length, 10)
   assert.equal(trainerPairSets['personal-pronouns-genitive']?.pairs.length, 7)

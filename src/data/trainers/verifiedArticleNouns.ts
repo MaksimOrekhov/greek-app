@@ -233,6 +233,22 @@ export const verifiedArticleNounRecords: readonly VerifiedArticleNoun[] = [
   { wordId: 'έργο', article: 'το', sourceUrl: academySourceUrl('έργο') },
   { wordId: 'κατάστημα', article: 'το', sourceUrl: sourceUrl('κατάστημα') },
   { wordId: 'Σάββατο', article: 'το', sourceUrl: sourceUrl('Σάββατο') },
+  { wordId: 'σερβιτόρος', article: 'ο', sourceUrl: sourceUrl('σερβιτόρος'), noteRu: 'Официант. Для женщины в словаре отдельная форма σερβιτόρα.' },
+  { wordId: 'σκηνή', article: 'η', sourceUrl: academySourceUrl('σκηνή'), noteRu: 'Сцена. Род сохраняется и в других значениях, включая палатку.' },
+  { wordId: 'οικογένεια', article: 'η', sourceUrl: academySourceUrl('οικογένεια'), noteRu: 'Семья.' },
+  { wordId: 'ηλιοθεραπεία', article: 'η', sourceUrl: academySourceUrl('ηλιοθεραπεία'), noteRu: 'Принятие солнечных ванн.' },
+  { wordId: 'παρέα', article: 'η', sourceUrl: academySourceUrl('παρέα'), noteRu: 'Компания, круг людей.' },
+  { wordId: 'βόλτα', article: 'η', sourceUrl: sourceUrl('βόλτα'), noteRu: 'Прогулка.' },
+  { wordId: 'βάρκα', article: 'η', sourceUrl: academySourceUrl('βάρκα'), noteRu: 'Лодка.' },
+  { wordId: 'μπάλα', article: 'η', sourceUrl: academySourceUrl('μπάλα'), noteRu: 'Мяч.' },
+  { wordId: 'φωνήεν', article: 'το', sourceUrl: sourceUrl('φωνήεν'), noteRu: 'Гласный звук или обозначающая его буква.' },
+  { wordId: 'τηλεφώνημα', article: 'το', sourceUrl: sourceUrl('τηλεφώνημα'), noteRu: 'Телефонный звонок.' },
+  { wordId: 'αλάτι', article: 'το', sourceUrl: academySourceUrl('αλάτι'), noteRu: 'Соль.' },
+  { wordId: 'πιπέρι', article: 'το', sourceUrl: sourceUrl('πιπέρι'), noteRu: 'Перец как приправа.' },
+  { wordId: 'φρούτο', article: 'το', sourceUrl: academySourceUrl('φρούτο'), noteRu: 'Фрукт.' },
+  { wordId: 'καλαμάρι', article: 'το', sourceUrl: sourceUrl('καλαμάρι'), noteRu: 'Кальмар. У одноимённого слова «чернильница» тот же род.' },
+  { wordId: 'χταπόδι', article: 'το', sourceUrl: academySourceUrl('χταπόδι'), noteRu: 'Осьминог.' },
+  { wordId: 'όνομα', article: 'το', sourceUrl: academySourceUrl('όνομα'), noteRu: 'Имя.' },
 ]
 
 const dictionaryWords = new Map(words.map((word) => [word.greek, word]))
