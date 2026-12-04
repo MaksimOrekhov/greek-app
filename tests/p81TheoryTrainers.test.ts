@@ -107,6 +107,9 @@ test('P81 theory renders the separately checked noun forms and resolves both add
   for (const [nom, acc, gen] of [...nounForms.map(([n, a, g]) => ['ο ' + n, 'τον ' + a, 'του ' + g]), ...feminine]) {
     assert.ok(cases.includes(`| ${nom} | ${acc} | ${gen} |`), nom)
   }
+  for (const text of ['§ 5.7', 'ποια(ν)', 'Ποια φίλη περιμένετε;', 'Ποιον περιμένεις;', 'Ποιους φίλους περιμένεις;', 'index_B_02.html']) {
+    assert.ok(cases.includes(text), text)
+  }
   for (const id of topics.slice(0, 2)) {
     assert.equal(router.resolve('/theory/' + id).name, 'theory-topic')
     const topic = getTheoryTopic(id)!
@@ -129,13 +132,39 @@ test('P81 T1 and T3 match the reviewed bilingual audit with no duplicate signals
     }
   }
 
+  const introductoryPairs = [
+    ['visit', 'Πηγαίνετε ποτέ στην Κρήτη;', 'Вы бываете на Крите?'],
+    ['taste', 'Τρως ποτέ χταπόδι;', 'Ты иногда ешь осьминога?'],
+    ['direction', 'Πρώτα πηγαίνω ευθεία, έπειτα στρίβω αριστερά.', 'Сначала я иду прямо, потом поворачиваю налево.'],
+  ]
+  for (const [suffix, greek, russian] of introductoryPairs) {
+    const pair = pairs.find(({ id }) => id === 'time-frequency-and-reason-p81-' + suffix)!
+    assert.equal(pair.answer, greek)
+    assert.equal(pair.prompt, russian)
+  }
+
   const gapReference = reviewedRows('Поэлементная проверка T3', 6)
   assert.equal(gapReference.length, 96)
   assert.deepEqual(newGaps.map(({ id }) => id), gapReference.map(([id]) => id))
   const equivalent = [
     ['τη', 'την'], ['στη', 'στην'], ['δε', 'δεν'], ['μετά', 'έπειτα'],
-    ['απαντάει', 'απαντά'], ['τηλεφωνάει', 'τηλεφωνά'], ['ακούν', 'ακούνε'],
+    ['απαντάει', 'απαντά'], ['τηλεφωνάει', 'τηλεφωνά'], ['ακούν', 'ακούνε'], ['ποια', 'ποιαν'],
   ]
+  const introductoryGaps = [
+    ['time-frequency-and-reason-p81-crete', 'Πηγαίνεις ποτέ στην Κρήτη;', 'ποτέ'],
+    ['time-frequency-and-reason-p81-octopus', 'Τρώτε ποτέ χταπόδι;', 'ποτέ'],
+    ['time-frequency-and-reason-p81-travel', 'Ταξιδεύεις ποτέ μόνος σου;', 'ποτέ'],
+    ['noun-accusative-p81-payer', 'Ποιος πληρώνει τον λογαριασμό;', 'Ποιος'],
+    ['noun-accusative-p81-waiting-man', 'Ποιον αδερφό περιμένεις; — Τον Νίκο.', 'Ποιον'],
+    ['noun-accusative-p81-waiting-woman', 'Ποια φίλη περιμένετε; — Την Ελένη.', 'Ποια'],
+    ['noun-accusative-p81-read-what', 'Τι διαβάζουν τα παιδιά; — Ένα παραμύθι.', 'Τι'],
+  ]
+  for (const [id, sentence, correct] of introductoryGaps) {
+    const question = newGaps.find(q => q.id === id)!
+    assert.equal(completeFillGapSentence(question), sentence, id)
+    assert.equal(question.options.find(option => option.id === question.correctOptionId)?.text, correct, id)
+  }
+
   const signatures = new Set<string>()
   for (const [id, hint, sentence, correct, rejected, explanation] of gapReference) {
     const question = newGaps.find(q => q.id === id)!
@@ -195,6 +224,11 @@ test('P81 T6 situations have eight unique intents and one reviewed reply each', 
   const added = dialogueQuestions.slice(53)
   assert.equal(added.length, 8)
   assert.equal(new Set(dialogueQuestions.map(dialogueExactQuestionSignature)).size, 61)
+  assert.deepEqual(['A1', 'A2'].map(level => dialogueQuestions.filter(q => q.level === level).length), [30, 31])
+  assert.equal(added.find(({ id }) => id === 'd-p81-weekend-company')?.level, 'A2')
+  const phone = added.find(({ id }) => id === 'd-p81-phone-for-sister')!
+  assert.equal(phone.explanation,
+    'Панос сообщает, что Анна на работе. Он соглашается передать ей просьбу позвонить Еве, когда Анна вернётся.')
   const used = new Set(oldDialogues.map(({ intentId }) => intentId))
   for (const [suffix, reply] of Object.entries(reference)) {
     const item = added.find(({ id }) => id === 'd-p81-' + suffix)!
@@ -213,6 +247,13 @@ test('P81 T7 facts have disjoint evidence and all three question combinations oc
     'seaside-weekend': ['У дяди.', 'Сильный ветер.', 'В воскресенье после полудня.'],
     'call-after-class': ['У неё занятие.', 'Сестру.', 'У таверны, снаружи.'],
   }
+  const { genreId, ...call } = newTexts.find(({ id }) => id === 'r-p81-call-after-class')!
+  assert.equal(genreId, 'daily-story')
+  assert.equal(readingTexts.filter(text => text.genreId === 'daily-story').length, 11)
+  assert.equal(readingTexts.filter(text => text.genreId === 'message').length, 4)
+  // Reviewed PR head, excluding the corrected genre.
+  assert.equal(createHash('sha256').update(JSON.stringify(call)).digest('hex'),
+    '450b8719b665d1e38e420fcc4e8aa1c7aa71d6ae6f8b8a5bf70192ed8fb062cf')
   const seenHistory = { version: 1 as const, recentTextIds: oldTexts.map(({ id }) => id), recentQuestionIds: [] }
   for (const text of newTexts) {
     const answers = facts[text.id.slice('r-p81-'.length) as keyof typeof facts]

@@ -504,7 +504,15 @@ test('P81/W35 finds the two articles by Russian titles, Greek titles and accentl
       await heading(page, title).waitFor()
       await page.locator('.theory-summary table').waitFor()
       await explanation(page).click()
-      await page.locator('#explanation-content .theory-markdown').waitFor()
+      const detail = page.locator('#explanation-content .theory-markdown')
+      await detail.waitFor()
+      if (id === 'time-frequency-and-reason') {
+        await detail.getByText('Πηγαίνεις ποτέ εκεί με τα πόδια;', { exact: true }).first().waitFor()
+        await detail.getByText('Πότε πηγαίνεις εκεί με τα πόδια;', { exact: true }).waitFor()
+      } else {
+        const finalNu = detail.getByRole('link', { name: /§ 2\.2/u })
+        assert.match((await finalNu.getAttribute('href'))!, /index_B_02\.html$/u)
+      }
       await button(page, 'Содержание').press('Enter')
       const contents = page.getByRole('navigation', { name: 'Содержание статьи' })
       assert.ok(await contents.getByRole('link').count() >= 4)
@@ -520,5 +528,11 @@ test('P81/W35 finds the two articles by Russian titles, Greek titles and accentl
       await page.evaluate(() => { document.documentElement.style.fontSize = '' })
     }
   }
+  await go(page, '/theory/noun-cases?explanation=1', 'Падежи существительных')
+  const detail = page.locator('#explanation-content .theory-markdown')
+  await detail.getByText('Ποια φίλη περιμένετε;', { exact: true }).waitFor()
+  await detail.getByText('ποια(ν)', { exact: true }).waitFor()
+  const questions = detail.getByRole('link', { name: /§ 5\.7/u })
+  assert.match((await questions.getAttribute('href'))!, /index_C_05\.html$/u)
   assert.deepEqual(errors, [])
 })

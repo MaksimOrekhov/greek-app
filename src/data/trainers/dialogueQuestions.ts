@@ -752,11 +752,11 @@ export const dialogueQuestions: DialogueQuestion[] = [
       { speaker: 'Εύα', greek: 'Μπορείς να της πεις να μου τηλεφωνήσει όταν γυρίσει;', translation: 'Можешь сказать ей, чтобы она позвонила мне, когда вернётся?' },
     ],
     options: [
-      { id: 'own', greek: 'Ναι, θα μου τηλεφωνήσεις όταν γυρίσεις.', translation: 'Да, ты позвонишь мне, когда вернёшься.', explanation: 'Получатель и звонящий поменялись. Ева просила, чтобы Анна позвонила ей.' },
-      { id: 'now', greek: 'Ναι, είναι δίπλα μου τώρα. Σου τη δίνω.', translation: 'Да, она сейчас рядом. Передаю ей трубку.', explanation: 'Только что Панос сказал, что Анна на работе.' },
-      { id: 'relay', greek: 'Ναι, θα της το πω όταν γυρίσει.', translation: 'Да, я ей скажу, когда она вернётся.', explanation: 'Анна получит сообщение после возвращения.' },
+      { id: 'own', greek: 'Ναι, θα μου τηλεφωνήσεις όταν γυρίσεις.', translation: 'Да, ты позвонишь мне, когда вернёшься.', explanation: 'В этой реплике Панос говорит, что Ева позвонит ему. По просьбе Евы звонить должна Анна.' },
+      { id: 'now', greek: 'Ναι, είναι δίπλα μου τώρα. Σου τη δίνω.', translation: 'Да, она сейчас рядом. Передаю ей трубку.', explanation: 'Панос уже сказал, что Анна на работе, поэтому сейчас передать ей трубку нельзя.' },
+      { id: 'relay', greek: 'Ναι, θα της το πω όταν γυρίσει.', translation: 'Да, я ей скажу, когда она вернётся.', explanation: 'Панос обещает передать Анне просьбу Евы, когда Анна вернётся.' },
     ],
-    correctOptionId: 'relay', explanation: 'Панос отвечает на звонок вместо сестры. Он может передать ей просьбу перезвонить после работы.',
+    correctOptionId: 'relay', explanation: 'Панос сообщает, что Анна на работе. Он соглашается передать ей просьбу позвонить Еве, когда Анна вернётся.',
   },
   {
     id: 'd-p81-meeting-landmark', level: 'A1', categoryId: 'plans-time', situationId: 'p81-meeting-landmark', intentId: 'verify-tavern-landmark', replySpeaker: 'Δανάη',
@@ -772,9 +772,9 @@ export const dialogueQuestions: DialogueQuestion[] = [
     correctOptionId: 'correct-place', explanation: 'Даная уточняет ориентир. Друзья уже договорились о таверне напротив площади.',
   },
   {
-    id: 'd-p81-weekend-company', level: 'A1', categoryId: 'plans-time', situationId: 'p81-weekend-company', intentId: 'accept-invitation-when-not-alone', replySpeaker: 'Μυρτώ',
+    id: 'd-p81-weekend-company', level: 'A2', categoryId: 'plans-time', situationId: 'p81-weekend-company', intentId: 'accept-invitation-when-not-alone', replySpeaker: 'Μυρτώ',
     context: [
-      { speaker: 'Μυρτώ', greek: 'Το Σάββατο έρχομαι μαζί σας μόνο αν έρθει κι ο Πέτρος.', translation: 'В субботу я пойду гулять с вами, но только если Петрос тоже придёт.' },
+      { speaker: 'Μυρτώ', greek: 'Το Σάββατο έρχομαι μαζί σας μόνο αν έρθει κι ο Πέτρος.', translation: 'В субботу я пойду с вами, только если Петрос тоже придёт.' },
       { speaker: 'Ίκαρος', greek: 'Ναι, ο Πέτρος έρχεται σίγουρα μαζί μας.', translation: 'Да, Петрос точно пойдёт с нами.' },
     ],
     options: [

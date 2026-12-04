@@ -1506,19 +1506,19 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     explanation: 'Δεν τρώει ποτέ показывает, что он ни разу так не ест.',
   }),
   fixedQuestion('time-frequency-and-reason-p81-crete', 'time-frequency-and-reason', {
-    instruction, sentenceBefore: 'Έχεις πάει ', sentenceAfter: ' στην Κρήτη;', hint: 'Ты когда-нибудь был на Крите?',
+    instruction, sentenceBefore: 'Πηγαίνεις ', sentenceAfter: ' στην Κρήτη;', hint: 'Ты бываешь на Крите?',
     choices: ['πότε', 'ποτέ', 'πάντα'], correct: 'ποτέ',
-    explanation: 'Ποτέ спрашивает о наличии опыта. Πότε просило бы назвать время.',
+    explanation: 'С ποτέ спрашивают, бывает ли такое. Πότε просило бы назвать время поездки.',
   }),
   fixedQuestion('time-frequency-and-reason-p81-octopus', 'time-frequency-and-reason', {
-    instruction, sentenceBefore: 'Έχετε φάει ', sentenceAfter: ' χταπόδι;', hint: 'Вы когда-нибудь ели осьминога?',
+    instruction, sentenceBefore: 'Τρώτε ', sentenceAfter: ' χταπόδι;', hint: 'Вы хоть иногда едите осьминога?',
     choices: ['ποτέ', 'πάντα', 'πότε'], correct: 'ποτέ',
-    explanation: 'Здесь спрашивают «когда-нибудь», поэтому ποτέ с ударением в конце.',
+    explanation: 'С ποτέ вопрос означает «бывает ли такое?». На него можно ответить «да» или «нет».',
   }),
   fixedQuestion('time-frequency-and-reason-p81-travel', 'time-frequency-and-reason', {
-    instruction, sentenceBefore: 'Έχεις ταξιδέψει ', sentenceAfter: ' μόνος σου;', hint: 'Ты когда-нибудь путешествовал один?',
-    choices: ['πάντα', 'κάπου κάπου', 'ποτέ'], correct: 'ποτέ',
-    explanation: 'Ποτέ подходит для вопроса, был ли такой опыт хотя бы раз.',
+    instruction, sentenceBefore: 'Ταξιδεύεις ', sentenceAfter: ' μόνος σου;', hint: 'Ты иногда путешествуешь один?',
+    choices: ['πάντα', 'πότε', 'ποτέ'], correct: 'ποτέ',
+    explanation: 'С ποτέ спрашивают, случается ли тебе путешествовать одному. Πότε просило бы назвать время.',
   }),
   fixedQuestion('time-frequency-and-reason-p81-always-water', 'time-frequency-and-reason', {
     instruction, sentenceBefore: '', sentenceAfter: ' βάζω νερό στο τραπέζι.', hint: 'Я всегда ставлю воду на стол.',
@@ -1696,19 +1696,19 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     explanation: 'Вопрос о том, кто выполняет действие: Ποιος.',
   }),
   fixedQuestion('noun-accusative-p81-waiting-man', 'noun-accusative', {
-    instruction, sentenceBefore: '', sentenceAfter: ' περιμένεις; — Τον αδερφό μου.', hint: 'Кого ты ждёшь? — Своего брата.',
+    instruction, sentenceBefore: '', sentenceAfter: ' αδερφό περιμένεις; — Τον Νίκο.', hint: 'Какого брата ты ждёшь? — Никоса.',
     choices: ['Ποια', 'Ποιους', 'Ποιον'], correct: 'Ποιον',
-    explanation: 'Ответ называет одного мужчину, которого ждут: Ποιον.',
+    explanation: 'Αδερφό — форма мужского рода единственного числа после περιμένεις. С ней согласуется ποιον.',
   }),
   fixedQuestion('noun-accusative-p81-waiting-woman', 'noun-accusative', {
-    instruction, sentenceBefore: '', sentenceAfter: ' περιμένετε; — Την Ελένη.', hint: 'Кого вы ждёте? — Элени.',
+    instruction, sentenceBefore: '', sentenceAfter: ' φίλη περιμένετε; — Την Ελένη.', hint: 'Какую подругу вы ждёте? — Элени.',
     choices: ['Ποιους', 'Ποια', 'Ποιον'], correct: 'Ποια',
-    explanation: 'Ответ называет одну женщину, поэтому Ποια.',
+    explanation: 'Φίλη — форма женского рода единственного числа. В сочетании ποια φίλη спрашивают, какую подругу ждут.',
   }),
   fixedQuestion('noun-accusative-p81-read-what', 'noun-accusative', {
     instruction, sentenceBefore: '', sentenceAfter: ' διαβάζουν τα παιδιά; — Ένα παραμύθι.', hint: 'Что читают дети? — Сказку.',
-    choices: ['Τι', 'Ποιον', 'Ποιες'], correct: 'Τι',
-    explanation: 'Τι спрашивает, что именно читают.',
+    choices: ['Τι', 'Πότε', 'Πού'], correct: 'Τι',
+    explanation: 'Τι спрашивает, что читают, πότε — когда, πού — где.',
   }),
   fixedQuestion('noun-accusative-p81-see-father', 'noun-accusative', {
     instruction, sentenceBefore: 'Βλέπω ', sentenceAfter: ' κοντά στο σχολείο.', hint: 'Я вижу отца у школы.',

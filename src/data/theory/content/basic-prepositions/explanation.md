@@ -43,7 +43,7 @@
 | Για ποιον; | Για ποιον είναι το δώρο; | Для кого подарок? |
 | Σε ποιον; | Σε ποιον δίνεις το βιβλίο; | Кому ты даёшь книгу? |
 
-**Ποιον** — мужская форма. Если вопрос о женщине, употребляется **ποια**, например **Με ποια μιλάς;** — «С кем ты разговариваешь?»
+**Ποιον** — мужская форма. Чтобы уточнить, о какой женщине речь, можно употребить **ποια**, например **Με ποια μιλάς;** — «С кем ты разговариваешь?»
 
 Для практики [соедините пары](#/trainers/basic-prepositions) или [заполните пропуски](#/trainers/basic-prepositions/fill-gaps).
 
@@ -52,4 +52,4 @@
 - [Школьная грамматика, раздел 8 «Предлоги»](https://ebooks.edu.gr/ebooks/v/html/8547/2334/Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou_html-apli/index_C_08.html)
 - [Школьная грамматика, раздел 4 «Обстоятельства»](https://ebooks.edu.gr/ebooks/v/html/8547/2334/Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou_html-apli/index_D_04.html)
 - [Школьная грамматика, раздел 5 «Местоимения»](https://ebooks.edu.gr/ebooks/v/html/8547/2334/Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou_html-apli/index_C_05.html)
-- [Школьная грамматика, конечное ν](https://ebooks.edu.gr/ebooks/v/pdf/8547/774/21-0058-02_V2_Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou/#page=22)
+- [Школьная грамматика, § 2.2, конечное ν](https://ebooks.edu.gr/ebooks/v/html/8547/2334/Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou_html-apli/index_B_02.html)

@@ -874,11 +874,20 @@ test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', as
   t.after(() => context.close())
   for (const id of ['basic-prepositions', 'time-frequency-and-reason', 'noun-genitive']) {
     await open(page, '/trainers/' + id)
+    const seenAnswers = new Set<string>()
     for (let round = 1; round <= 5; round += 1) {
+      for (const answer of await page.locator('.match-column').last().locator('.match-option-label').allTextContents()) {
+        seenAnswers.add(answer)
+      }
       for (let pair = 0; pair < 4; pair += 1) {
         await matchPair(page, false, false, false, trainerPairSets[id].pairs)
       }
       await button(page, round === 5 ? 'Показать результат' : 'Следующий раунд').press('Enter')
+    }
+    if (id === 'time-frequency-and-reason') {
+      for (const answer of ['Πηγαίνετε ποτέ στην Κρήτη;', 'Τρως ποτέ χταπόδι;', 'Πρώτα πηγαίνω ευθεία, έπειτα στρίβω αριστερά.']) {
+        assert.ok(seenAnswers.has(answer), answer)
+      }
     }
     await results(page, { 'Найдено пар': '20 из 20', 'Пары без ошибок': '20 из 20',
       'Ошибочные попытки': 0, 'Завершённые раунды': '5 из 5' })
@@ -889,8 +898,15 @@ test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', as
   ]) {
     const longest = trainerFillGapQuestions.filter(q => q.topicId === id && q.id.includes('-p81-'))
       .sort((a, b) => b.hint.length + completeFillGapSentence(b).length - a.hint.length - completeFillGapSentence(a).length)[0]!
-    const sessionSeed = Array.from({ length: 300 }, (_, index) => index + 1).find(value =>
-      createFillGapSession(id, trainerFillGapQuestions, randomSource(value)).rounds[0]?.questions[0]?.question.id === longest.id)
+    const reviewedSuffixes = id === 'noun-accusative'
+      ? ['waiting-man', 'waiting-woman', 'read-what']
+      : id === 'time-frequency-and-reason' ? ['crete', 'octopus', 'travel'] : []
+    const required = new Set([longest.id, ...reviewedSuffixes.map(suffix => id + '-p81-' + suffix)])
+    const sessionSeed = Array.from({ length: 600 }, (_, index) => index + 1).find(value => {
+      const session = createFillGapSession(id, trainerFillGapQuestions, randomSource(value))
+      const selected = new Set(session.rounds.flatMap(round => round.questions.map(({ question }) => question.id)))
+      return [...required].every(questionId => selected.has(questionId))
+    })
     assert.ok(sessionSeed, id)
     await page.evaluate(initial => {
       let state = initial
@@ -904,18 +920,17 @@ test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', as
     for (let round = 0; round < 10; round += 1) {
       const question = await gapQuestion(page, id)
       if (question.id.includes('-p81-')) newQuestions += 1
+      required.delete(question.id)
       const choice = question.options.find(option => option.id === question.correctOptionId)!
       await selectedCopy(page, '.gap-option [lang=el]', choice.text).press('Space')
       assert.equal(await page.locator('.sentence-line').textContent(), completeFillGapSentence(question))
       await button(page, checkLabel).press('Enter')
       await page.locator('.trainer-feedback').getByText(question.explanation, { exact: true }).waitFor()
-      if (round === 0) {
-        assert.equal(question.id, longest.id)
-        await checkP81TextSize(page)
-      }
+      if (question.id === longest.id) await checkP81TextSize(page)
       await button(page, nextQuestion).press('Enter')
     }
     assert.ok(newQuestions > 0, id)
+    assert.equal(required.size, 0, id)
     await results(page, { 'Правильных ответов': '10 из 10', 'Ошибок': 0, 'Точность': '100%', 'Завершено раундов': '5 из 5' })
   }
   await assertIsolation(page, before, trainerHistories.t3)
@@ -966,7 +981,10 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
     for (const option of item.options) {
       assert.ok((await translations.filter({ hasText: option.translation }).textContent())?.includes(option.explanation))
     }
-    if (item.id === 'd-p81-phone-for-sister') await checkP81TextSize(page)
+    if (item.id === 'd-p81-phone-for-sister') {
+      await page.locator('.dialogue-explanation').getByText(/просьбу позвонить Еве, когда Анна вернётся/u).waitFor()
+      await checkP81TextSize(page)
+    }
     await page.locator('.trainer-action').and(button(page, nextQuestion)).press('Enter')
   }
   assert.equal(newDialogues.size, 8)
@@ -977,6 +995,9 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
   for (let i = 0; i < 5; i += 1) {
     const item = await readingFixture(page)
     newTexts.add(item.id)
+    if (item.id === 'r-p81-call-after-class') {
+      await page.locator('.reading-heading').getByText('A2 · Рассказ о повседневной жизни', { exact: true }).waitFor()
+    }
     assert.equal(await page.locator('.reading-translation').count(), 0)
     for (const field of await page.locator('fieldset.reading-question').all()) {
       const prompt = await field.locator('legend').textContent()
