@@ -638,3 +638,31 @@ test('P81/W35 cards are searchable, fit mobile Study and enter the saved T5 rota
   assert.deepEqual(await stored(page, introductionsKey), introduced)
   assert.deepEqual(errors, [])
 })
+
+test('P81 review keeps Greek variants out of Russian glosses and indexes both grammar tags', async t => {
+  const { context, page, errors } = await openDictionary()
+  t.after(() => context.close())
+
+  for (const [word, meaning] of [['απαντάω', 'отвечать'], ['τηλεφωνάω', 'звонить по телефону']]) {
+    await search(page).fill(meaning)
+    await row(page, word).getByText(meaning, { exact: true }).waitFor()
+  }
+
+  const dualTagged = ['μόνος', 'όλος']
+  for (const grammaticalTag of ['Прилагательное', 'Местоимение']) {
+    await search(page).fill(grammaticalTag)
+    for (const word of dualTagged) await row(page, word).waitFor()
+    await search(page).fill('')
+    await openFilters(page)
+    await chooseSelect(page, 'Часть речи', grammaticalTag)
+    await button(page, 'Применить').click()
+    for (const word of dualTagged) {
+      await search(page).fill(word)
+      await row(page, word).waitFor()
+    }
+    await search(page).fill('απαντάω')
+    await page.getByText('Ничего не найдено. Измените запрос или фильтры.').waitFor()
+    await button(page, 'Снять фильтр ' + grammaticalTag).click()
+  }
+  assert.deepEqual(errors, [])
+})

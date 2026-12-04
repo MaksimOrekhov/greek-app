@@ -35,6 +35,7 @@ export const VOCABULARY_MATCH_CONFLICT_GROUPS: readonly (readonly string[])[] = 
   ['έπειτα', 'μετά'],
   ['γυρίζω', 'στρίβω'],
   ['όταν', 'πότε'],
+  ['μόνος', 'ένα'],
 ]
 
 export const VOCABULARY_MATCH_SESSION_PAIR_COUNT = 20

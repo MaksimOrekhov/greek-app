@@ -1889,8 +1889,8 @@ const textbookP81WorkbookP35Words: WordCard[] = [
     ],
   },
   {
-    greek: 'μόνος', russian: 'один / в одиночку', transliteration: 'мо́нос',
-    category: 'Прилагательные', partOfSpeech: ['adjective'],
+    greek: 'μόνος', russian: 'один (без компании) / в одиночку', transliteration: 'мо́нос',
+    category: 'Прилагательные', partOfSpeech: ['adjective', 'pronoun'],
     examples: [
       { greek: 'Ο φίλος μου μένει μόνος του.', transliteration: 'о фи́лос му мэ́ни мо́нос ту', russian: 'Мой друг живёт один.' },
       { greek: 'Η Άννα πηγαίνει μόνη της στο μουσείο.', transliteration: 'и а́на пийэ́ни мо́ни тис сто муси́о', russian: 'Анна идёт в музей одна.' },
@@ -1977,16 +1977,16 @@ const textbookP81WorkbookP35Words: WordCard[] = [
     ],
   },
   {
-    greek: 'απαντάω', russian: 'отвечать (также απαντώ)', transliteration: 'апанда́о',
+    greek: 'απαντάω', russian: 'отвечать', transliteration: 'апанда́о',
     category: 'Глаголы', partOfSpeech: ['verb'],
     examples: [
-      { greek: 'Απαντάω στην ερώτηση του δασκάλου.', transliteration: 'апанда́о стин эро́тиси ту заска́лу', russian: 'Я отвечаю на вопрос учителя.' },
+      { greek: 'Απαντώ στην ερώτηση του δασκάλου.', transliteration: 'апандо́ стин эро́тиси ту заска́лу', russian: 'Я отвечаю на вопрос учителя.' },
       { greek: 'Η Μαρία δεν απαντάει στο τηλέφωνο.', transliteration: 'и мари́а зэн апанда́и сто тилэ́фоно', russian: 'Мария не отвечает на звонок.' },
     ],
   },
   {
-    greek: 'όλος', russian: 'весь / целый (м. р.)', transliteration: 'о́лос',
-    category: 'Количество', partOfSpeech: ['adjective'],
+    greek: 'όλος', russian: 'весь / целый; всё (ср. р., мн. ч.)', transliteration: 'о́лос',
+    category: 'Количество', partOfSpeech: ['adjective', 'pronoun'],
     examples: [
       { greek: 'Η Άννα δουλεύει όλη την εβδομάδα.', transliteration: 'и а́на зулэ́ви о́ли тин эвзома́за', russian: 'Анна работает всю неделю.' },
       { greek: 'Όλα είναι έτοιμα.', transliteration: 'о́ла и́нэ э́тима', russian: 'Всё готово.' },
@@ -2033,10 +2033,10 @@ const textbookP81WorkbookP35Words: WordCard[] = [
     ],
   },
   {
-    greek: 'τηλεφωνάω', russian: 'звонить по телефону (также τηλεφωνώ)', transliteration: 'тилэфона́о',
+    greek: 'τηλεφωνάω', russian: 'звонить по телефону', transliteration: 'тилэфона́о',
     category: 'Глаголы', partOfSpeech: ['verb'],
     examples: [
-      { greek: 'Τηλεφωνάω στη μητέρα μου κάθε Κυριακή.', transliteration: 'тилэфона́о сти митэ́ра му ка́сэ кирьяки́', russian: 'Я звоню маме каждое воскресенье.' },
+      { greek: 'Τηλεφωνώ στη μητέρα μου κάθε Κυριακή.', transliteration: 'тилэфоно́ сти митэ́ра му ка́сэ кирьяки́', russian: 'Я звоню маме каждое воскресенье.' },
       { greek: 'Η φίλη μου μού τηλεφωνάει το βράδυ.', transliteration: 'и фи́ли му му́ тилэфона́и то вра́зи', russian: 'Подруга звонит мне вечером.' },
     ],
   },

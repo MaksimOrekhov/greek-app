@@ -726,3 +726,41 @@ test('P81/W35 preserves previous word order and contents and adds the reviewed c
   assert.ok(byGreek.get('ποτέ')?.examples.some(({ greek }) => greek.includes('ποτέ') && greek.endsWith(';')))
   assert.ok(byGreek.get('γενέθλια')?.examples.some(({ greek }) => greek.includes('τα γενέθλια')))
 })
+
+test('P81/W35 presents verb variants in examples and tags adjectival and pronominal uses', () => {
+  const byGreek = new Map(words.map(card => [card.greek, card]))
+  const variants = [
+    {
+      key: 'απαντάω',
+      meaning: 'отвечать',
+      examples: [
+        { greek: 'Απαντώ στην ερώτηση του δασκάλου.', transliteration: 'апандо́ стин эро́тиси ту заска́лу', russian: 'Я отвечаю на вопрос учителя.' },
+        { greek: 'Η Μαρία δεν απαντάει στο τηλέφωνο.', transliteration: 'и мари́а зэн апанда́и сто тилэ́фоно', russian: 'Мария не отвечает на звонок.' },
+      ],
+    },
+    {
+      key: 'τηλεφωνάω',
+      meaning: 'звонить по телефону',
+      examples: [
+        { greek: 'Τηλεφωνώ στη μητέρα μου κάθε Κυριακή.', transliteration: 'тилэфоно́ сти митэ́ра му ка́сэ кирьяки́', russian: 'Я звоню маме каждое воскресенье.' },
+        { greek: 'Η φίλη μου μού τηλεφωνάει το βράδυ.', transliteration: 'и фи́ли му му́ тилэфона́и то вра́зи', russian: 'Подруга звонит мне вечером.' },
+      ],
+    },
+  ]
+  for (const { key, meaning, examples } of variants) {
+    const card = byGreek.get(key)!
+    assert.equal(card.russian, meaning)
+    assert.deepEqual(card.examples, examples)
+  }
+
+  const alone = byGreek.get('μόνος')!
+  assert.equal(alone.russian, 'один (без компании) / в одиночку')
+  assert.equal(alone.category, 'Прилагательные')
+  assert.deepEqual(alone.partOfSpeech, ['adjective', 'pronoun'])
+
+  const whole = byGreek.get('όλος')!
+  assert.equal(whole.russian, 'весь / целый; всё (ср. р., мн. ч.)')
+  assert.equal(whole.category, 'Количество')
+  assert.deepEqual(whole.partOfSpeech, ['adjective', 'pronoun'])
+  assert.deepEqual(whole.examples[1], { greek: 'Όλα είναι έτοιμα.', transliteration: 'о́ла и́нэ э́тима', russian: 'Всё готово.' })
+})

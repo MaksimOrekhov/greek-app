@@ -63,7 +63,7 @@ const originalBanks = [
   ['src/data/trainers/dialogueQuestions.ts', '169bf85f696f72f47aa75ebf04d7e6b748bcbb761594397d936d2866a9f4c768'],
   ['src/data/trainers/readingTexts.ts', '717a9c6021be50bc515b95e693ec302d65023adf601266ac9ffc9302bbc1bc39'],
   ['src/data/trainers/verifiedArticleNouns.ts', '1d724eb9df76cf768c9870246c8e72e71bf09bf3a211a3a820ca82e60aebc673'],
-  ['src/data/words.ts', '73b38f123d77d2efaeb862a184be4b4e2b4eabd2d765692bd5b42579ae8aed4c'],
+  ['src/data/words.ts', 'ce13ecb01e5781f14aa30993fe45448a4d8910c6737e55513f17aa67212ccbed'],
 ] as const
 
 test('trainer content, generator source tables and dictionary remain byte for byte identical', () => {
