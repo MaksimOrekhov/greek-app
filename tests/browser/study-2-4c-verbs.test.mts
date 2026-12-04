@@ -169,7 +169,7 @@ test('Verb combobox finds real forms, confirms with the keyboard, clears and can
   assert.deepEqual(errors, [])
 })
 
-test('All 47 verbs and 184 paradigms preserve the six persons, original labels and notes on mobile', async t => {
+test('All 55 verbs and 216 paradigms preserve the six persons, original labels and notes on mobile', async t => {
   const { context, page, errors } = await open(390)
   t.after(() => context.close())
   let rendered = 0
@@ -197,7 +197,7 @@ test('All 47 verbs and 184 paradigms preserve the six persons, original labels a
     await pageFits(page, verb.lemma)
     if (position + 1 < verbs.length) await next(page).press('Enter')
   }
-  assert.equal(rendered, 184)
+  assert.equal(rendered, 216)
   assert.equal(await next(page).isDisabled(), true)
   await hitTarget(next(page))
   await hitTarget(prev(page))

@@ -43,7 +43,7 @@ test('P73/W34 T3 matches all 116 reviewed sentences, translations and rejected o
   let checked = 0
   for (const [topic, reference] of Object.entries(p73GapReference)) {
     const rows = referenceRows(reference)
-    const entries = trainerFillGapQuestions.filter(({ topicId, id }) => topicId === topic && (topic !== 'object-pronouns' || id.startsWith('object-pronouns-p73-')))
+    const entries = trainerFillGapQuestions.filter(({ topicId, id }) => topicId === topic && !id.includes('-p81-') && (topic !== 'object-pronouns' || id.startsWith('object-pronouns-p73-')))
     assert.deepEqual(entries.map(({ id }) => id).sort(), rows.map(([suffix]) => topic + '-' + suffix).sort(), topic)
     assert.equal(new Set(entries.map(({ hint }) => hint)).size, entries.length, topic)
     for (const [suffix, russian, greek, correct, rejected] of rows) {
@@ -117,7 +117,7 @@ for (const [topic, reference] of Object.entries(p73GapReference)) {
     assert.deepEqual(getTrainerTopic(topic)?.availableExercises, ['match-pairs', 'fill-gaps'])
     assert.deepEqual(generatedFillGapTemplates(topic), [])
     const pairs = trainerPairSets[topic]!.pairs
-    const expectedTotal = referenceRows(reference).length + (topic === 'object-pronouns' ? 20 : 0)
+    const expectedTotal = referenceRows(reference).length + (topic === 'object-pronouns' ? 26 : topic === 'present-tense-actions' ? 10 : 0)
     assert.equal(pairs.length, topic === 'object-pronouns' ? 24 : 16)
     assert.equal(uniqueTexts(pairs.map(({ prompt }) => prompt)), pairs.length)
     assert.equal(uniqueTexts(pairs.map(({ answer }) => answer)), pairs.length)

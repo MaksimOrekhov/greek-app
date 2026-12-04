@@ -175,7 +175,7 @@ test('Theory catalog groups, ranks accentless results and restores filters, grou
   assert.deepEqual(errors, [])
 })
 
-test('All 19 articles keep their Markdown structure, link targets and document width on 320px', async t => {
+test('All 21 articles keep their Markdown structure, link targets and document width on 320px', async t => {
   const { context, page, errors } = await open(320, 620)
   t.after(() => context.close())
   const parser = new MarkdownIt({ html: false })
@@ -482,7 +482,43 @@ test('Catalog filters and search match without horizontal overflow and keep full
   })
   for (const group of await main(page).locator('.theory-group button').all()) await group.click()
   const links = await main(page).locator('.theory-links a').evaluateAll(elements => elements.map(el => el.getAttribute('href')))
-  assert.equal(links.length, 20)
-  assert.equal(new Set(links).size, 20)
+  assert.equal(links.length, 22)
+  assert.equal(new Set(links).size, 22)
+  assert.deepEqual(errors, [])
+})
+
+test('P81/W35 finds the two articles by Russian titles, Greek titles and accentless content', async t => {
+  const { context, page, errors } = await open(390, 844)
+  t.after(() => context.close())
+  for (const [id, title, queries] of [
+    ['basic-prepositions', 'Предлоги με, από, για, σε', ['Предлоги με', 'οι προθεσεις', 'απο ποιον']],
+    ['time-frequency-and-reason', 'Когда, почему и как часто', ['как часто', 'επιρρηματα συχνοτητας', 'αργω ποτε']],
+  ] as const) {
+    for (const query of queries) {
+      await go(page, '/theory', 'Теория по полочкам')
+      await search(page).fill(query)
+      const link = page.locator('a[href="#/theory/' + id + '"]').first()
+      await link.waitFor()
+      if (query !== queries.at(-1)) continue
+      await link.click()
+      await heading(page, title).waitFor()
+      await page.locator('.theory-summary table').waitFor()
+      await explanation(page).click()
+      await page.locator('#explanation-content .theory-markdown').waitFor()
+      await button(page, 'Содержание').press('Enter')
+      const contents = page.getByRole('navigation', { name: 'Содержание статьи' })
+      assert.ok(await contents.getByRole('link').count() >= 4)
+      await contents.getByRole('link').last().click()
+      const sources = page.locator('#explanation-content a[href^="https://"]')
+      assert.ok(await sources.count() >= 4)
+      assert.ok((await sources.first().getAttribute('href'))?.includes('ebooks.edu.gr'))
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 670 })
+        await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+        await fits(page, id)
+      }
+      await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+    }
+  }
   assert.deepEqual(errors, [])
 })

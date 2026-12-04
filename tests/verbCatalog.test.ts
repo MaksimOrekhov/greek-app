@@ -75,14 +75,15 @@ test('Future selection uses the stored paradigms and their original notes', () =
   }
 })
 
-test('The 47 original verb records, notes and reading algorithm are byte-for-byte unchanged', () => {
+test('The 47 original verb records, notes and reading algorithm stay unchanged', () => {
   const digest = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex')
-  assert.equal(digest('src/data/verbs.ts'), 'af2cc52b34572eefb4183fe5ba72ef9aeeb4ad2ea312ee05c0842569edcecfb3')
+  assert.equal(createHash('sha256').update(JSON.stringify(verbs.slice(0, 47))).digest('hex'),
+    '2b447e6f4d530bf3155684e19cdc91fa60aa5a39dd4d6ecf3c84b7fb604bc93a')
   assert.equal(digest('src/data/approximateReading.ts'), 'd7dc047c821c61ea06e6d888ab31d7d306381d64000283c77ad61b49b779ed19')
-  assert.equal(verbs.length, 47)
+  assert.equal(verbs.length, 55)
   assert.deepEqual(validateVerbData(), [])
   const forms = verbs.flatMap(entry => [entry.forms.present, entry.forms.past, ...entry.future.map(item => item.forms)])
-  assert.equal(forms.length, 184)
+  assert.equal(forms.length, 216)
   assert.equal(VERB_PERSONS.length, 6)
   assert.ok(forms.every(value => value.length === VERB_PERSONS.length))
 })

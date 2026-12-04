@@ -17,7 +17,7 @@ test('trainer catalog finds normalized titles, descriptions and registered exerc
   assert.deepEqual(searchTrainerTopics('Найди все правильные'), trainerTopics.filter(topic => topic.availableExercises.includes('multi-select')))
   assert.deepEqual(searchTrainerTopics(' '), trainerTopics)
   assert.deepEqual(searchTrainerTopics('нет совпадений'), [])
-  assert.equal(new Set(trainerTopics.map(topic => topic.id)).size, 12)
+  assert.equal(new Set(trainerTopics.map(topic => topic.id)).size, 15)
   assert.deepEqual(validateTrainerRegistry(), [])
   assert.equal(readingTrainingSize, `${READING_ROUND_COUNT} текстов · ${READING_ROUND_COUNT * READING_QUESTIONS_PER_ROUND} вопросов`)
 })
@@ -51,23 +51,23 @@ test('trainer progress uses position and separate errors with actual session len
   })
 })
 
-// Trainer bank digests from the accepted 6a6fff2 build. The dictionary digest includes P81/W35.1.
-const originalBanks = [
+// Only the five banks expanded in P81/W35.2–3 have new content digests.
+const reviewedBanks = [
   ['src/data/trainers/generation/fillGapContent.ts', 'd1b4bd00c34dbf3483a67d107466ea409f54d172f30f34c88a56b5aa150b39d4'],
   ['src/data/trainers/generation/verifiedContent.ts', '8d5458f7a8db86ab421bace050e0f3d4c001f6c73625ae9fd76bbe44802ac966'],
-  ['src/data/trainers/pairSets.ts', '9652b9e50cb88c4c5676aeaf1cf8da1b1e9e5d39ef5b7baea342347908a9192d'],
+  ['src/data/trainers/pairSets.ts', 'ebbf0ea3547149da3c30cf6b0c59674926b070f8cd3bb9e98857317f5979b58b'],
   ['src/data/trainers/multiSelectQuestions.ts', 'd9d09cb0909c0c9062115dddd07639fcc9262a9ec8d9f0c75ce81e55ba38e2cf'],
-  ['src/data/trainers/fillGapQuestions.ts', 'da97a2a6e9a7a7ab142b07f77222b527c2d410e738ea7cc1199ba99f516aed40'],
+  ['src/data/trainers/fillGapQuestions.ts', '2e1e6f605c4d79df8e57475f8e206e39252a2acdf23d517de581a1ffb615e266'],
   ['src/data/trainers/orderItemsQuestions.ts', '726bedbe8044f6fd7211942b986e846be727e520eced649c53bc70a124543c73'],
   ['src/data/trainers/orderItemsContent.ts', '165eb6fee0b583de939ac70770ed64808df8df95a2bd131cb5e268f2cc4574bf'],
-  ['src/data/trainers/dialogueQuestions.ts', '169bf85f696f72f47aa75ebf04d7e6b748bcbb761594397d936d2866a9f4c768'],
-  ['src/data/trainers/readingTexts.ts', '717a9c6021be50bc515b95e693ec302d65023adf601266ac9ffc9302bbc1bc39'],
-  ['src/data/trainers/verifiedArticleNouns.ts', '1d724eb9df76cf768c9870246c8e72e71bf09bf3a211a3a820ca82e60aebc673'],
+  ['src/data/trainers/dialogueQuestions.ts', 'bbe608908dae520111c3f42626eea6a0503d0b4f563d68d43ea17263b9bdf472'],
+  ['src/data/trainers/readingTexts.ts', '55b81086f093f63361249272ce5ccf58541a83143f0cf74eb1d2187cbd6a38d2'],
+  ['src/data/trainers/verifiedArticleNouns.ts', '6203f0293aab8438944df10df80afd2476a7b12a112a332456628a20e079d6c0'],
   ['src/data/words.ts', 'ce13ecb01e5781f14aa30993fe45448a4d8910c6737e55513f17aa67212ccbed'],
 ] as const
 
-test('trainer content, generator source tables and dictionary remain byte for byte identical', () => {
-  for (const [file, hash] of originalBanks) {
+test('trainer content, generator source tables and dictionary match reviewed revisions', () => {
+  for (const [file, hash] of reviewedBanks) {
     const source = readFileSync(new URL('../' + file, import.meta.url))
     assert.equal(createHash('sha256').update(source).digest('hex'), hash, file)
   }

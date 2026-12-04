@@ -85,6 +85,27 @@ export const trainerTopics: TrainerTopic[] = [
     pairSetId: 'age-and-numbers',
     availableExercises: ['match-pairs', 'fill-gaps'],
   },
+  {
+    id: 'basic-prepositions',
+    title: 'Предлоги в повседневной речи',
+    description: 'Говорите о транспорте, компании, месте, направлении и цели с με, από, για, σε.',
+    pairSetId: 'basic-prepositions',
+    availableExercises: ['match-pairs', 'fill-gaps'],
+  },
+  {
+    id: 'time-frequency-and-reason',
+    title: 'Когда, почему и как часто',
+    description: 'Задавайте вопросы о времени и причине, рассказывайте о привычках и порядке действий.',
+    pairSetId: 'time-frequency-and-reason',
+    availableExercises: ['match-pairs', 'fill-gaps'],
+  },
+  {
+    id: 'noun-genitive',
+    title: 'Чей? Принадлежность',
+    description: 'Указывайте, кому принадлежит вещь или чью семью вы описываете.',
+    pairSetId: 'noun-genitive',
+    availableExercises: ['match-pairs', 'fill-gaps'],
+  },
 ]
 
 export function getTrainerTopic(id: string): TrainerTopic | undefined {

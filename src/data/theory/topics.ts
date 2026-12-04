@@ -58,7 +58,7 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['падеж', 'падежи', 'именительный', 'родительный', 'винительный', 'звательный', 'πτώσεις', 'ονομαστική', 'γενική', 'αιτιατική', 'κλητική', 'артикль', 'склонение', 'обращение', 'έλα', 'Νίκο'],
     summary: 'content/noun-cases/summary.md',
     explanation: 'content/noun-cases/explanation.md',
-    related: ['definite-article', 'indefinite-article', 'noun-gender', 'noun-masculine', 'noun-feminine', 'noun-neuter', 'present-tense-verbs', 'personal-pronouns-accusative', 'adjective-agreement'],
+    related: ['definite-article', 'indefinite-article', 'noun-gender', 'noun-masculine', 'noun-feminine', 'noun-neuter', 'present-tense-verbs', 'personal-pronouns-accusative', 'adjective-agreement', 'basic-prepositions'],
   },
   {
     id: 'noun-masculine',
@@ -226,7 +226,7 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['дни недели', 'понедельник', 'время суток', 'Δευτέρα', 'Τετάρτη', 'Σάββατο', 'μεσημέρι', 'απόγευμα'],
     summary: 'content/days-and-parts-of-day/summary.md',
     explanation: 'content/days-and-parts-of-day/explanation.md',
-    related: ['noun-cases', 'definite-article', 'ordinal-numbers'],
+    related: ['noun-cases', 'definite-article', 'ordinal-numbers', 'time-frequency-and-reason'],
   },
   {
     id: 'age-and-numbers',
@@ -239,6 +239,30 @@ export const theoryTopics: TheoryTopic[] = [
     summary: 'content/age-and-numbers/summary.md',
     explanation: 'content/age-and-numbers/explanation.md',
     related: ['numbers-0-20', 'numbers-20-100', 'present-tense-verbs'],
+  },
+  {
+    id: 'basic-prepositions',
+    title: 'Предлоги με, από, για, σε',
+    greekTitle: 'Οι προθέσεις με, από, για, σε',
+    category: 'Грамматика',
+    description: 'Как говорить о компании, транспорте, происхождении, цели, месте и направлении.',
+    order: 14,
+    keywords: ['предлоги', 'с кем', 'от кого', 'для кого', 'με', 'από', 'για', 'σε', 'στον', 'στην'],
+    summary: 'content/basic-prepositions/summary.md',
+    explanation: 'content/basic-prepositions/explanation.md',
+    related: ['noun-cases', 'definite-article', 'directions-and-movement'],
+  },
+  {
+    id: 'time-frequency-and-reason',
+    title: 'Когда, почему и как часто',
+    greekTitle: 'Πότε, όταν, γιατί και επιρρήματα συχνότητας',
+    category: 'Грамматика',
+    description: 'Как спрашивать о времени и причине и рассказывать о привычках.',
+    order: 15,
+    keywords: ['как часто', 'когда', 'почему', 'никогда', 'πάντα', 'κάπου κάπου', 'πρώτα', 'έπειτα', 'μετά'],
+    summary: 'content/time-frequency-and-reason/summary.md',
+    explanation: 'content/time-frequency-and-reason/explanation.md',
+    related: ['days-and-parts-of-day', 'present-tense-verbs'],
   },
 ]
 

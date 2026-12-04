@@ -256,3 +256,26 @@
 - **τζιν** исключено из-за смешанного словарного значения, в котором есть ткань, джинсы и определение к одежде. Словарь подтверждает **το τζιν** в именном употреблении. [Академия Афин](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%84%CE%B6%CE%B9%CE%BD)
 - **δεσποινίς** оставлено в словаре как форма обращения. Для отдельно показанного именительного словарь даёт **η δεσποινίδα**, а **δεσποινίς** в именительном сопровождает имя собственное. [ЛКН](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B4%CE%B5%CF%83%CF%80%CE%BF%CE%B9%CE%BD%CE%B9%CF%82)
 - Остальные записи партии имеют другую грамматическую функцию. `Ροζ` в карточке изучается как прилагательное.
+
+## P81/W35.2–3 — 16 новых существительных
+
+Проверены именительный единственного числа, словарный род и значение каждой записи. Банк вырос с 208 до 224 слов (ο — 47, η — 80, το — 97). Женская форма **σερβιτόρα** имеет отдельное окончание и отдельный артикль. Слово **γενέθλια** исключено, поскольку оно употребляется во множественном числе.
+
+| Слово | Перевод | Артикль | Словарь и основание |
+| --- | --- | --- | --- |
+| σερβιτόρος | официант | ο | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%83%CE%B5%CF%81%CE%B2%CE%B9%CF%84%CF%8C%CF%81%CE%BF%CF%82). Официант. Для женщины в словаре отдельная форма σερβιτόρα. |
+| σκηνή | сцена (в театре или в фильме) | η | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%83%CE%BA%CE%B7%CE%BD%CE%AE). Сцена. Род сохраняется и в других значениях, включая палатку. |
+| οικογένεια | семья | η | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BF%CE%B9%CE%BA%CE%BF%CE%B3%CE%AD%CE%BD%CE%B5%CE%B9%CE%B1). Семья. |
+| ηλιοθεραπεία | солнечные ванны / загорание | η | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B7%CE%BB%CE%B9%CE%BF%CE%B8%CE%B5%CF%81%CE%B1%CF%80%CE%B5%CE%AF%CE%B1). Принятие солнечных ванн. |
+| παρέα | компания (людей) | η | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%80%CE%B1%CF%81%CE%AD%CE%B1). Компания, круг людей. |
+| βόλτα | прогулка / поездка для удовольствия | η | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B2%CF%8C%CE%BB%CF%84%CE%B1). Прогулка. |
+| βάρκα | лодка | η | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B2%CE%AC%CF%81%CE%BA%CE%B1). Лодка. |
+| μπάλα | мяч | η | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BC%CF%80%CE%AC%CE%BB%CE%B1). Мяч. |
+| φωνήεν | гласный звук или буква | το | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%86%CF%89%CE%BD%CE%AE%CE%B5%CE%BD). Гласный звук или обозначающая его буква. |
+| τηλεφώνημα | телефонный звонок | το | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%84%CE%B7%CE%BB%CE%B5%CF%86%CF%8E%CE%BD%CE%B7%CE%BC%CE%B1). Телефонный звонок. |
+| αλάτι | соль | το | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B1%CE%BB%CE%AC%CF%84%CE%B9). Соль. |
+| πιπέρι | перец (приправа) | το | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%80%CE%B9%CF%80%CE%AD%CF%81%CE%B9). Перец как приправа. |
+| φρούτο | фрукт | το | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%86%CF%81%CE%BF%CF%8D%CF%84%CE%BF). Фрукт. |
+| καλαμάρι | кальмар | το | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BA%CE%B1%CE%BB%CE%B1%CE%BC%CE%AC%CF%81%CE%B9). Кальмар. У одноимённого слова «чернильница» тот же род. |
+| χταπόδι | осьминог | το | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%87%CF%84%CE%B1%CF%80%CF%8C%CE%B4%CE%B9). Осьминог. |
+| όνομα | имя / название | το | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%8C%CE%BD%CE%BF%CE%BC%CE%B1). Имя. |

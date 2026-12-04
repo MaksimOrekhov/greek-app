@@ -13,7 +13,7 @@ const grammarGroups = [
   ['Местоимения', ['personal-pronouns-genitive', 'personal-pronouns-accusative']],
   ['Глаголы', ['present-tense-verbs']],
   ['Прилагательные', ['adjective-agreement']],
-  ['Практическая грамматика', ['directions-and-movement', 'days-and-parts-of-day']],
+  ['Практическая грамматика', ['directions-and-movement', 'days-and-parts-of-day', 'basic-prepositions', 'time-frequency-and-reason']],
 ] as const
 
 export function theoryEntries(topics: readonly TheoryTopic[] = theoryTopics, resources = theoryResources): TheoryEntry[] {
