@@ -52,7 +52,7 @@ test('numbers topic is registered under its own category and links to related gr
   assert.equal(numbers.title, 'Числительные от 0 до 20')
   assert.equal(numbers.greekTitle, 'Αριθμοί από το 0 έως το 20')
   assert.equal(numbers.category, 'Числительные')
-  assert.deepEqual(numbers.related, ['indefinite-article', 'noun-gender', 'ordinal-numbers', 'age-and-numbers'])
+  assert.deepEqual(numbers.related, ['indefinite-article', 'noun-gender', 'ordinal-numbers', 'age-and-numbers', 'telling-time'])
   assert.ok(numbers.keywords.includes('числительные'))
 
   const summary = await readFile(resolve('src/data/theory', numbers.summary), 'utf8')
@@ -72,7 +72,7 @@ test('numbers 20-100 topic is searchable, registered, and explains compound agre
   assert.equal(numbers.title, 'Числительные от 20 до 100')
   assert.equal(numbers.greekTitle, 'Αριθμοί από το 20 έως το 100')
   assert.equal(numbers.category, 'Числительные')
-  assert.deepEqual(numbers.related, ['numbers-0-20', 'noun-gender', 'age-and-numbers'])
+  assert.deepEqual(numbers.related, ['numbers-0-20', 'noun-gender', 'age-and-numbers', 'telling-time'])
   for (const keyword of ['числа', 'числительные', 'десятки', '100']) {
     assert.ok(numbers.keywords.includes(keyword), `missing search keyword: ${keyword}`)
   }
@@ -381,7 +381,7 @@ test('P65/W31.2 registers linked theory, renders the reviewed forms, and uses ha
 })
 
 test('P73/W34 theory registers three topics and renders the reviewed structures and cross-links', async () => {
-  assert.equal(theoryTopics.length, 21)
+  assert.equal(theoryTopics.length, 22)
   const reviewed = [
     ['directions-and-movement', ['маршрут', 'ευθεία'], ['απέναντι από το φαρμακείο', 'με τα πόδια', 'στρίβετε αριστερά', 'Το ισόγειο', 'Ο πρώτος όροφος', 'Ο δεύτερος όροφος', 'href="#/theory/ordinal-numbers"']],
     ['days-and-parts-of-day', ['время суток', 'Δευτέρα'], ['τη Δευτέρα', 'την Τρίτη', 'την Τετάρτη', 'την Πέμπτη', 'την Παρασκευή', 'το Σάββατο', 'την Κυριακή', 'το απόγευμα']],
@@ -409,7 +409,7 @@ test('Visual groups show each article and reading once and keep order with a cat
   const entries = theoryEntries()
   const groups = groupTheoryEntries([...entries].reverse())
   const all = groups.flatMap(group => group.items.map(entry => entry.to))
-  assert.equal(all.length, 22)
+  assert.equal(all.length, 23)
   assert.deepEqual(new Set(all), new Set(entries.map(entry => entry.to)))
   assert.deepEqual(groups.find(group => group.label === 'Существительные')?.items.map(entry => entry.id),
     ['noun-gender', 'noun-cases', 'noun-masculine', 'noun-feminine', 'noun-neuter'])
@@ -467,8 +467,8 @@ test('All original Markdown files, heading IDs and table cells survive the theor
       )
     }
   }
-  assert.equal(sources.digest('hex'), '1152d59e147121033e9f46bf3feb74fe6736b61773397ba5ce5a333badf04c3b')
-  assert.equal(anchors.digest('hex'), 'c9826d385b2aa53ec476a215a622a1b21641dabb416f11b92bcf6119fbfa0cde')
+  assert.equal(sources.digest('hex'), '233f2aa658814a1cb4ac9aa03f086ee6dd5765535fc717a408f60bc4aef62fbc')
+  assert.equal(anchors.digest('hex'), '47ea1c25f49940a6e5c43532dc8b211d583bf7457f3b88ad3b19411e123e5699')
 })
 
 test('Contents preserve inline heading text and legacy duplicate IDs and Markdown keeps unsafe markup inert', () => {
@@ -495,4 +495,19 @@ test('Contents preserve inline heading text and legacy duplicate IDs and Markdow
   assert.match(rendered.html, /href="#\/theory\/definite-article"/)
   assert.match(rendered.html, /<strong><span lang="el">καλός φίλος<\/span><\/strong>/)
   assert.ok(!shouldOpenTheoryExplanation(undefined, '#summary-φίλος'))
+})
+
+test('P84 links and indexes the article about telling time', () => {
+  const clock = getTheoryTopic('telling-time')!
+  const entries = theoryEntries()
+  assert.ok(groupTheoryEntries(entries).find(group => group.label === 'Практическая грамматика')?.items.some(entry => entry.id === clock.id))
+  for (const related of clock.related) assert.ok(getTheoryTopic(related)?.related.includes(clock.id), related)
+  const index = buildTheorySearchIndex(path => readFileSync(resolve('src/data/theory', path), 'utf8'))
+  for (const query of ['время', 'часы', 'который час', 'во сколько', 'четверть', 'παρά', 'ώρα', 'ωρα']) {
+    assert.ok(searchTheoryEntries(entries, query, index).some(entry => entry.id === clock.id), query)
+  }
+  const explanation = readFileSync(resolve('src/data/theory', clock.explanation), 'utf8')
+  for (const phrase of ['μία παρά τέταρτο', 'στη μία παρά τέταρτο', 'τρεις και τρία', 'τέσσερις και τέσσερα']) {
+    assert.ok(explanation.includes(phrase), phrase)
+  }
 })

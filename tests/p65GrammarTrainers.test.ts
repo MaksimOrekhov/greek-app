@@ -38,7 +38,7 @@ test('indeclinable colours stay the same while article options test three gender
 })
 
 for (const [topic, reference] of Object.entries(references)) {
-  const p65Questions = trainerFillGapQuestions.filter((question) => !/^object-pronouns-p(?:73|81)-/.test(question.id))
+  const p65Questions = trainerFillGapQuestions.filter((question) => !/^object-pronouns-p(?:73|81|84)-/.test(question.id))
   test(topic + ' fixed cloze has exactly one reviewed completion for each context', () => {
     const questions = p65Questions.filter((question) => question.topicId === topic)
     assert.equal(questions.length, Object.keys(reference).length)
@@ -66,7 +66,7 @@ for (const [topic, reference] of Object.entries(references)) {
   })
 
   test(topic + ' runs five rounds in T1 and T3 over 100 seeds and supports restart', () => {
-    const pairs = trainerPairSets[topic]!.pairs.filter((pair) => !pair.id.startsWith('object-pronouns-p73-'))
+    const pairs = trainerPairSets[topic]!.pairs.filter((pair) => !/^object-pronouns-p(?:73|84)-/.test(pair.id))
     assert.equal(pairs.length, 16)
     const allMatches = new Set<string>()
     const allQuestions = new Set<string>()

@@ -130,7 +130,7 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['числительные', 'числа', 'счёт', '0', '20', 'μηδέν', 'ένα', 'δύο', 'τρία', 'τέσσερα', 'δεκατρία', 'δεκατέσσερα', 'род', 'падеж'],
     summary: 'content/numbers-0-20/summary.md',
     explanation: 'content/numbers-0-20/explanation.md',
-    related: ['indefinite-article', 'noun-gender', 'ordinal-numbers', 'age-and-numbers'],
+    related: ['indefinite-article', 'noun-gender', 'ordinal-numbers', 'age-and-numbers', 'telling-time'],
   },
   {
     id: 'numbers-20-100',
@@ -142,7 +142,7 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['числительные', 'числа', 'десятки', '100', 'είκοσι', 'τριάντα', 'σαράντα', 'πενήντα', 'εξήντα', 'εβδομήντα', 'ογδόντα', 'ενενήντα', 'εκατό', 'согласование'],
     summary: 'content/numbers-20-100/summary.md',
     explanation: 'content/numbers-20-100/explanation.md',
-    related: ['numbers-0-20', 'noun-gender', 'age-and-numbers'],
+    related: ['numbers-0-20', 'noun-gender', 'age-and-numbers', 'telling-time'],
   },
   {
     id: 'numbers-100-200',
@@ -226,7 +226,7 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['дни недели', 'понедельник', 'время суток', 'Δευτέρα', 'Τετάρτη', 'Σάββατο', 'μεσημέρι', 'απόγευμα'],
     summary: 'content/days-and-parts-of-day/summary.md',
     explanation: 'content/days-and-parts-of-day/explanation.md',
-    related: ['noun-cases', 'definite-article', 'ordinal-numbers', 'time-frequency-and-reason'],
+    related: ['noun-cases', 'definite-article', 'ordinal-numbers', 'time-frequency-and-reason', 'telling-time'],
   },
   {
     id: 'age-and-numbers',
@@ -250,7 +250,7 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['предлоги', 'с кем', 'от кого', 'для кого', 'με', 'από', 'για', 'σε', 'στον', 'στην'],
     summary: 'content/basic-prepositions/summary.md',
     explanation: 'content/basic-prepositions/explanation.md',
-    related: ['noun-cases', 'definite-article', 'directions-and-movement'],
+    related: ['noun-cases', 'definite-article', 'directions-and-movement', 'telling-time'],
   },
   {
     id: 'time-frequency-and-reason',
@@ -262,7 +262,19 @@ export const theoryTopics: TheoryTopic[] = [
     keywords: ['как часто', 'когда', 'почему', 'никогда', 'πάντα', 'κάπου κάπου', 'πρώτα', 'έπειτα', 'μετά'],
     summary: 'content/time-frequency-and-reason/summary.md',
     explanation: 'content/time-frequency-and-reason/explanation.md',
-    related: ['days-and-parts-of-day', 'present-tense-verbs'],
+    related: ['days-and-parts-of-day', 'present-tense-verbs', 'telling-time'],
+  },
+  {
+    id: 'telling-time',
+    title: 'Как сказать, который час',
+    greekTitle: 'Τι ώρα είναι;',
+    category: 'Грамматика',
+    description: 'Время на часах и время событий: целый час, минуты, половина и четверть.',
+    order: 16,
+    keywords: ['время', 'часы', 'который час', 'во сколько', 'четверть', 'παρά', 'ώρα', 'π.μ.', 'μ.μ.'],
+    summary: 'content/telling-time/summary.md',
+    explanation: 'content/telling-time/explanation.md',
+    related: ['numbers-0-20', 'numbers-20-100', 'days-and-parts-of-day', 'time-frequency-and-reason', 'basic-prepositions'],
   },
 ]
 

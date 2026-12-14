@@ -135,13 +135,13 @@ function rendererText(node: TestRendererNode): string {
 test('T10 bank contains reviewed dictionary nouns with balanced article counts', async () => {
   const candidateCount = words.filter((word) => word.partOfSpeech.includes('noun')).length
   assert.ok(candidateCount >= verifiedArticleNounRecords.length)
-  assert.equal(verifiedArticleNounRecords.length, 224)
+  assert.equal(verifiedArticleNounRecords.length, 232)
   assert.equal(verifiedArticleNounRecords.length, Object.keys(ARTICLE_GENDER_REFERENCE).length)
   assert.ok(verifiedArticleNounRecords.length >= 90)
   assert.equal(articleGenderNouns.length, verifiedArticleNounRecords.length)
   assert.deepEqual(
     Object.fromEntries(NOMINATIVE_ARTICLES.map((article) => [article, verifiedArticleNounRecords.filter((noun) => noun.article === article).length])),
-    { ο: 47, η: 80, το: 97 },
+    { ο: 49, η: 84, το: 99 },
   )
   assert.deepEqual(articleGenderNouns.map((noun) => noun.wordId), verifiedArticleNounRecords.map((noun) => noun.wordId))
   assert.equal(new Set(verifiedArticleNounRecords.map((noun) => noun.wordId)).size, verifiedArticleNounRecords.length)
@@ -171,7 +171,7 @@ test('T10 bank contains reviewed dictionary nouns with balanced article counts',
     article,
     articleGenderNouns.filter((noun) => noun.article === article).length,
   ]))
-  assert.deepEqual(distribution, { ο: 47, η: 80, το: 97 })
+  assert.deepEqual(distribution, { ο: 49, η: 84, το: 99 })
   assert.ok(Object.values(distribution).every((count) => count >= 25))
   assert.deepEqual(
     Object.fromEntries(Object.entries(ARTICLE_GENDER_REFERENCE).sort()),
@@ -558,6 +558,6 @@ test('P65/W31 adds reviewed nouns while preserving actual P59/W28 completion and
   const expanded = loadArticleGenderHistory(articleGenderNouns, seeded(66), storage)
   assert.deepEqual(expanded.completedIds, checked.completedIds)
   assert.deepEqual(expanded.mistakeQueue, checked.mistakeQueue)
-  assert.equal(new Set(expanded.order).size, 224)
+  assert.equal(new Set(expanded.order).size, 232)
   assert.ok(expanded.order.includes('κρεβάτι'))
 })

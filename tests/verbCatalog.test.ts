@@ -80,10 +80,36 @@ test('The 47 original verb records, notes and reading algorithm stay unchanged',
   assert.equal(createHash('sha256').update(JSON.stringify(verbs.slice(0, 47))).digest('hex'),
     '2b447e6f4d530bf3155684e19cdc91fa60aa5a39dd4d6ecf3c84b7fb604bc93a')
   assert.equal(digest('src/data/approximateReading.ts'), 'd7dc047c821c61ea06e6d888ab31d7d306381d64000283c77ad61b49b779ed19')
-  assert.equal(verbs.length, 55)
+  assert.equal(verbs.length, 62)
   assert.deepEqual(validateVerbData(), [])
   const forms = verbs.flatMap(entry => [entry.forms.present, entry.forms.past, ...entry.future.map(item => item.forms)])
-  assert.equal(forms.length, 216)
+  assert.equal(forms.length, 243)
   assert.equal(VERB_PERSONS.length, 6)
   assert.ok(forms.every(value => value.length === VERB_PERSONS.length))
+})
+
+test('P84 appends seven lemmas and indexes all forms of πάω under πηγαίνω', () => {
+  const reviewed: Record<string, [string, string, string]> = {
+    ανοίγω: ['ανοίγω ανοίγεις ανοίγει ανοίγουμε ανοίγετε ανοίγουν', 'άνοιξα άνοιξες άνοιξε ανοίξαμε ανοίξατε άνοιξαν', 'ανοίξω ανοίξεις ανοίξει ανοίξουμε ανοίξετε ανοίξουν'],
+    κλείνω: ['κλείνω κλείνεις κλείνει κλείνουμε κλείνετε κλείνουν', 'έκλεισα έκλεισες έκλεισε κλείσαμε κλείσατε έκλεισαν', 'κλείσω κλείσεις κλείσει κλείσουμε κλείσετε κλείσουν'],
+    αρχίζω: ['αρχίζω αρχίζεις αρχίζει αρχίζουμε αρχίζετε αρχίζουν', 'άρχισα άρχισες άρχισε αρχίσαμε αρχίσατε άρχισαν', 'αρχίσω αρχίσεις αρχίσει αρχίσουμε αρχίσετε αρχίσουν'],
+    τελειώνω: ['τελειώνω τελειώνεις τελειώνει τελειώνουμε τελειώνετε τελειώνουν', 'τελείωσα τελείωσες τελείωσε τελειώσαμε τελειώσατε τελείωσαν', 'τελειώσω τελειώσεις τελειώσει τελειώσουμε τελειώσετε τελειώσουν'],
+    φταίω: ['φταίω φταις φταίει φταίμε φταίτε φταίνε', 'έφταιξα έφταιξες έφταιξε φταίξαμε φταίξατε έφταιξαν', 'φταίξω φταίξεις φταίξει φταίξουμε φταίξετε φταίξουν'],
+    κλαίω: ['κλαίω κλαις κλαίει κλαίμε κλαίτε κλαίνε', 'έκλαψα έκλαψες έκλαψε κλάψαμε κλάψατε έκλαψαν', 'κλάψω κλάψεις κλάψει κλάψουμε κλάψετε κλάψουν'],
+    κλίνω: ['κλίνω κλίνεις κλίνει κλίνουμε κλίνετε κλίνουν', 'έκλινα έκλινες έκλινε κλίναμε κλίνατε έκλιναν', 'κλίνω κλίνεις κλίνει κλίνουμε κλίνετε κλίνουν'],
+  }
+  const added = verbs.slice(55)
+  assert.deepEqual(added.map(entry => entry.lemma), Object.keys(reviewed))
+  const future = (row: string) => row.split(' ').map(form => 'θα ' + form)
+  for (const verb of added) {
+    const [present, past, simple] = reviewed[verb.lemma]!
+    assert.deepEqual(verb.forms, { present: present.split(' '), past: past.split(' ') })
+    assert.deepEqual(verb.future.map(({ aspect, forms }) => [aspect, forms]), present === simple
+      ? [['single', future(simple)]]
+      : [['continuous', future(present)], ['simple', future(simple)]])
+  }
+  const index = indexVerbs(verbs)
+  for (const variant of ['πάω', 'πας', 'πάει', 'πάμε', 'πάτε', 'πάνε', 'παν']) {
+    assert.ok(searchVerbs(index, variant).some(({ lemma }) => lemma === 'πηγαίνω'), variant)
+  }
 })

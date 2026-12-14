@@ -796,4 +796,79 @@ export const dialogueQuestions: DialogueQuestion[] = [
     ],
     correctOptionId: 'walk', explanation: 'Ирида предлагает прогулку вдоль моря. Гость хочет к морю, но не хочет купаться.',
   },
+  {
+    id: 'd-p84-month-wish', level: 'A1', categoryId: 'politeness-requests', situationId: 'p84-month-wish', intentId: 'return-month-wish', replySpeaker: 'Ελένη',
+    context: [
+      { speaker: 'Μαρία', greek: 'Καλημέρα, Ελένη! Καλό μήνα!', translation: 'Доброе утро, Элени! Хорошего месяца!' },
+    ],
+    options: [
+      { id: 'reply-1', greek: 'Ευχαριστώ, Μαρία! Επίσης!', translation: 'Спасибо, Мария! И тебе того же!', explanation: 'Элени благодарит Марию и желает ей того же.' },
+      { id: 'reply-2', greek: 'Ναι, ο επόμενος μήνας έχει τριάντα μέρες.', translation: 'Да, в следующем месяце тридцать дней.', explanation: 'Мария ничего не спрашивает о календаре.' },
+      { id: 'reply-3', greek: 'Όχι, δεν δουλεύω κάθε Δευτέρα.', translation: 'Нет, я не работаю каждый понедельник.', explanation: 'Мария не спрашивает о рабочем графике.' },
+    ],
+    correctOptionId: 'reply-1', explanation: 'Элени благодарит Марию и желает ей того же.',
+  },
+  {
+    id: 'd-p84-bank-hours', level: 'A1', categoryId: 'plans-time', situationId: 'p84-bank-hours', intentId: 'correct-bank-opening-hour', replySpeaker: 'Υπάλληλος',
+    context: [
+      { speaker: 'Πελάτης', greek: 'Καλημέρα! Η τράπεζα ανοίγει στις εννιά ή στις οκτώ;', translation: 'Доброе утро! Банк открывается в девять или в восемь?' },
+    ],
+    options: [
+      { id: 'reply-1', greek: 'Ανοίγει στις οκτώ το πρωί.', translation: 'Он открывается в восемь утра.', explanation: 'Сотрудник называет время открытия.' },
+      { id: 'reply-2', greek: 'Κλείνει στις δύο το μεσημέρι.', translation: 'Он закрывается в два часа дня.', explanation: 'Эта реплика сообщает о закрытии.' },
+      { id: 'reply-3', greek: 'Το φαρμακείο ανοίγει στις εννιά.', translation: 'Аптека открывается в девять.', explanation: 'Клиент спрашивает о банке.' },
+    ],
+    correctOptionId: 'reply-1', explanation: 'Сотрудник называет время открытия.',
+  },
+  {
+    id: 'd-p84-menu', level: 'A1', categoryId: 'politeness-requests', situationId: 'p84-menu', intentId: 'request-menu-before-ordering', replySpeaker: 'Πελάτισσα',
+    context: [
+      { speaker: 'Σερβιτόρος', greek: 'Καλημέρα σας! Τι θέλετε;', translation: 'Доброе утро! Что вы хотите?' },
+      { speaker: 'Πελάτισσα', greek: 'Δεν έχω κατάλογο. Τον θέλω πρώτα.', translation: 'У меня нет меню. Сначала я хочу меню.' },
+      { speaker: 'Σερβιτόρος', greek: 'Συγγνώμη, δεν σας ακούω. Τι θέλετε πρώτα;', translation: 'Извините, я вас не слышу. Что вы хотите сначала?' },
+    ],
+    options: [
+      { id: 'reply-1', greek: 'Μου δίνετε τον κατάλογο, παρακαλώ;', translation: 'Можно мне меню, пожалуйста?', explanation: 'Меню поможет увидеть, что можно заказать.' },
+      { id: 'reply-2', greek: 'Μου δίνετε τον λογαριασμό, παρακαλώ;', translation: 'Можно мне счёт, пожалуйста?', explanation: 'Гостья просит сначала принести меню. Счёт она не просила.' },
+      { id: 'reply-3', greek: 'Έχω τον κατάλογο, ευχαριστώ.', translation: 'У меня есть меню, спасибо.', explanation: 'Гостья только что сказала, что меню у неё нет.' },
+    ],
+    correctOptionId: 'reply-1', explanation: 'Меню поможет увидеть, что можно заказать.',
+  },
+  {
+    id: 'd-p84-address', level: 'A1', categoryId: 'politeness-requests', situationId: 'p84-address', intentId: 'provide-street-and-number', replySpeaker: 'Νίκος',
+    context: [
+      { speaker: 'Ελένη', greek: 'Στέλνω το δέμα στο σπίτι σου. Μου δίνεις τη διεύθυνσή σου;', translation: 'Я отправляю посылку тебе домой. Дашь мне свой адрес?' },
+    ],
+    options: [
+      { id: 'reply-1', greek: 'Ναι, μένω στην οδό Σόλωνος, στον αριθμό δέκα.', translation: 'Да, я живу на улице Солона, в доме номер десять.', explanation: 'Никос называет улицу и номер дома.' },
+      { id: 'reply-2', greek: 'Ναι, το δέμα έχει δύο βιβλία.', translation: 'Да, в посылке две книги.', explanation: 'Элени спрашивает, куда доставить посылку, а не что в ней.' },
+      { id: 'reply-3', greek: 'Το ταχυδρομείο κλείνει στις τρεις.', translation: 'Почта закрывается в три.', explanation: 'Часы работы почты не указывают домашний адрес.' },
+    ],
+    correctOptionId: 'reply-1', explanation: 'Никос называет улицу и номер дома.',
+  },
+  {
+    id: 'd-p84-parcel', level: 'A1', categoryId: 'places-travel', situationId: 'p84-parcel', intentId: 'give-postal-destination-country', replySpeaker: 'Πελάτης',
+    context: [
+      { speaker: 'Πελάτης', greek: 'Στέλνω αυτό το δέμα.', translation: 'Я отправляю эту посылку.' },
+      { speaker: 'Υπάλληλος', greek: 'Για πού είναι το δέμα;', translation: 'Куда отправляется посылка?' },
+    ],
+    options: [
+      { id: 'reply-1', greek: 'Για την Ιταλία.', translation: 'В Италию.', explanation: 'Клиент называет страну назначения.' },
+      { id: 'reply-2', greek: 'Είναι για την αδερφή μου.', translation: 'Она для моей сестры.', explanation: 'Это ответ на «для кого?», а работнику нужно направление.' },
+      { id: 'reply-3', greek: 'Είναι δέκα ευρώ.', translation: 'Это стоит десять евро.', explanation: 'Работник не спрашивал о цене.' },
+    ],
+    correctOptionId: 'reply-1', explanation: 'Клиент называет страну назначения.',
+  },
+  {
+    id: 'd-p84-studies', level: 'A1', categoryId: 'about-yourself', situationId: 'p84-studies', intentId: 'name-university-subject', replySpeaker: 'Μαρία',
+    context: [
+      { speaker: 'Σοφία', greek: 'Είσαι φοιτήτρια; Τι σπουδάζεις;', translation: 'Ты студентка? Какую специальность изучаешь?' },
+    ],
+    options: [
+      { id: 'reply-1', greek: 'Σπουδάζω ιστορία στο πανεπιστήμιο.', translation: 'Я изучаю историю в университете.', explanation: 'Мария называет свою специальность.' },
+      { id: 'reply-2', greek: 'Διαβάζω μια εφημερίδα τώρα.', translation: 'Сейчас я читаю газету.', explanation: 'Реплика описывает текущее действие.' },
+      { id: 'reply-3', greek: 'Το πανεπιστήμιο είναι κοντά στο σπίτι μου.', translation: 'Университет находится рядом с моим домом.', explanation: 'Реплика указывает место, но не называет специальность.' },
+    ],
+    correctOptionId: 'reply-1', explanation: 'Мария называет свою специальность.',
+  },
 ]

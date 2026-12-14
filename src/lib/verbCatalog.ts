@@ -1,6 +1,15 @@
 import { approximateReading, type FutureAspect, type FutureForm, type VerbEntry } from '../data/verbs.ts'
 import { normalizeSearchText } from './searchNormalization.ts'
 
+const presentVariants: Readonly<Record<string, readonly string[]>> = {
+  πηγαίνω: ['πάω', 'πας', 'πάει', 'πάμε', 'πάτε', 'πάνε', 'παν'],
+  λέω: ['λεν'],
+  τρώω: ['τρων'],
+  ακούω: ['ακούν'],
+  φταίω: ['φταιν'],
+  κλαίω: ['κλαιν'],
+}
+
 export function indexVerbs(verbs: readonly VerbEntry[]) {
   return verbs.map(verb => {
     const reading = approximateReading(verb.lemma)
@@ -12,6 +21,7 @@ export function indexVerbs(verbs: readonly VerbEntry[]) {
       meaning: normalizeSearchText(verb.meaning),
       forms: new Set([
         ...verb.forms.present,
+        ...presentVariants[verb.lemma] ?? [],
         ...verb.forms.past,
         ...verb.future.flatMap(paradigm => paradigm.forms),
       ].map(normalizeSearchText)),
