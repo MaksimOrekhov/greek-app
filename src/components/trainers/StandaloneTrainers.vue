@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowRight, BookOpen, CaseSensitive, Link2, MessagesSquare } from '@lucide/vue'
+import { ArrowRight, BookOpen, CaseSensitive, Clock, Link2, MessagesSquare } from '@lucide/vue'
+import { CLOCK_ROUNDS, CLOCK_SESSION_SIZE } from '../../lib/trainers/clockTime/types.ts'
 import { readingTrainingSize } from '../../lib/trainers/catalog.ts'
 import { words } from '../../data/words.ts'
 import { ARTICLE_GENDER_ROUND_COUNT, ARTICLE_GENDER_SESSION_SIZE } from '../../lib/trainers/articleGender/articleGenderSession.ts'
@@ -31,6 +32,11 @@ const standalone = [
     route: 'trainer-noun-articles', icon: CaseSensitive, title: 'Выбери правильный артикль',
     description: 'Запоминай греческие существительные вместе с определённым артиклем.',
     size: `${ARTICLE_GENDER_SESSION_SIZE} слов · ${ARTICLE_GENDER_ROUND_COUNT} раундов`,
+  },
+  {
+    route: 'trainer-clock-time', icon: Clock, title: 'Который час?',
+    description: 'Читай часы, выставляй стрелки и узнавай время событий по-гречески.',
+    size: `${CLOCK_SESSION_SIZE} заданий · ${CLOCK_ROUNDS} раундов`,
   },
 ]
 </script>

@@ -25,7 +25,7 @@ test('trainer catalog finds normalized titles, descriptions and registered exerc
 test('trainer catalog exercises use the original lazy routes, including standalone routes', () => {
   assert.deepEqual(trainerRoutes.map(route => route.path), [
     '/trainers', '/trainers/dialogues', '/trainers/reading-comprehension', '/trainers/noun-articles',
-    '/trainers/vocabulary/match-pairs', '/trainers/:topicId/fill-gaps', '/trainers/:topicId/multi-select',
+    '/trainers/vocabulary/match-pairs', '/trainers/clock-time', '/trainers/:topicId/fill-gaps', '/trainers/:topicId/multi-select',
     '/trainers/:topicId/order-items', '/trainers/:topicId',
   ])
   assert.ok(trainerRoutes.every(route => typeof route.component === 'function'))

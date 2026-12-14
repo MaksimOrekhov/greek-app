@@ -19,6 +19,7 @@ import { VERIFIED_ORDER_PRICES } from '../../src/data/trainers/orderItemsContent
 import { orderItemsQuestions } from '../../src/data/trainers/orderItemsQuestions.ts'
 import { buildOrderItemsExplanation, type OrderItemsItem, type OrderItemsQuestion } from '../../src/lib/trainers/orderItems/orderItems.ts'
 import { adaptWordsToTrainerPairs } from '../../src/lib/trainers/vocabularyMatch.ts'
+import { createTrainerSession } from '../../src/lib/trainers/session.ts'
 import { createFillGapSession } from '../../src/lib/trainers/fillGap/fillGapSession.ts'
 import { VOCABULARY_MATCH_HISTORY_KEY } from '../../src/lib/trainers/vocabularyMatchHistory.ts'
 import { ORDER_ITEMS_HISTORY_STORAGE_KEY } from '../../src/lib/trainers/orderItems/orderItemsHistory.ts'
@@ -223,7 +224,7 @@ test('trainer catalog preserves query, multiple sections, scroll, and only links
   }
   await page.setViewportSize({ width: 390, height: 670 })
   const search = page.getByRole('textbox', { name: 'Поиск по темам', exact: true })
-  assert.equal(await page.locator('.trainer-standalone-card').count(), 4)
+  assert.equal(await page.locator('.trainer-standalone-card').count(), 5)
   assert.equal(await page.locator('.trainer-topic-card').count(), 15)
   await search.fill('  ЕИМАI  ')
   await page.getByText('По запросу ничего не найдено.').waitFor()
@@ -869,10 +870,29 @@ test('catalog and complex states of all eight trainers fit eight widths at 100% 
   }
 })
 
-test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', async t => {
+test('P81/W35 and P84/W39 complete T1 and T3 sessions on every added or expanded topic', async t => {
   const { context, page, before, errors } = await setup()
   t.after(() => context.close())
-  for (const id of ['basic-prepositions', 'time-frequency-and-reason', 'noun-genitive']) {
+  for (const id of ['basic-prepositions', 'time-frequency-and-reason', 'noun-genitive', 'present-tense-actions', 'days-and-parts-of-day', 'object-pronouns']) {
+    const pool = trainerPairSets[id]!.pairs
+    const required = id === 'time-frequency-and-reason'
+      ? ['Πηγαίνετε ποτέ στην Κρήτη;', 'Τρως ποτέ χταπόδι;', 'Πρώτα πηγαίνω ευθεία, έπειτα στρίβω αριστερά.']
+      : []
+    const firstNew = pool.find(pair => pair.id.includes('-p84-'))
+    if (firstNew) required.push(firstNew.answer)
+    const sessionSeed = Array.from({ length: 600 }, (_, index) => index + 1).find(value => {
+      const session = createTrainerSession(id, pool, randomSource(value))
+      const answers = new Set(session.rounds.flatMap(round => round.pairs.map(({ answer }) => answer)))
+      return required.every(answer => answers.has(answer))
+    })
+    assert.ok(sessionSeed, id)
+    await page.evaluate(initial => {
+      let state = initial
+      Math.random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        return state / 2 ** 32
+      }
+    }, sessionSeed)
     await open(page, '/trainers/' + id)
     const seenAnswers = new Set<string>()
     for (let round = 1; round <= 5; round += 1) {
@@ -884,24 +904,23 @@ test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', as
       }
       await button(page, round === 5 ? 'Показать результат' : 'Следующий раунд').press('Enter')
     }
-    if (id === 'time-frequency-and-reason') {
-      for (const answer of ['Πηγαίνετε ποτέ στην Κρήτη;', 'Τρως ποτέ χταπόδι;', 'Πρώτα πηγαίνω ευθεία, έπειτα στρίβω αριστερά.']) {
-        assert.ok(seenAnswers.has(answer), answer)
-      }
-    }
+    for (const answer of required) assert.ok(seenAnswers.has(answer), answer)
     await results(page, { 'Найдено пар': '20 из 20', 'Пары без ошибок': '20 из 20',
       'Ошибочные попытки': 0, 'Завершённые раунды': '5 из 5' })
   }
   for (const id of [
     'basic-prepositions', 'time-frequency-and-reason', 'noun-genitive',
-    'noun-accusative', 'object-pronouns', 'present-tense-actions',
+    'noun-accusative', 'object-pronouns', 'present-tense-actions', 'days-and-parts-of-day',
   ]) {
-    const longest = trainerFillGapQuestions.filter(q => q.topicId === id && q.id.includes('-p81-'))
+    const added = trainerFillGapQuestions.filter(q => q.topicId === id && /-p(?:81|84)-/.test(q.id))
+    const longest = [...added]
       .sort((a, b) => b.hint.length + completeFillGapSentence(b).length - a.hint.length - completeFillGapSentence(a).length)[0]!
     const reviewedSuffixes = id === 'noun-accusative'
       ? ['waiting-man', 'waiting-woman', 'read-what']
       : id === 'time-frequency-and-reason' ? ['crete', 'octopus', 'travel'] : []
+    const firstP84 = added.find(q => q.id.includes('-p84-'))
     const required = new Set([longest.id, ...reviewedSuffixes.map(suffix => id + '-p81-' + suffix)])
+    if (firstP84) required.add(firstP84.id)
     const sessionSeed = Array.from({ length: 600 }, (_, index) => index + 1).find(value => {
       const session = createFillGapSession(id, trainerFillGapQuestions, randomSource(value))
       const selected = new Set(session.rounds.flatMap(round => round.questions.map(({ question }) => question.id)))
@@ -919,7 +938,7 @@ test('P81/W35 completes T1 and T3 sessions on every added or expanded topic', as
     let newQuestions = 0
     for (let round = 0; round < 10; round += 1) {
       const question = await gapQuestion(page, id)
-      if (question.id.includes('-p81-')) newQuestions += 1
+      if (/-p(?:81|84)-/.test(question.id)) newQuestions += 1
       required.delete(question.id)
       const choice = question.options.find(option => option.id === question.correctOptionId)!
       await selectedCopy(page, '.gap-option [lang=el]', choice.text).press('Space')
@@ -951,9 +970,9 @@ async function checkP81TextSize(page: Page) {
 test('P81/W35 rotates new dialogues, readings and nouns into sessions with the old history', async t => {
   const { context, page, errors } = await setup()
   t.after(() => context.close())
-  const oldDialogues = dialogueQuestions.slice(0, 53)
+  const oldDialogues = [...dialogueQuestions.slice(0, 53), ...dialogueQuestions.slice(61)]
   const dialogueHistory = rememberDialogueQuestions(emptyDialogueQuestionHistory(), oldDialogues)
-  const oldTexts = readingTexts.slice(0, 25)
+  const oldTexts = [...readingTexts.slice(0, 25), ...readingTexts.slice(30)]
   const readingHistory = {
     version: 1, recentTextIds: oldTexts.map(item => item.id),
     recentQuestionIds: oldTexts.flatMap(item => item.questions.map(question => question.id)),
@@ -1011,7 +1030,7 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
     if (item.level === 'A2') await checkP81TextSize(page)
     await page.locator('.trainer-action').and(button(page, i === 4 ? 'Показать результаты' : 'Следующий текст')).press('Enter')
   }
-  assert.deepEqual([...newTexts].sort(), readingTexts.slice(25).map(({ id }) => id).sort())
+  assert.deepEqual([...newTexts].sort(), readingTexts.slice(25, 30).map(({ id }) => id).sort())
   await results(page, { 'Прочитано текстов': '5 из 5', 'Правильные ответы': '10 из 10',
     'Точность': '100%', 'Ошибки': 0, 'Завершено раундов': '5 из 5' })
 

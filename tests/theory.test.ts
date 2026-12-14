@@ -467,7 +467,7 @@ test('All original Markdown files, heading IDs and table cells survive the theor
       )
     }
   }
-  assert.equal(sources.digest('hex'), 'dccd35f26b748c51e12a81ce5433aeaa554685a4bee5285cd19c62bb0a32bb71')
+  assert.equal(sources.digest('hex'), '233f2aa658814a1cb4ac9aa03f086ee6dd5765535fc717a408f60bc4aef62fbc')
   assert.equal(anchors.digest('hex'), '47ea1c25f49940a6e5c43532dc8b211d583bf7457f3b88ad3b19411e123e5699')
 })
 
