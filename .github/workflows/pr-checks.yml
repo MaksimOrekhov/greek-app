@@ -47,18 +47,3 @@ jobs:
           path: artifacts/t11-review/*.png
           if-no-files-found: error
           retention-days: 14
-
-  browser:
-    if: github.event.pull_request.number == 32 && github.head_ref == 'codex/ux-1-0-trainer-experience'
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run test:browser
