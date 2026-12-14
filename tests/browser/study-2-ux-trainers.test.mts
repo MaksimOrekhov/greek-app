@@ -177,7 +177,8 @@ if (!output) for (const kind of Object.keys(routes) as Kind[]) {
     assert.ok(await page.evaluate(() => {
       const focus = document.activeElement!
       const box = focus.getBoundingClientRect()
-      const bottom = document.querySelector('.trainer-action, .app-mobile-nav')!.getBoundingClientRect().top
+      const button = document.querySelector('.trainer-action')
+      const bottom = (button ?? document.querySelector('.app-mobile-nav')!).getBoundingClientRect().top
       return !!focus.closest('.trainer-panel') && box.top >= 0 && box.bottom <= bottom
     }), 'focus must return to the visible next exercise')
     await checkViewport(page, !automatic.has(kind), 'next')
