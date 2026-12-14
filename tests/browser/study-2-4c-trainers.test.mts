@@ -790,11 +790,17 @@ async function matrix(page: Page) {
       await assertContrast(page)
       const action = page.locator('.trainer-panel button:enabled, .trainer-catalog a[data-slot=button]').last()
       if (await action.count() && await page.locator('.app-mobile-nav').isVisible()) {
-        await action.scrollIntoViewIfNeeded()
-        await action.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        await action.evaluate(el => {
+          if (el.matches('.trainer-action')) window.scrollTo(0, document.documentElement.scrollHeight)
+          else el.scrollIntoView({ block: 'center', behavior: 'instant' })
+        })
         await settleLayout(page)
         const bounds = await action.boundingBox()
         const navigation = await page.locator('.app-mobile-nav').boundingBox()
+        if (await action.evaluate(el => el.matches('.trainer-action'))) {
+          const panel = await page.locator('.trainer-panel').boundingBox()
+          assert.ok(panel && bounds && panel.y + panel.height <= bounds.y, 'last content above the action')
+        }
         assert.ok(bounds && navigation && bounds.y >= 0 && bounds.y + bounds.height <= navigation.y + 1,
           JSON.stringify({ width, text, bounds, navigation, path: page.url() }))
       }
