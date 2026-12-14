@@ -5,68 +5,40 @@ on:
 permissions:
   contents: read
 jobs:
-  trials:
+  smoke:
     if: github.head_ref == 'codex/ci-1-0-testing-strategy'
-    strategy:
-      fail-fast: false
-      matrix:
-        order: ['1', '2 4', '4 2']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run balanced comparisons and sample process-tree RSS
-        env:
-          ORDER: ${{ matrix.order }}
-        run: |
-          nproc
-          lscpu | grep 'Model name'
-          free -m
-          node -v
-          google-chrome --version
-          python3 - <<'PY'
-          import os, resource, time, subprocess, re, json, hashlib, sys
-          result = 0
-          for n in os.environ['ORDER'].split():
-            start = time.monotonic()
-            cpu = os.times()
-            peak = 0
-            log = os.environ['RUNNER_TEMP'] + '/browser-' + n
-            with open(log, 'w') as stream:
-              proc = subprocess.Popen(['node', '--experimental-strip-types', '--test', '--test-concurrency='+n, 'tests/browser/study-2-*.test.mts'], stdout=stream, stderr=subprocess.STDOUT)
-              while proc.poll() is None:
-                rows = [list(map(int, row.split())) for row in subprocess.check_output(['ps','-eo','pid=,ppid=,rss='], text=True).splitlines()]
-                ids = {proc.pid}
-                while True:
-                  kids = {pid for pid,ppid,rss in rows if ppid in ids} - ids
-                  if not kids: break
-                  ids.update(kids)
-                peak = max(peak, sum(rss for pid,ppid,rss in rows if pid in ids))
-                try: proc.wait(timeout=1)
-                except subprocess.TimeoutExpired: pass
-            elapsed = time.monotonic()-start
-            after = os.times()
-            seconds = after.children_user + after.children_system - cpu.children_user - cpu.children_system
-            text = open(log).read()
-            names = sorted(re.findall(r'^# Subtest: (.*)$', text, re.M))
-            stats = dict(re.findall(r'^# (tests|pass|fail|skipped|cancelled|duration_ms) ([.0-9]+)',text,re.M))
-            print('TRIAL',json.dumps(dict(workers=n,wall=round(elapsed,2),cpu=round(seconds,2),rssMiB=round(peak/1024),signature=hashlib.sha256('\n'.join(names).encode()).hexdigest()[:16],**stats)), flush=True)
-            print('\n'.join(line[:300] for line in text.splitlines() if re.search(r'not ok|^  error:|EADDRINUSE|ECONN|Timeout|past|Verb table|QA-07|^    (?:page|locator|Expected|Error:|The long)',line)))
-            if proc.returncode or stats.get('tests')!='115':
-              result=1
-              print(text[-650:])
-          sys.exit(result)
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:browser:smoke
+  focus:
+    if: github.head_ref == 'codex/ci-1-0-testing-strategy'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
         with:
-          name: timing-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/browser-*
-          retention-days: 7
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check both fixes twice on macOS
+        run: |
+          for sample in 1 2; do
+            node --experimental-strip-types --test --test-concurrency=1 --test-name-pattern='^(Due retries preserve|QA-07 keeps)' tests/browser/study-2-3.test.mts tests/browser/study-2-qa-fixes.test.mts
+          done
+      - run: npm run test:browser:verbs
