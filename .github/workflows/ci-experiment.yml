@@ -1,0 +1,35 @@
+name: CI 1.0 experiment
+on:
+  pull_request:
+    branches: [codex/ux-1-0-trainer-experience]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.head_ref == 'codex/ci-1-0-testing-strategy'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 88ca11e08e9c59d4bec19c29d506c29db9ffe897
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare original retry clock and table overflow on one runner
+        run: |
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version
+          node -v
+          git diff --exit-code 1270da9b51dc52880224c1ee6640537b8dbcaa1d HEAD -- package-lock.json
+          result=0
+          for revision in 1270da9b51dc52880224c1ee6640537b8dbcaa1d 88ca11e08e9c59d4bec19c29d506c29db9ffe897; do
+            git checkout --detach "$revision"
+            git rev-parse HEAD
+            for sample in 1 2; do
+              node --experimental-strip-types --test --test-concurrency=1 --test-name-pattern='^(Due retries preserve|QA-07 keeps)' tests/browser/study-2-3.test.mts tests/browser/study-2-qa-fixes.test.mts || result=1
+            done
+          done
+          exit "$result"
