@@ -47,3 +47,30 @@ jobs:
           path: artifacts/t11-review/*.png
           if-no-files-found: error
           retention-days: 14
+
+  dictionary-comparison:
+    if: github.event.pull_request.number == 32 && github.head_ref == 'codex/ux-1-0-trainer-experience'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 286b76b708c741869bd32a342a8bb37d26ee733b
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare original dictionary scale scenario on the accepted head and main
+        run: |
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version
+          node -v
+          git diff --exit-code 1270da9b51dc52880224c1ee6640537b8dbcaa1d HEAD -- package-lock.json tests/browser/study-2-4b-dictionary.test.mts tests/browser/dictionary-scale-fixture.ts
+          result=0
+          for revision in 286b76b708c741869bd32a342a8bb37d26ee733b 1270da9b51dc52880224c1ee6640537b8dbcaa1d; do
+            git checkout --detach "$revision"
+            git rev-parse HEAD
+            node --experimental-strip-types --test --test-name-pattern='^All-result selection covers temporary 1000- and 2000-word dictionaries$' tests/browser/study-2-4b-dictionary.test.mts || result=1
+          done
+          exit "$result"
