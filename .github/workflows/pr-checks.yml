@@ -64,8 +64,7 @@ jobs:
       - name: Check action costs with scoped button locators
         env:
           DEBUG: pw:api
-        run: node --experimental-strip-types --test --test-name-pattern='^All-result selection covers temporary 1000- and 2000-word dictionaries
- tests/browser/study-2-4b-dictionary.test.mts
+        run: node --experimental-strip-types --test --test-name-pattern='^All-result selection covers temporary 1000- and 2000-word dictionaries$' tests/browser/study-2-4b-dictionary.test.mts
       - name: Run full browser regressions
         if: success() || failure()
         run: npm run test:browser
