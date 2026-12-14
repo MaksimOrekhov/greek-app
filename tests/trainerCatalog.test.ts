@@ -51,7 +51,7 @@ test('trainer progress uses position and separate errors with actual session len
   })
 })
 
-// Only the five banks expanded in P81/W35.2–3 have new content digests.
+// Reviewed trainer banks and the current vocabulary source.
 const reviewedBanks = [
   ['src/data/trainers/generation/fillGapContent.ts', 'd1b4bd00c34dbf3483a67d107466ea409f54d172f30f34c88a56b5aa150b39d4'],
   ['src/data/trainers/generation/verifiedContent.ts', '8d5458f7a8db86ab421bace050e0f3d4c001f6c73625ae9fd76bbe44802ac966'],
@@ -63,7 +63,7 @@ const reviewedBanks = [
   ['src/data/trainers/dialogueQuestions.ts', '39ca6ab748258fd2a01a9d89271686b2e776b31b2f7e5f01ce9935a0f6586795'],
   ['src/data/trainers/readingTexts.ts', '960d7cf7990b64a922dd3120c1e98344229107c74d60302c37d328fef8c3803b'],
   ['src/data/trainers/verifiedArticleNouns.ts', '6203f0293aab8438944df10df80afd2476a7b12a112a332456628a20e079d6c0'],
-  ['src/data/words.ts', 'ce13ecb01e5781f14aa30993fe45448a4d8910c6737e55513f17aa67212ccbed'],
+  ['src/data/words.ts', 'b546d2ea4fb0c492d23e8ee8b27bd1866bd8510353ef7dfab1ec0d8caed97fcd'],
 ] as const
 
 test('trainer content, generator source tables and dictionary match reviewed revisions', () => {

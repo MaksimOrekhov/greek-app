@@ -693,7 +693,10 @@ const examplesByWord: Record<string, WordExample[]> = {
   'όχι': [{ greek: 'Όχι, ευχαριστώ.', transliteration: 'о́хи, эфхаристо́', russian: 'Нет, спасибо.' }],
   'καλά': [{ greek: 'Είμαι καλά.', transliteration: 'и́мэ кала́', russian: 'У меня всё хорошо.' }],
   'ευχαριστώ': [{ greek: 'Ευχαριστώ πολύ.', transliteration: 'эфхаристо́ поли́', russian: 'Большое спасибо.' }],
-  'παρακαλώ': [{ greek: 'Ένα νερό, παρακαλώ.', transliteration: 'э́на нэро́, паракало́', russian: 'Воду, пожалуйста.' }],
+  'παρακαλώ': [
+    { greek: 'Ένα νερό, παρακαλώ.', transliteration: 'э́на нэро́, паракало́', russian: 'Воду, пожалуйста.' },
+    { greek: '— Ευχαριστώ πολύ! — Παρακαλώ!', transliteration: 'эфхаристо́ поли́ — паракало́', russian: '— Большое спасибо! — Не за что!' },
+  ],
   'γεια σου': [{ greek: 'Γεια σου, Μαρία!', transliteration: 'я су, мари́а', russian: 'Привет, Мария!' }],
   'καλημέρα': [{ greek: 'Καλημέρα σας!', transliteration: 'калимэ́ра сас', russian: 'Доброе утро!' }],
   'καλησπέρα': [{ greek: 'Καλησπέρα, κύριε!', transliteration: 'калиспэ́ра ки́риэ', russian: 'Добрый вечер, господин!' }],
@@ -755,7 +758,10 @@ const examplesByWord: Record<string, WordExample[]> = {
   'είσαστε': [{ greek: 'Είσαστε έτοιμοι;', transliteration: 'и́састэ э́тими?', russian: 'Вы готовы?' }],
   'σπίτι': [{ greek: 'Το σπίτι είναι κοντά.', transliteration: 'то спи́ти и́нэ конда́', russian: 'Дом рядом.' }],
   'κοντά': [{ greek: 'Το αεροδρόμιο είναι κοντά.', transliteration: 'то аэрозро́мио и́нэ конда́', russian: 'Аэропорт рядом.' }],
-  'ώρα': [{ greek: 'Τι ώρα είναι;', transliteration: 'ти о́ра и́нэ?', russian: 'Который час?' }],
+  'ώρα': [
+    { greek: 'Τι ώρα είναι;', transliteration: 'ти о́ра и́нэ?', russian: 'Который час?' },
+    { greek: 'Τι ώρα φεύγει το λεωφορείο;', transliteration: 'ти о́ра фэ́вйи то лэофори́о?', russian: 'Во сколько отправляется автобус?' },
+  ],
   'δύο': [{ greek: 'Δύο καφέδες, παρακαλώ.', transliteration: 'зи́о кафэ́зэс, паракало́', russian: 'Два кофе, пожалуйста.' }],
   'μα': [{ greek: 'Το σπίτι είναι μικρό, μα ωραίο.', transliteration: 'то спи́ти и́нэ микро́, ма орэ́о', russian: 'Дом маленький, но красивый.' }],
   'πώς': [{ greek: 'Πώς σε λένε;', transliteration: 'по́с сэ лэ́нэ?', russian: 'Как тебя зовут?' }],
@@ -913,7 +919,10 @@ const examplesByWord: Record<string, WordExample[]> = {
   'Είμαι είκοσι ενός χρονών': [{ greek: 'Είμαι είκοσι ενός χρονών.', transliteration: 'и́мэ и́коси эно́с хроно́н', russian: 'Мне 21 год.' }],
   'αρέσω': [{ greek: 'Μου αρέσει η μουσική.', transliteration: 'му арэ́си и мусики́', russian: 'Мне нравится музыка.' }],
   'αργώ': [{ greek: 'Άργησα!', transliteration: 'а́рйиса', russian: 'Я опоздал(а)!' }],
-  'λέω': [{ greek: 'Πώς σε λένε;', transliteration: 'по́с сэ лэ́нэ?', russian: 'Как тебя зовут?' }],
+  'λέω': [
+    { greek: 'Πώς σε λένε;', transliteration: 'по́с сэ лэ́нэ?', russian: 'Как тебя зовут?' },
+    { greek: 'Λέω «καλημέρα» στη φίλη μου.', transliteration: 'лэ́о калимэ́ра сти фи́ли му', russian: 'Я говорю подруге «доброе утро».' },
+  ],
   'μιλάω': [{ greek: 'Μιλάω ελληνικά.', transliteration: 'мила́о элиника́', russian: 'Я говорю по-гречески.' }],
   'πηγαίνω': [
     { greek: 'Πηγαίνω στην Αθήνα.', transliteration: 'пийэ́но стин аси́на', russian: 'Я еду в Афины.' },
@@ -1000,7 +1009,10 @@ const examplesByWord: Record<string, WordExample[]> = {
   'άλλος': [{ greek: 'Θέλετε τίποτα άλλο;', transliteration: 'сэ́лэтэ ти́пота а́ло?', russian: 'Хотите что-нибудь ещё?' }],
   'πόσο': [{ greek: 'Πόσο κάνει το εισιτήριο;', transliteration: 'по́со ка́ни то исити́рио?', russian: 'Сколько стоит билет?' }],
   'ευρώ': [{ greek: 'Ο καφές κάνει δύο ευρώ.', transliteration: 'о кафэ́с ка́ни зи́о эвро́', russian: 'Кофе стоит два евро.' }],
-  'λεπτό': [{ greek: 'Το εισιτήριο κάνει εβδομήντα λεπτά.', transliteration: 'то исити́рио ка́ни эвзоми́нда лэпта́', russian: 'Билет стоит 70 центов.' }],
+  'λεπτό': [
+    { greek: 'Το εισιτήριο κάνει εβδομήντα λεπτά.', transliteration: 'то исити́рио ка́ни эвзоми́нда лэпта́', russian: 'Билет стоит 70 центов.' },
+    { greek: 'Το λεωφορείο φεύγει σε πέντε λεπτά.', transliteration: 'то лэофори́о фэ́вйи сэ пэ́ндэ лэпта́', russian: 'Автобус отправляется через пять минут.' },
+  ],
   'εισιτήριο': [{ greek: 'Πόσο κάνει το εισιτήριο;', transliteration: 'по́со ка́ни то исити́рио?', russian: 'Сколько стоит билет?' }],
   'μαθαίνω': [{ greek: 'Μαθαίνω ελληνικά στο σπίτι.', transliteration: 'масэ́но элиника́ сто спи́ти', russian: 'Я учу греческий дома.' }],
   'αγοράζω': [{ greek: 'Αγοράζω ένα εισιτήριο.', transliteration: 'агора́зо э́на исити́рио', russian: 'Я покупаю билет.' }],
@@ -1562,7 +1574,10 @@ const textbookP73WorkbookP34Words: WordCard[] = [
   {
     greek: 'ακριβώς', russian: 'точно / именно', transliteration: 'акриво́с',
     category: 'Полезные слова', partOfSpeech: ['adverb'],
-    examples: [{ greek: 'Η στάση είναι ακριβώς μπροστά στο μουσείο.', transliteration: 'и ста́си и́нэ акриво́с броста́ сто муси́о', russian: 'Остановка прямо перед музеем.' }],
+    examples: [
+      { greek: 'Η στάση είναι ακριβώς μπροστά στο μουσείο.', transliteration: 'и ста́си и́нэ акриво́с броста́ сто муси́о', russian: 'Остановка прямо перед музеем.' },
+      { greek: 'Το τρένο φεύγει στις έξι ακριβώς.', transliteration: 'то трэ́но фэ́вйи стис э́кси акриво́с', russian: 'Поезд отправляется ровно в шесть.' },
+    ],
   },
   {
     greek: 'πάλι', russian: 'снова / опять', transliteration: 'па́ли',
@@ -2201,11 +2216,293 @@ const textbookP81WorkbookP35Words: WordCard[] = [
   },
 ]
 
+const textbookP84WorkbookP39Words: WordCard[] = [
+  {
+    greek: 'επίσης', russian: 'также / тоже; и вам того же (в ответ на пожелание)', transliteration: 'эпи́сис',
+    category: 'Общение', partOfSpeech: ['adverb'],
+    examples: [
+      { greek: 'Η Άννα μιλάει επίσης γαλλικά.', transliteration: 'и а́на мила́и эпи́сис галика́', russian: 'Анна также говорит по-французски.' },
+      { greek: '— Καλό μήνα! — Επίσης!', transliteration: 'кало́ ми́на — эпи́сис', russian: '— Хорошего месяца! — И вам того же!' },
+    ],
+  },
+  {
+    greek: 'όρεξη', russian: 'аппетит; желание что-нибудь съесть', transliteration: 'о́рэкси',
+    category: 'Еда и напитки', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Το παιδί δεν έχει όρεξη.', transliteration: 'то пэзи́ зэн э́хи о́рэкси', russian: 'У ребёнка нет аппетита.' },
+      { greek: 'Έχω όρεξη για παγωτό.', transliteration: 'э́хо о́рэкси я пагото́', russian: 'Мне хочется мороженого.' },
+    ],
+  },
+  {
+    greek: 'Καλή εβδομάδα!', russian: 'Хорошей недели!', transliteration: 'кали́ эвзома́за',
+    category: 'Вежливые слова', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Καλή εβδομάδα! — Ευχαριστώ!', transliteration: 'кали́ эвзома́за — эфхаристо́', russian: '— Хорошей недели! — Спасибо!' },
+    ],
+  },
+  {
+    greek: 'Καλό σαββατοκύριακο!', russian: 'Хороших выходных!', transliteration: 'кало́ саватоки́рьяко',
+    category: 'Вежливые слова', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Καλό σαββατοκύριακο! — Ευχαριστώ, επίσης!', transliteration: 'кало́ саватоки́рьяко — эфхаристо́, эпи́сис', russian: '— Хороших выходных! — Спасибо, и вам тоже!' },
+    ],
+  },
+  {
+    greek: 'Καλό μήνα!', russian: 'Хорошего месяца!', transliteration: 'кало́ ми́на',
+    category: 'Вежливые слова', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Καλημέρα! Καλό μήνα! — Ευχαριστώ!', transliteration: 'калимэ́ра! кало́ ми́на — эфхаристо́', russian: '— Доброе утро! Хорошего месяца! — Спасибо!' },
+    ],
+  },
+  {
+    greek: 'Καλή όρεξη!', russian: 'Приятного аппетита!', transliteration: 'кали́ о́рэкси',
+    category: 'Вежливые слова', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Το φαγητό είναι έτοιμο. Καλή όρεξη! — Ευχαριστώ!', transliteration: 'то файито́ и́нэ э́тимо. кали́ о́рэкси — эфхаристо́', russian: '— Еда готова. Приятного аппетита! — Спасибо!' },
+    ],
+  },
+  {
+    greek: 'Τι ώρα είναι;', russian: 'Который час?', transliteration: 'ти о́ра и́нэ?',
+    category: 'Время', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Τι ώρα είναι; — Είναι μία ακριβώς.', transliteration: 'ти о́ра и́нэ? — и́нэ ми́а акриво́с', russian: '— Который час? — Ровно час.' },
+    ],
+  },
+  {
+    greek: 'παρά', russian: 'без (при обозначении времени)', transliteration: 'пара́',
+    category: 'Время', partOfSpeech: ['preposition'],
+    examples: [
+      { greek: 'Είναι έξι παρά δέκα.', transliteration: 'и́нэ э́кси пара́ зэ́ка', russian: 'Сейчас без десяти шесть.' },
+      { greek: 'Το μάθημα αρχίζει στις τέσσερις παρά τέταρτο.', transliteration: 'то ма́сима архи́зи стис тэ́сэрис пара́ тэ́тарто', russian: 'Урок начинается без четверти четыре.' },
+    ],
+  },
+  {
+    greek: 'τέταρτο', russian: 'четверть часа (15 минут)', transliteration: 'тэ́тарто',
+    category: 'Время', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Είναι τρεις και τέταρτο.', transliteration: 'и́нэ трис кэ тэ́тарто', russian: 'Сейчас четверть четвёртого.' },
+      { greek: 'Περιμένω ένα τέταρτο.', transliteration: 'пэримэ́но э́на тэ́тарто', russian: 'Я жду пятнадцать минут.' },
+    ],
+  },
+  {
+    greek: 'ανοίγω', russian: 'открывать / открываться', transliteration: 'ани́го',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Ανοίγω το παράθυρο.', transliteration: 'ани́го то пара́сиро', russian: 'Я открываю окно.' },
+      { greek: 'Η τράπεζα ανοίγει στις εννιά.', transliteration: 'и тра́пэза ани́йи стис энья́', russian: 'Банк открывается в девять.' },
+    ],
+  },
+  {
+    greek: 'κλείνω', russian: 'закрывать / закрываться', transliteration: 'кли́но',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Κλείνω την πόρτα.', transliteration: 'кли́но тин по́рта', russian: 'Я закрываю дверь.' },
+      { greek: 'Το φαρμακείο κλείνει στις οκτώ.', transliteration: 'то фармаки́о кли́ни стис окто́', russian: 'Аптека закрывается в восемь.' },
+    ],
+  },
+  {
+    greek: 'αρχίζω', russian: 'начинать / начинаться', transliteration: 'архи́зо',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Αρχίζω τη δουλειά στις δέκα.', transliteration: 'архи́зо ти зулья́ стис зэ́ка', russian: 'Я начинаю работу в десять.' },
+      { greek: 'Η ταινία αρχίζει σε ένα λεπτό.', transliteration: 'и тэни́а архи́зи сэ э́на лэпто́', russian: 'Фильм начинается через минуту.' },
+    ],
+  },
+  {
+    greek: 'τελειώνω', russian: 'заканчивать / заканчиваться', transliteration: 'тэльо́но',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Τελειώνω τη δουλειά στις έξι.', transliteration: 'тэльо́но ти зулья́ стис э́кси', russian: 'Я заканчиваю работу в шесть.' },
+      { greek: 'Το μάθημα τελειώνει σε δέκα λεπτά.', transliteration: 'то ма́сима тэльо́ни сэ зэ́ка лэпта́', russian: 'Урок заканчивается через десять минут.' },
+    ],
+  },
+  {
+    greek: 'π.μ.', russian: 'до полудня (помета времени)', transliteration: 'про мэсимври́ас',
+    category: 'Время', partOfSpeech: ['expression'],
+    examples: [
+      { greek: 'Το μάθημα αρχίζει στις 9 π.μ.', transliteration: 'то ма́сима архи́зи стис энья́ про мэсимври́ас', russian: 'Урок начинается в девять утра.' },
+    ],
+  },
+  {
+    greek: 'μ.μ.', russian: 'после полудня (помета времени)', transliteration: 'мэта́ мэсимври́ан',
+    category: 'Время', partOfSpeech: ['expression'],
+    examples: [
+      { greek: 'Το κατάστημα κλείνει στις 8 μ.μ.', transliteration: 'то ката́стима кли́ни стис окто́ мэта́ мэсимври́ан', russian: 'Магазин закрывается в восемь вечера.' },
+    ],
+  },
+  {
+    greek: 'πεντέμισι', russian: 'пять с половиной; пять тридцать (на часах)', transliteration: 'пэндэ́миси',
+    category: 'Время', partOfSpeech: ['numeral'],
+    examples: [
+      { greek: 'Είναι πεντέμισι.', transliteration: 'и́нэ пэндэ́миси', russian: 'Сейчас половина шестого.' },
+      { greek: 'Δουλεύω πεντέμισι ώρες την ημέρα.', transliteration: 'зулэ́во пэндэ́миси о́рэс тин имэ́ра', russian: 'Я работаю пять с половиной часов в день.' },
+    ],
+  },
+  {
+    greek: 'μεσάνυχτα', russian: 'полночь (в греческом мн. ч.)', transliteration: 'мэса́нихта',
+    category: 'Время', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Γυρίζω σπίτι τα μεσάνυχτα.', transliteration: 'йири́зо спи́ти та мэса́нихта', russian: 'Я возвращаюсь домой в полночь.' },
+      { greek: 'Το μαγαζί κλείνει μετά τα μεσάνυχτα.', transliteration: 'то магази́ кли́ни мэта́ та мэса́нихта', russian: 'Магазин закрывается после полуночи.' },
+    ],
+  },
+  {
+    greek: 'πάω', russian: 'идти / ехать', transliteration: 'па́о',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Πάω στη δουλειά με τα πόδια.', transliteration: 'па́о сти зулья́ мэ та по́зья', russian: 'Я иду на работу пешком.' },
+      { greek: 'Πάμε στην παραλία με το λεωφορείο.', transliteration: 'па́мэ стин парали́а мэ то лэофори́о', russian: 'Мы едем на пляж на автобусе.' },
+    ],
+  },
+  {
+    greek: 'φταίω', russian: 'быть виноватым', transliteration: 'фтэ́о',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Δεν φταίω εγώ.', transliteration: 'зэн фтэ́о эго́', russian: 'Я не виноват.' },
+      { greek: 'Ποιος φταίει για το λάθος;', transliteration: 'пьос фтэ́и я то ла́сос?', russian: 'Кто виноват в ошибке?' },
+    ],
+  },
+  {
+    greek: 'συχνά', russian: 'часто', transliteration: 'сихна́',
+    category: 'Время', partOfSpeech: ['adverb'],
+    examples: [
+      { greek: 'Πάμε συχνά στην παραλία.', transliteration: 'па́мэ сихна́ стин парали́а', russian: 'Мы часто ходим на пляж.' },
+      { greek: 'Μιλάς συχνά με τη μητέρα σου;', transliteration: 'мила́с сихна́ мэ ти митэ́ра су?', russian: 'Ты часто разговариваешь с мамой?' },
+    ],
+  },
+  {
+    greek: 'κλαίω', russian: 'плакать', transliteration: 'клэ́о',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Το παιδί κλαίει.', transliteration: 'то пэзи́ клэ́и', russian: 'Ребёнок плачет.' },
+      { greek: 'Γιατί κλαις;', transliteration: 'яти́ клэс?', russian: 'Почему ты плачешь?' },
+    ],
+  },
+  {
+    greek: 'κλασικός', russian: 'классический', transliteration: 'класико́с',
+    category: 'Прилагательные', partOfSpeech: ['adjective'],
+    examples: [
+      { greek: 'Ακούω κλασική μουσική.', transliteration: 'аку́о класики́ мусики́', russian: 'Я слушаю классическую музыку.' },
+      { greek: 'Αυτό είναι ένα κλασικό έργο.', transliteration: 'афто́ и́нэ э́на класико́ э́рго', russian: 'Это классическое произведение.' },
+    ],
+  },
+  {
+    greek: 'μοντέρνος', russian: 'современный / модный', transliteration: 'модэ́рнос',
+    category: 'Прилагательные', partOfSpeech: ['adjective'],
+    examples: [
+      { greek: 'Ακούει μοντέρνα μουσική.', transliteration: 'аку́и модэ́рна мусики́', russian: 'Он слушает современную музыку.' },
+      { greek: 'Το σπίτι είναι μοντέρνο.', transliteration: 'то спи́ти и́нэ модэ́рно', russian: 'Дом современный.' },
+    ],
+  },
+  {
+    greek: 'μητρόπολη', russian: 'кафедральный собор', transliteration: 'митро́поли',
+    category: 'Места', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Η μητρόπολη είναι κοντά στην πλατεία.', transliteration: 'и митро́поли и́нэ конда́ стин плати́а', russian: 'Кафедральный собор рядом с площадью.' },
+      { greek: 'Περιμένω μπροστά στη μητρόπολη.', transliteration: 'пэримэ́но броста́ сти митро́поли', russian: 'Я жду перед собором.' },
+    ],
+  },
+  {
+    greek: 'όπερα', russian: 'опера', transliteration: 'о́пэра',
+    category: 'Досуг', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Μου αρέσει η όπερα.', transliteration: 'му арэ́си и о́пэра', russian: 'Мне нравится опера.' },
+      { greek: 'Πάμε στην όπερα το βράδυ.', transliteration: 'па́мэ стин о́пэра то вра́зи', russian: 'Вечером мы идём в оперу.' },
+    ],
+  },
+  {
+    greek: 'ή', russian: 'или', transliteration: 'и́',
+    category: 'Полезные слова', partOfSpeech: ['conjunction'],
+    examples: [
+      { greek: 'Θέλεις καφέ ή τσάι;', transliteration: 'сэ́лис кафэ́ и́ ца́и?', russian: 'Хочешь кофе или чай?' },
+      { greek: 'Πάμε με τα πόδια ή με το λεωφορείο;', transliteration: 'па́мэ мэ та по́зья и́ мэ то лэофори́о?', russian: 'Пойдём пешком или поедем на автобусе?' },
+    ],
+  },
+  {
+    greek: 'Μου δίνετε …, παρακαλώ;', russian: 'Дайте мне…, пожалуйста (вежливая просьба)', transliteration: 'му зи́нэтэ …, паракало́?',
+    category: 'Вежливые слова', partOfSpeech: ['expression'],
+    examples: [
+      { greek: 'Μου δίνετε τον κατάλογο, παρακαλώ;', transliteration: 'му зи́нэтэ тон ката́лого, паракало́?', russian: 'Можно меню, пожалуйста?' },
+      { greek: 'Μου δίνετε ένα μολύβι, παρακαλώ;', transliteration: 'му зи́нэтэ э́на моли́ви, паракало́?', russian: 'Дайте, пожалуйста, карандаш.' },
+    ],
+  },
+  {
+    greek: 'παγωμένος', russian: 'ледяной / очень холодный (о напитке)', transliteration: 'пагомэ́нос',
+    category: 'Прилагательные', partOfSpeech: ['adjective'],
+    examples: [
+      { greek: 'Πίνω μια παγωμένη μπίρα.', transliteration: 'пи́но мья пагомэ́ни би́ра', russian: 'Я пью ледяное пиво.' },
+      { greek: 'Θέλω παγωμένο νερό.', transliteration: 'сэ́ло пагомэ́но нэро́', russian: 'Я хочу очень холодной воды.' },
+    ],
+  },
+  {
+    greek: 'διεύθυνση', russian: 'адрес', transliteration: 'зиэ́фсинси',
+    category: 'Почта', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Ποια είναι η διεύθυνσή σου;', transliteration: 'пья и́нэ и зиэ́фсинси́ су?', russian: 'Какой у тебя адрес?' },
+      { greek: 'Γράφω τη διεύθυνση στο χαρτί.', transliteration: 'гра́фо ти зиэ́фсинси сто харти́', russian: 'Я записываю адрес на бумаге.' },
+    ],
+  },
+  {
+    greek: 'κατάλογος', russian: 'список / каталог; меню в кафе или ресторане', transliteration: 'ката́логос',
+    category: 'Полезные слова', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Μπορώ να δω τον κατάλογο;', transliteration: 'боро́ на зо тон ката́лого?', russian: 'Можно посмотреть меню?' },
+      { greek: 'Το όνομά σου είναι στον κατάλογο.', transliteration: 'то о́нома́ су и́нэ стон ката́лого', russian: 'Твоё имя есть в списке.' },
+    ],
+  },
+  {
+    greek: 'τόνος', russian: 'ударение / знак ударения', transliteration: 'то́нос',
+    category: 'Учёба', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Πού μπαίνει ο τόνος;', transliteration: 'пу́ бэ́ни о то́нос?', russian: 'Куда ставится ударение?' },
+      { greek: 'Η λέξη «νερό» έχει τόνο στο «ό».', transliteration: 'и лэ́кси нэро́ э́хи то́но сто о́', russian: 'В слове «νερό» ударение на «ό».' },
+    ],
+  },
+  {
+    greek: 'Για πού;', russian: 'Куда? (о пункте назначения)', transliteration: 'я пу́?',
+    category: 'Вопросительные слова', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Φεύγω τώρα. — Για πού;', transliteration: 'фэ́вго то́ра — я пу́?', russian: '— Я сейчас ухожу. — Куда?' },
+    ],
+  },
+  {
+    greek: 'Πόσο κάνουν;', russian: 'Сколько стоят? (о нескольких вещах)', transliteration: 'по́со ка́нун?',
+    category: 'Покупки', partOfSpeech: ['expression'],
+    examples: [
+      { greek: '— Θέλω αυτά τα βιβλία. Πόσο κάνουν; — Δέκα ευρώ.', transliteration: 'сэ́ло афта́ та вивли́а. по́со ка́нун? — зэ́ка эвро́', russian: '— Я хочу эти книги. Сколько они стоят? — Десять евро.' },
+    ],
+  },
+  {
+    greek: 'κλίνω', russian: 'склонять / спрягать (слова)', transliteration: 'кли́но',
+    category: 'Глаголы', partOfSpeech: ['verb'],
+    examples: [
+      { greek: 'Στο μάθημα κλίνουμε ένα ρήμα.', transliteration: 'сто ма́сима кли́нумэ э́на ри́ма', russian: 'На уроке мы спрягаем глагол.' },
+      { greek: 'Κλίνω το ουσιαστικό «φίλος».', transliteration: 'кли́но то усиастико́ фи́лос', russian: 'Я склоняю существительное «друг».' },
+    ],
+  },
+  {
+    greek: 'μέλι', russian: 'мёд', transliteration: 'мэ́ли',
+    category: 'Еда и напитки', partOfSpeech: ['noun'],
+    examples: [
+      { greek: 'Βάζω μέλι στο τσάι μου.', transliteration: 'ва́зо мэ́ли сто ца́и му', russian: 'Я кладу мёд в чай.' },
+      { greek: 'Τρώμε γιαούρτι με μέλι.', transliteration: 'тро́мэ яу́рти мэ мэ́ли', russian: 'Мы едим йогурт с мёдом.' },
+    ],
+  },
+  {
+    greek: 'γεια σας', russian: 'здравствуйте / до свидания (вежливо или к нескольким людям)', transliteration: 'я сас',
+    category: 'Приветствия', partOfSpeech: ['expression'],
+    examples: [
+      { greek: 'Γεια σας! Πώς είστε;', transliteration: 'я сас! пос и́стэ?', russian: 'Здравствуйте! Как вы?' },
+      { greek: 'Φεύγω τώρα. Γεια σας!', transliteration: 'фэ́вго то́ра. я сас', russian: 'Я сейчас ухожу. До свидания!' },
+    ],
+  },
+]
+
 export const words: WordCard[] = wordList.map((word) => ({
   ...word,
   partOfSpeech: partOfSpeechByWord[word.greek],
   examples: examplesByWord[word.greek] ?? [],
-})).concat(internationalWords, textbookP65WorkbookP31Words, textbookP73WorkbookP34Words, textbookP81WorkbookP35Words)
+})).concat(internationalWords, textbookP65WorkbookP31Words, textbookP73WorkbookP34Words, textbookP81WorkbookP35Words, textbookP84WorkbookP39Words)
 
 export function validateVocabularyData(items: WordCard[] = words): string[] {
   const errors: string[] = []

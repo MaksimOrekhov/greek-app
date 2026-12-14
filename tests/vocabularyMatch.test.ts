@@ -71,6 +71,9 @@ const reviewedConflicts: readonly (readonly string[])[] = [
   ['γυρίζω', 'στρίβω'],
   ['όταν', 'πότε'],
   ['μόνος', 'ένα'],
+  ['πηγαίνω', 'πάω'],
+  ['κρύος', 'παγωμένος'],
+  ['αντίο', 'γεια σας'],
 ]
 
 function independentlyAmbiguous(left: TrainerPair, right: TrainerPair): boolean {
@@ -149,6 +152,9 @@ test('independent semantic cases stay out of the same round while the generator 
     ['γυρίζω', 'στρίβω'],
     ['όταν', 'πότε'],
     ['μόνος', 'ένα'],
+  ['πηγαίνω', 'πάω'],
+  ['κρύος', 'παγωμένος'],
+  ['αντίο', 'γεια σας'],
   ] as const
   const allReviewedGreek = new Set(reviewedConflicts.flat())
 
@@ -395,7 +401,7 @@ test('the dedicated route resolves outside the ordinary topic route and the page
 
 test('the P81/W35 words enter the saved P73/W34 rotation as unseen cards', () => {
   const originalIds = adaptWordsToTrainerPairs(words.slice(0, 587)).map(({ id }) => id)
-  const pairs = adaptWordsToTrainerPairs(words)
+  const pairs = adaptWordsToTrainerPairs(words.slice(0, 628))
   const ids = pairs.map(({ id }) => id)
   const added = new Set(ids.slice(originalIds.length))
   const saved = { ...createVocabularyMatchHistory(originalIds, seededRandom(15)), completedIds: originalIds }
@@ -412,6 +418,40 @@ test('the P81/W35 words enter the saved P73/W34 rotation as unseen cards', () =>
     const selected = selectVocabularyMatchPairs(pairs, history, seededRandom(17 + launch))
     for (const item of selected) if (added.has(item.id)) visited.add(item.id)
     history = completeVocabularyMatchCycleItems(history, selected.map(({ id }) => id), ids, seededRandom(20 + launch))
+  }
+  assert.deepEqual(visited, added)
+})
+
+test('the P84/W39 words enter the saved P81/W35 rotation without ambiguous options', () => {
+  const pairs = adaptWordsToTrainerPairs(words)
+  const ids = pairs.map(({ id }) => id)
+  const originalIds = ids.slice(0, 628)
+  const added = new Set(ids.slice(originalIds.length))
+  const random = seededRandom(84)
+  const saved = { ...createVocabularyMatchHistory(originalIds, random), completedIds: originalIds }
+  let history = loadVocabularyMatchHistory(ids, random, {
+    getItem: () => JSON.stringify(saved),
+    setItem: () => undefined,
+  })
+  assert.deepEqual(history.completedIds, originalIds)
+  assert.deepEqual(history.order.slice(0, originalIds.length), saved.order)
+  assert.deepEqual(new Set(history.order.slice(originalIds.length)), added)
+  assert.equal(added.size, 36)
+
+  const byAnswer = new Map(pairs.map(pair => [pair.answer, pair]))
+  assert.equal(areVocabularyPairsAmbiguous(byAnswer.get('τέταρτο')!, byAnswer.get('τέταρτος')!), false)
+  assert.equal(areVocabularyPairsAmbiguous(byAnswer.get('κλίνω')!, byAnswer.get('κλείνω')!), false)
+
+  const visited = new Set<string>()
+  for (let launch = 0; launch < 3; launch += 1) {
+    const selected = selectVocabularyMatchPairs(pairs, history, random)
+    assert.equal(selected.length, VOCABULARY_MATCH_SESSION_PAIR_COUNT)
+    if (launch === 0) assert.ok(selected.every(({ id }) => added.has(id)))
+    for (const [index, item] of selected.entries()) {
+      if (added.has(item.id)) visited.add(item.id)
+      assert.ok(selected.slice(index + 1).every(other => !independentlyAmbiguous(item, other)), item.id)
+    }
+    history = completeVocabularyMatchCycleItems(history, selected.map(({ id }) => id), ids, random)
   }
   assert.deepEqual(visited, added)
 })
