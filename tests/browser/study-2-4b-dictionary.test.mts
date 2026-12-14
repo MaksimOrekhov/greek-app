@@ -529,9 +529,8 @@ test('All-result selection covers temporary 1000- and 2000-word dictionaries', a
       runtime.clearScale = mountDictionaryScale(count)
     }, { root, count })
     await page.getByText('Найдено слов: ' + count, { exact: true }).waitFor()
-    // Limit accessible-name resolution to the two toolbars, excluding thousands of row controls.
-    await page.locator('.dictionary-toolbar-actions').getByRole('button', { name: 'Выбрать слова', exact: true }).click()
-    await selection(page).getByRole('button', { name: 'Все результаты · ' + count, exact: true }).click()
+    await button(page, 'Выбрать слова').click()
+    await button(page, 'Все результаты · ' + count).click()
     await selection(page).getByText('Выбрано ' + count, { exact: true }).waitFor()
     assert.equal(await page.getByRole('checkbox', { checked: true }).count(), count)
     await search(page).fill('пэримэно')
