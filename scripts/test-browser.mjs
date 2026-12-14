@@ -58,16 +58,22 @@ const files = group ? partition(selected).get(group) : selected
 if (!files?.size) throw new Error('Empty browser group: ' + group)
 console.log('Browser suites:', names.join(', '), '· concurrency:', concurrency)
 const whole = []
+// A large fixture must not compete with another browser on a local run either.
+const isolated = partition(files).get('dictionary') ?? new Map()
 const filtered = []
 const prefixes = new Set()
 for (const [file, filter] of files) {
+  if (isolated.has(file)) continue
   if (filter === true) whole.push(file)
   else {
     filtered.push(file)
     for (const prefix of filter) prefixes.add(prefix)
   }
 }
-// Run each file once even if multiple profiles select it. Report both batches on failure.
+// Run each file once even if multiple profiles select it. Keep reporting after a failed batch.
 const targeted = await run(filtered, prefixes)
 const complete = await run(whole, new Set())
 if (!targeted || !complete) process.exitCode = 1
+for (const [file, filter] of isolated) {
+  if (!await run([file], new Set(filter === true ? [] : filter))) process.exitCode = 1
+}

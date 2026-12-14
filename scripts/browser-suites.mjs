@@ -51,7 +51,7 @@ const suites = {
   },
   stress: {
     '4b-dictionary': ['All-result selection'],
-    '4c-trainers': ['P81/W35'],
+    '4c-trainers': ['P81/W35 and P84/W39 complete', 'P81/W35 rotates'],
     '4c-verbs': ['All 62 verbs'],
     '4c-theory': ['All 22 articles'],
   },
