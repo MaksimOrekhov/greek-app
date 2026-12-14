@@ -104,7 +104,9 @@ async function checkViewport(page: Page, expectAction: boolean, label: string) {
     const nav = document.querySelector<HTMLElement>('.app-mobile-nav')!
     const action = document.querySelector<HTMLElement>('.trainer-active .trainer-action')
     const style = getComputedStyle(document.documentElement)
-    return parseFloat(style.getPropertyValue('--ui-nav-height')) === nav.offsetHeight
+    const minimum = parseFloat(getComputedStyle(nav).minHeight)
+    return (getComputedStyle(nav).display === 'none' || nav.offsetHeight >= Math.floor(minimum))
+      && parseFloat(style.getPropertyValue('--ui-nav-height')) === nav.offsetHeight
       && (!action || parseFloat(style.getPropertyValue('--trainer-action-height')) === action.offsetHeight)
   })
   await settle(page)
@@ -141,6 +143,9 @@ async function checkViewport(page: Page, expectAction: boolean, label: string) {
 async function resizeMatrix(page: Page, required: boolean) {
   for (const percent of [100, 200]) {
     await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, percent)
+    // Let zoom reflow the current orientation before changing viewport dimensions.
+    await settle(page)
+    await checkViewport(page, required, 'text zoom to ' + percent + '%')
     for (const [width, height] of [...sizes, [740, 360], [568, 320]] as const) {
       await page.setViewportSize({ width, height })
       await checkViewport(page, required, width + '×' + height + ' at ' + percent + '%')
