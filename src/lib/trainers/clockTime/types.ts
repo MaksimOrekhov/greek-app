@@ -21,8 +21,10 @@ export type ClockQuestion =
     mechanic: 'event'
     options: readonly number[]
     templateId: string
+    otherMinute?: number
     text: string
     translation: string
+    explanation: string
     prompt: string
     dayClock: boolean
   })

@@ -15,17 +15,55 @@ export const clockReference = hours.flatMap(([hour, event, nextHour, nextEvent],
   ...remaining.map((suffix, index) => ({ time: column * 60 + 35 + 5 * index, greek: nextHour + suffix, event: nextEvent + suffix })),
 ])
 
+// Reviewed cues and time windows. Chronology here describes real event order,
+// independently of the order in which the learner reads the two statements.
 export const eventReference = {
-  'lesson-start': ['Το μάθημα αρχίζει ', 'Во сколько начинается урок?', false],
-  'lesson-end': ['Το μάθημα τελειώνει ', 'Во сколько заканчивается урок?', false],
-  'shop-open': ['Το κατάστημα ανοίγει ', 'Во сколько открывается магазин?', true],
-  'shop-close': ['Το μαγαζί κλείνει ', 'Во сколько закрывается магазин?', true],
-  bus: ['Το λεωφορείο για το κέντρο φεύγει ', 'Во сколько отправляется автобус в центр?', false],
-  meeting: ['Σε περιμένω έξω από το μουσείο ', 'Во сколько встречаются у музея?', false],
-  home: ['Γυρίζω σπίτι ', 'Во сколько человек возвращается домой?', true],
-  film: ['Η ταινία αρχίζει ', 'Во сколько начинается фильм?', true],
-  doctor: ['Έχω ραντεβού με τον γιατρό ', 'На какое время записались к врачу?', true],
-  'work-start': ['Αρχίζω τη δουλειά ', 'Во сколько человек начинает работу?', true],
-  'work-end': ['Τελειώνω τη δουλειά ', 'Во сколько человек заканчивает работу?', false],
-  bank: ['Η τράπεζα ανοίγει ', 'Во сколько открывается банк?', true],
+  'lesson-start': {
+    prompt: 'Во сколько начинается урок?', lead: 'Το μάθημα αρχίζει ', other: 'Το μάθημα τελειώνει ', targetFirst: true,
+    labels: ['начало урока', 'окончание урока'], periods: ['το πρωί', 'το πρωί'], hours: [[8], [10]], targetEarlier: true,
+  },
+  'lesson-end': {
+    prompt: 'Во сколько заканчивается занятие по греческому?', lead: 'Το μάθημα ελληνικών τελειώνει ', other: 'Το μάθημα ελληνικών αρχίζει ', targetFirst: false,
+    labels: ['окончание занятия', 'начало занятия'], periods: ['το απόγευμα', 'το απόγευμα'], hours: [[17, 18], [15]], targetEarlier: false,
+  },
+  'shop-open': {
+    prompt: 'Во сколько открывается магазин?', lead: 'Το κατάστημα ανοίγει ', other: 'Το κατάστημα κλείνει ', targetFirst: true,
+    labels: ['открытие магазина', 'закрытие магазина'], periods: ['το πρωί', 'το απόγευμα'], hours: [[8, 9, 10], [16, 17]], targetEarlier: true,
+  },
+  'shop-close': {
+    prompt: 'Во сколько закрывается магазин?', lead: 'Το μαγαζί κλείνει ', other: 'Το φαρμακείο κλείνει ', targetFirst: false,
+    labels: ['закрытие магазина', 'закрытие аптеки'], periods: ['το απόγευμα', 'το απόγευμα'], hours: [[17, 18], [16]], targetEarlier: false,
+  },
+  bus: {
+    prompt: 'Во сколько отправляется автобус в центр?', lead: 'Το λεωφορείο για το κέντρο φεύγει ', other: 'Το λεωφορείο για την παραλία φεύγει ', targetFirst: false,
+    labels: ['отправление в центр', 'отправление на пляж'], periods: ['το πρωί', 'το πρωί'], hours: [[7, 8], [9, 10]], targetEarlier: true,
+  },
+  meeting: {
+    prompt: 'Во сколько встречаются у музея?', lead: 'Σε περιμένω έξω από το μουσείο ', other: 'Η ταινία αρχίζει ', targetFirst: false,
+    labels: ['встреча у музея', 'начало фильма'], periods: ['το απόγευμα', 'το βράδυ'], hours: [[17, 18], [20, 21]], targetEarlier: true,
+  },
+  home: {
+    prompt: 'Во сколько человек возвращается домой?', lead: 'Γυρίζω σπίτι ', other: 'Τελειώνω τη δουλειά ', targetFirst: false,
+    labels: ['возвращение домой', 'окончание работы'], periods: ['το βράδυ', 'το απόγευμα'], hours: [[20, 21], [17, 18]], targetEarlier: false,
+  },
+  film: {
+    prompt: 'Во сколько начинается фильм?', lead: 'Η ταινία αρχίζει ', other: 'Ο κινηματογράφος ανοίγει ', targetFirst: true,
+    labels: ['начало фильма', 'открытие кинотеатра'], periods: ['το βράδυ', 'το απόγευμα'], hours: [[20, 21], [17, 18]], targetEarlier: false,
+  },
+  doctor: {
+    prompt: 'На какое время записались к врачу?', lead: 'Έχω ραντεβού με τον γιατρό ', other: 'Το μάθημά μου αρχίζει ', targetFirst: true,
+    labels: ['приём у врача', 'начало урока'], periods: ['το πρωί', 'το απόγευμα'], hours: [[8, 9, 10], [15, 16]], targetEarlier: true,
+  },
+  'work-start': {
+    prompt: 'Во сколько человек начинает работу?', lead: 'Αρχίζω τη δουλειά ', other: 'Τελειώνω τη δουλειά ', targetFirst: false,
+    labels: ['начало работы', 'окончание работы'], periods: ['το πρωί', 'το απόγευμα'], hours: [[8, 9], [16, 17]], targetEarlier: true,
+  },
+  'work-end': {
+    prompt: 'Во сколько человек заканчивает работу?', lead: 'Τελειώνω τη δουλειά ', other: 'Το ταχυδρομείο κλείνει ', targetFirst: true,
+    labels: ['окончание работы', 'закрытие почты'], periods: ['το απόγευμα', 'το απόγευμα'], hours: [[16, 17], [18]], targetEarlier: true,
+  },
+  bank: {
+    prompt: 'Во сколько открывается банк?', lead: 'Η τράπεζα ανοίγει ', other: 'Η τράπεζα κλείνει ', targetFirst: true,
+    labels: ['открытие банка', 'закрытие банка'], periods: ['το πρωί', 'το μεσημέρι'], hours: [[8, 9, 10], [13]], targetEarlier: true,
+  },
 } as const

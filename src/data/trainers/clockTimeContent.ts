@@ -9,27 +9,82 @@ export const clockMinuteLabels = [
 
 export const joinedHalfHours: Readonly<Record<number, string>> = { 1: 'μιάμιση', 2: 'δυόμισι', 5: 'πεντέμισι' }
 
-export interface ClockEventTemplate {
-  id: string
+export interface ClockEventLine {
   greek: string
-  /** One slot for the prepositional expression, including στη or στις. */
-  prompt: string
   russian: string
+  cue: string
+  meaning: string
   hours: readonly number[]
-  dayClock?: boolean
 }
 
+export interface ClockEventTemplate {
+  id: string
+  prompt: string
+  target: ClockEventLine
+  other: ClockEventLine
+  targetFirst: boolean
+}
+
+/** Each line has one slot for the full στη/στις phrase. Every line names a part of day. */
 export const clockEvents: readonly ClockEventTemplate[] = [
-  { id: 'lesson-start', greek: 'Το βιβλίο είναι στην τσάντα μου. Το μάθημα αρχίζει {time}.', prompt: 'Во сколько начинается урок?', russian: 'Учебник у меня в сумке. Урок начинается в {time}.', hours: [1, 3, 10, 11] },
-  { id: 'lesson-end', greek: 'Έχω μάθημα σήμερα. Το μάθημα τελειώνει {time}.', prompt: 'Во сколько заканчивается урок?', russian: 'Сегодня у меня занятие. Оно заканчивается в {time}.', hours: [3, 4, 5, 6] },
-  { id: 'shop-open', greek: 'Το κατάστημα ανοίγει {time} το πρωί. Την Κυριακή είναι κλειστό.', prompt: 'Во сколько открывается магазин?', russian: 'Магазин открывается в {time} утра. В воскресенье он закрыт.', hours: [7, 8, 9, 10], dayClock: true },
-  { id: 'shop-close', greek: 'Έχουμε ψωμί και γάλα. Το μαγαζί κλείνει {time} το απόγευμα.', prompt: 'Во сколько закрывается магазин?', russian: 'У нас есть хлеб и молоко. Магазин закрывается в {time}, после полудня.', hours: [16, 17, 18], dayClock: true },
-  { id: 'bus', greek: 'Το λεωφορείο για το κέντρο φεύγει {time}. Η στάση είναι κοντά στην πλατεία.', prompt: 'Во сколько отправляется автобус в центр?', russian: 'Автобус в центр отправляется в {time}. Остановка рядом с площадью.', hours: [1, 4, 8, 12] },
-  { id: 'meeting', greek: 'Σε περιμένω έξω από το μουσείο {time}. Πάμε μαζί στην πλατεία;', prompt: 'Во сколько встречаются у музея?', russian: 'Я жду тебя у музея в {time}. Пойдём вместе на площадь?', hours: [1, 3, 5, 6] },
-  { id: 'home', greek: 'Δουλεύω σήμερα. Γυρίζω σπίτι {time} το βράδυ.', prompt: 'Во сколько человек возвращается домой?', russian: 'Сегодня я работаю. Я возвращаюсь домой в {time} вечера.', hours: [20, 21, 22], dayClock: true },
-  { id: 'film', greek: 'Έχουμε τα εισιτήρια. Η ταινία αρχίζει {time} το βράδυ.', prompt: 'Во сколько начинается фильм?', russian: 'Билеты у нас. Фильм начинается в {time} вечера.', hours: [20, 21, 22], dayClock: true },
-  { id: 'doctor', greek: 'Έχω ραντεβού με τον γιατρό {time} το πρωί. Πάω με τα πόδια.', prompt: 'На какое время записались к врачу?', russian: 'Я записан к врачу на {time} утра. Я иду пешком.', hours: [8, 9, 10], dayClock: true },
-  { id: 'work-start', greek: 'Αρχίζω τη δουλειά {time} το πρωί. Πρώτα ανοίγω το μαγαζί.', prompt: 'Во сколько человек начинает работу?', russian: 'Я начинаю работу в {time} утра. Сначала открываю магазин.', hours: [7, 8, 9], dayClock: true },
-  { id: 'work-end', greek: 'Τελειώνω τη δουλειά {time}. Μετά πάω στο ταχυδρομείο.', prompt: 'Во сколько человек заканчивает работу?', russian: 'Я заканчиваю работу в {time}. Потом иду на почту.', hours: [1, 2, 3, 4] },
-  { id: 'bank', greek: 'Η τράπεζα ανοίγει {time} το πρωί και κλείνει στις δύο το μεσημέρι.', prompt: 'Во сколько открывается банк?', russian: 'Банк открывается в {time} утра и закрывается в два часа дня.', hours: [8, 9, 10], dayClock: true },
+  {
+    id: 'lesson-start', prompt: 'Во сколько начинается урок?', targetFirst: true,
+    target: { greek: 'Το μάθημα αρχίζει {time} το πρωί.', russian: 'Урок начинается утром в {time}.', cue: 'αρχίζει', meaning: 'начало урока', hours: [8] },
+    other: { greek: 'Το μάθημα τελειώνει {time} το πρωί.', russian: 'Урок заканчивается утром в {time}.', cue: 'τελειώνει', meaning: 'окончание урока', hours: [10] },
+  },
+  {
+    id: 'lesson-end', prompt: 'Во сколько заканчивается занятие по греческому?', targetFirst: false,
+    target: { greek: 'Το μάθημα ελληνικών τελειώνει {time} το απόγευμα.', russian: 'Занятие по греческому заканчивается в {time}.', cue: 'τελειώνει', meaning: 'окончание занятия', hours: [17, 18] },
+    other: { greek: 'Το μάθημα ελληνικών αρχίζει {time} το απόγευμα.', russian: 'Занятие по греческому начинается в {time}.', cue: 'αρχίζει', meaning: 'начало занятия', hours: [15] },
+  },
+  {
+    id: 'shop-open', prompt: 'Во сколько открывается магазин?', targetFirst: true,
+    target: { greek: 'Το κατάστημα ανοίγει {time} το πρωί.', russian: 'Магазин открывается утром в {time}.', cue: 'ανοίγει', meaning: 'открытие магазина', hours: [8, 9, 10] },
+    other: { greek: 'Το κατάστημα κλείνει {time} το απόγευμα.', russian: 'Магазин закрывается в {time}.', cue: 'κλείνει', meaning: 'закрытие магазина', hours: [16, 17] },
+  },
+  {
+    id: 'shop-close', prompt: 'Во сколько закрывается магазин?', targetFirst: false,
+    target: { greek: 'Το μαγαζί κλείνει {time} το απόγευμα.', russian: 'Магазин закрывается в {time}.', cue: 'το μαγαζί κλείνει', meaning: 'закрытие магазина', hours: [17, 18] },
+    other: { greek: 'Το φαρμακείο κλείνει {time} το απόγευμα.', russian: 'Аптека закрывается в {time}.', cue: 'το φαρμακείο κλείνει', meaning: 'закрытие аптеки', hours: [16] },
+  },
+  {
+    id: 'bus', prompt: 'Во сколько отправляется автобус в центр?', targetFirst: false,
+    target: { greek: 'Το λεωφορείο για το κέντρο φεύγει {time} το πρωί.', russian: 'Автобус в центр отправляется утром в {time}.', cue: 'για το κέντρο', meaning: 'отправление в центр', hours: [7, 8] },
+    other: { greek: 'Το λεωφορείο για την παραλία φεύγει {time} το πρωί.', russian: 'Автобус на пляж отправляется утром в {time}.', cue: 'για την παραλία', meaning: 'отправление на пляж', hours: [9, 10] },
+  },
+  {
+    id: 'meeting', prompt: 'Во сколько встречаются у музея?', targetFirst: false,
+    target: { greek: 'Σε περιμένω έξω από το μουσείο {time} το απόγευμα.', russian: 'Я жду тебя у музея в {time}.', cue: 'σε περιμένω', meaning: 'встреча у музея', hours: [17, 18] },
+    other: { greek: 'Η ταινία αρχίζει {time} το βράδυ.', russian: 'Фильм начинается вечером в {time}.', cue: 'η ταινία αρχίζει', meaning: 'начало фильма', hours: [20, 21] },
+  },
+  {
+    id: 'home', prompt: 'Во сколько человек возвращается домой?', targetFirst: false,
+    target: { greek: 'Γυρίζω σπίτι {time} το βράδυ.', russian: 'Я возвращаюсь домой вечером в {time}.', cue: 'γυρίζω σπίτι', meaning: 'возвращение домой', hours: [20, 21] },
+    other: { greek: 'Τελειώνω τη δουλειά {time} το απόγευμα.', russian: 'Я заканчиваю работу в {time}.', cue: 'τελειώνω τη δουλειά', meaning: 'окончание работы', hours: [17, 18] },
+  },
+  {
+    id: 'film', prompt: 'Во сколько начинается фильм?', targetFirst: true,
+    target: { greek: 'Η ταινία αρχίζει {time} το βράδυ.', russian: 'Фильм начинается вечером в {time}.', cue: 'η ταινία αρχίζει', meaning: 'начало фильма', hours: [20, 21] },
+    other: { greek: 'Ο κινηματογράφος ανοίγει {time} το απόγευμα.', russian: 'Кинотеатр открывается в {time}.', cue: 'ο κινηματογράφος ανοίγει', meaning: 'открытие кинотеатра', hours: [17, 18] },
+  },
+  {
+    id: 'doctor', prompt: 'На какое время записались к врачу?', targetFirst: true,
+    target: { greek: 'Έχω ραντεβού με τον γιατρό {time} το πρωί.', russian: 'У меня приём у врача утром в {time}.', cue: 'ραντεβού με τον γιατρό', meaning: 'приём у врача', hours: [8, 9, 10] },
+    other: { greek: 'Το μάθημά μου αρχίζει {time} το απόγευμα.', russian: 'Мой урок начинается в {time}.', cue: 'το μάθημά μου αρχίζει', meaning: 'начало урока', hours: [15, 16] },
+  },
+  {
+    id: 'work-start', prompt: 'Во сколько человек начинает работу?', targetFirst: false,
+    target: { greek: 'Αρχίζω τη δουλειά {time} το πρωί.', russian: 'Я начинаю работу утром в {time}.', cue: 'αρχίζω τη δουλειά', meaning: 'начало работы', hours: [8, 9] },
+    other: { greek: 'Τελειώνω τη δουλειά {time} το απόγευμα.', russian: 'Я заканчиваю работу в {time}.', cue: 'τελειώνω τη δουλειά', meaning: 'окончание работы', hours: [16, 17] },
+  },
+  {
+    id: 'work-end', prompt: 'Во сколько человек заканчивает работу?', targetFirst: true,
+    target: { greek: 'Τελειώνω τη δουλειά {time} το απόγευμα.', russian: 'Я заканчиваю работу в {time}.', cue: 'τελειώνω τη δουλειά', meaning: 'окончание работы', hours: [16, 17] },
+    other: { greek: 'Το ταχυδρομείο κλείνει {time} το απόγευμα.', russian: 'Почта закрывается в {time}.', cue: 'το ταχυδρομείο κλείνει', meaning: 'закрытие почты', hours: [18] },
+  },
+  {
+    id: 'bank', prompt: 'Во сколько открывается банк?', targetFirst: true,
+    target: { greek: 'Η τράπεζα ανοίγει {time} το πρωί.', russian: 'Банк открывается утром в {time}.', cue: 'η τράπεζα ανοίγει', meaning: 'открытие банка', hours: [8, 9, 10] },
+    other: { greek: 'Η τράπεζα κλείνει {time} το μεσημέρι.', russian: 'Банк закрывается в {time}.', cue: 'η τράπεζα κλείνει', meaning: 'закрытие банка', hours: [13] },
+  },
 ]

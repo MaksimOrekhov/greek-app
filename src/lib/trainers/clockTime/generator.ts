@@ -24,50 +24,71 @@ export function supportedClockMinutes(settings: Pick<ClockSettings, 'level'>) {
     .filter(time => settings.level === 'full' || time % 60 <= 30)
 }
 
-function analogOptions(time: number, settings: ClockSettings, random: Random) {
-  const minutes = time % 60
-  const nearbyHours = shuffled([-60, 60, 120, -120], random).map(delta => analogMinute(time + delta))
-  // For whole/half/quarter hours, every choice can use the same structure.
-  // For other times, keep two options on each side of the hour in full mode.
-  if (minutes % 15 === 0) return shuffled([time, ...nearbyHours.slice(0, 3)], random)
-  const firstHour = time - minutes
-  const otherMinutes = shuffled(settings.level === 'full'
-    ? [60 - minutes, 35, 40, 50, 55, 5, 10, 20, 25].filter(value => (value > 30) !== (minutes > 30))
-    : [5, 10, 20, 25].filter(value => value !== minutes), random)
-  const contrast = firstHour + otherMinutes[0]!
-  return shuffled([time, nearbyHours[0]!, contrast, analogMinute(contrast + 60)], random)
+const fullMinutes = Array.from({ length: 60 / CLOCK_STEP }, (_, i) => i * CLOCK_STEP)
+
+export function initialClockPosition(target: number, allowed: readonly number[], random: Random) {
+  const choices = allowed.filter(time => time !== target)
+  return choices[Math.floor(random() * choices.length)]!
 }
 
-function eventOptions(time: number, dayClock: boolean, random: Random) {
-  const hourAlternative = time + (dayClock ? -60 : 60)
-  const minuteAlternative = time + (time % 60 === 55 ? -10 : 5)
-  const thirdAlternative = dayClock ? (time + 720) % 1440 : minuteAlternative - 60
-  const values = [time, hourAlternative, minuteAlternative, thirdAlternative]
-  return shuffled(dayClock ? values : values.map(analogMinute), random)
+export function clockReadOptions(time: number, level: ClockSettings['level'], random: Random) {
+  const minute = time % 60
+  const hour = time - minute
+  const neighboringHour = analogMinute(hour + (random() < 0.5 ? -60 : 60))
+  const contrasts = level === 'full'
+    ? [...new Set([0, 15, 30, 45, 60 - minute])].filter(value => value < 60 && value !== minute)
+    : [0, 15, 30, 5, 10, 20, 25].filter(value => value !== minute)
+  const differentMinute = contrasts[Math.floor(random() * contrasts.length)]!
+  // Each of the two hours and the two minute models appears twice.
+  return shuffled([time, neighboringHour + minute, hour + differentMinute, neighboringHour + differentMinute], random)
 }
 
-function makeQuestion(mechanic: ClockMechanic, candidate: Candidate, settings: ClockSettings, random: Random): ClockQuestion {
+function eventOptions(time: number, other: number | undefined, level: ClockSettings['level'], random: Random) {
+  const lastMinute = level === 'basic' ? 30 : 55
+  const nearbyMinute = time + (time % 60 === lastMinute ? -5 : 5)
+  const options = [...new Set([time, ...(other === undefined ? [] : [other]), time - 60, nearbyMinute, time + 60])]
+  return shuffled(options.slice(0, 4), random)
+}
+
+function makeEventQuestion(minute: number, context: string, template: ClockEventTemplate, level: ClockSettings['level'], random: Random): ClockQuestion {
+  const secondary = template.other
+  const target = { line: template.target, time: minute }
+  const includeOther = level === 'full'
+  const otherMinute = includeOther
+    ? secondary.hours[Math.floor(random() * secondary.hours.length)]! * 60 + fullMinutes[Math.floor(random() * fullMinutes.length)]!
+    : undefined
+  const other = otherMinute === undefined ? [] : [{ line: secondary, time: otherMinute }]
+  const events = template.targetFirst ? [target, ...other] : [...other, target]
+  const options = eventOptions(minute, otherMinute, level, random)
+  const signature = `${context}:${[...options].sort((a, b) => a - b).join(',')}${otherMinute === undefined ? '' : ':' + otherMinute}`
+  const explanation = events.map(({ line, time }) =>
+    `«${line.cue}» — ${line.meaning} в ${formatClockTime(time, true)}.`).join(' ')
+    + (includeOther ? ` Искомое событие — ${template.target.meaning}.` : '')
+    + (minute % 60 > 30 ? ` Παρά значит «без»: до названного часа осталось ${60 - minute % 60} мин.` : '')
+  return {
+    mechanic: 'event', minute, context, signature, options, dayClock: true, templateId: template.id, otherMinute,
+    text: events.map(({ line, time }) => line.greek.replace('{time}', greekClockTime(time, true))).join(' '),
+    translation: events.map(({ line, time }) => line.russian.replace('{time}', formatClockTime(time, true))).join(' '),
+    prompt: template.prompt,
+    explanation,
+  }
+}
+
+function makeQuestion(mechanic: ClockMechanic, candidate: Candidate, settings: ClockSettings, times: readonly number[], random: Random): ClockQuestion {
   const { minute, template, context } = candidate
   if (mechanic === 'set') {
-    return { mechanic, minute, context, signature: context, initial: analogMinute(minute - minute % 60 + 60) }
+    return { mechanic, minute, context, signature: context, initial: initialClockPosition(minute, times, random) }
   }
-  const options = template ? eventOptions(minute, Boolean(template.dayClock), random) : analogOptions(minute, settings, random)
-  const signature = `${context}:${[...options].sort((a, b) => a - b).join(',')}`
-  if (!template) return { mechanic: 'read', minute, context, signature, options }
-  const dayClock = Boolean(template.dayClock)
-  return {
-    mechanic: 'event', minute, context, signature, options, dayClock, templateId: template.id,
-    text: template.greek.replace('{time}', greekClockTime(minute, true)),
-    prompt: template.prompt,
-    translation: template.russian.replace('{time}', formatClockTime(minute, dayClock)),
-  }
+  if (template) return makeEventQuestion(minute, context, template, settings.level, random)
+  const options = clockReadOptions(minute, settings.level, random)
+  return { mechanic: 'read', minute, context, signature: `${context}:${[...options].sort((a, b) => a - b).join(',')}`, options }
 }
 
 function candidates(mechanic: ClockMechanic, times: readonly number[]): Candidate[] {
   if (mechanic !== 'event') return times.map(minute => ({ minute, context: mechanic + ':' + minute }))
   const minutes = times.filter(time => time < 60)
-  return clockEvents.flatMap(template => template.hours.flatMap(hour => minutes.map(part => {
-    const minute = template.dayClock ? hour * 60 + part : analogMinute(hour * 60 + part)
+  return clockEvents.flatMap(template => template.target.hours.flatMap(hour => minutes.map(part => {
+    const minute = hour * 60 + part
     return { minute, context: `event:${template.id}:${minute}`, template }
   })))
 }
@@ -96,7 +117,7 @@ export function generateClockQuestions(settings: ClockSettings, history: ClockHi
       (templateAge.get(a.template?.id ?? '') ?? -1) - (templateAge.get(b.template?.id ?? '') ?? -1))
     // Inspect a finite shortlist. Prefer the least recently seen semantic
     // context, and use the exact signature to break ties between equally recent candidates.
-    const options = ranked.slice(0, 8).map(candidate => makeQuestion(mechanic, candidate, settings, random))
+    const options = ranked.slice(0, 8).map(candidate => makeQuestion(mechanic, candidate, settings, times, random))
     const oldest = contextAge.get(options[0]!.context)
     const question = options.find(item => contextAge.get(item.context) === oldest && !recentSignatures.has(item.signature)) ?? options[0]!
     usedContexts.add(question.context)

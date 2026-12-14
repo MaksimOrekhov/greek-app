@@ -1938,7 +1938,7 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
   fixedQuestion('present-tense-actions-p84-study-notes', 'present-tense-actions', {
     instruction, sentenceBefore: 'Πριν από το μάθημα ', sentenceAfter: ' προσεκτικά τις σημειώσεις μου.', hint: 'Я внимательно изучаю свои записи перед уроком.',
     choices: ['μελετάω', 'σπουδάζω', 'ανοίγω'], correct: 'μελετάω',
-    explanation: 'Μελετάω означает работать с материалом. Σπουδάζω называют обучение по специальности.',
+    explanation: 'Μελετάω означает работать с материалом. Σπουδάζω означает учиться по специальности.',
   }),
   fixedQuestion('present-tense-actions-p84-read-book', 'present-tense-actions', {
     instruction, sentenceBefore: '', sentenceAfter: ' ένα βιβλίο και δεν γράφω σ’ αυτό.', hint: 'Я читаю книгу и не пишу в ней.',
@@ -1966,19 +1966,19 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     explanation: 'Καλή όρεξη — пожелание перед едой.',
   }),
   fixedQuestion('object-pronouns-p84-menu-article', 'object-pronouns', {
-    instruction, sentenceBefore: 'Μου δίνετε ', sentenceAfter: ' κατάλογο, παρακαλώ;', hint: 'Дайте мне меню, пожалуйста.',
-    choices: ['τον', 'τη', 'το'], correct: 'τον',
-    explanation: 'Κατάλογος мужского рода. В просьбе он выступает предметом действия: τον κατάλογο.',
+    instruction, sentenceBefore: '', sentenceAfter: ' δίνετε τον κατάλογο, παρακαλώ;', hint: 'Можно мне меню, пожалуйста?',
+    choices: ['Μου', 'Μας', 'Τους'], correct: 'Μου',
+    explanation: '«Мне» соответствует μου. Μας означает «нам», τους — «им».',
   }),
   fixedQuestion('object-pronouns-p84-address-article', 'object-pronouns', {
-    instruction, sentenceBefore: 'Μου δίνετε ', sentenceAfter: ' διεύθυνσή σας, παρακαλώ;', hint: 'Назовите мне ваш адрес, пожалуйста.',
-    choices: ['τη', 'τον', 'το'], correct: 'τη',
-    explanation: 'Διεύθυνση женского рода. Перед δ в этой фразе употребляем τη.',
+    instruction, sentenceBefore: 'Ο Νίκος ζητάει τη διεύθυνση. Η Ελένη ', sentenceAfter: ' τη δίνει.', hint: 'Никос просит адрес. Элени сообщает его ему.',
+    choices: ['του', 'της', 'τους'], correct: 'του',
+    explanation: 'Νίκος — один мужчина. Ему соответствует του. Местоимение τη заменяет τη διεύθυνση.',
   }),
   fixedQuestion('object-pronouns-p84-water-glass', 'object-pronouns', {
-    instruction, sentenceBefore: 'Μου δίνετε ', sentenceAfter: ' ποτήρι νερό, παρακαλώ;', hint: 'Дайте мне стакан воды, пожалуйста.',
-    choices: ['ένα', 'έναν', 'μία'], correct: 'ένα',
-    explanation: 'Ποτήρι среднего рода. Для одного стакана подходит ένα.',
+    instruction, sentenceBefore: 'Βλέπω το ποτήρι με το νερό. ', sentenceAfter: ' παίρνω.', hint: 'Я вижу стакан с водой. Я его беру.',
+    choices: ['Το', 'Τον', 'Την'], correct: 'Το',
+    explanation: '«Его» относится к стакану. Ποτήρι среднего рода, поэтому его заменяет το.',
   }),
   fixedQuestion('object-pronouns-p84-recipient-formal', 'object-pronouns', {
     instruction, sentenceBefore: '', sentenceAfter: ' δίνετε τον λογαριασμό, παρακαλώ;', hint: 'Дайте нам счёт, пожалуйста.',

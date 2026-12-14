@@ -96,7 +96,10 @@ function changeClockPart(part: 'hour' | 'minute', direction: number) {
       :title="item.correct ? 'Верно!' : 'Пока неверно'" :autofocus="false">
       <p v-if="question.mechanic === 'set'">Твоё время — {{ formatClockTime(clockShown) }}.</p>
       <p>Правильное время — <strong>{{ correctTime }}</strong>.</p>
-      <p v-if="question.mechanic === 'event'">{{ question.translation }}</p>
+      <template v-if="question.mechanic === 'event'">
+        <p>{{ question.translation }}</p>
+        <p class="clock-event-explanation">{{ question.explanation }}</p>
+      </template>
       <p v-else><strong lang="el">{{ correctGreek }}</strong> — {{ russianClockTime(question.minute) }}. {{ explainClockTime(question.minute) }}</p>
       <p v-if="alternatives.length">Также можно сказать <span lang="el">{{ alternatives.join(' / ') }}</span>.</p>
     </TrainerFeedback>

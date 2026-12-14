@@ -4,11 +4,10 @@ import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright-core'
 import { createServer } from 'vite'
-import { clockEvents } from '../../src/data/trainers/clockTimeContent.ts'
 import { CLOCK_HISTORY_KEY } from '../../src/lib/trainers/clockTime/history.ts'
 import { formatClockTime, getClockAngles } from '../../src/lib/trainers/clockTime/time.ts'
 import type { ClockMechanic, ClockMode } from '../../src/lib/trainers/clockTime/types.ts'
-import { clockReference } from '../fixtures/clockTimeReference.ts'
+import { clockReference, eventReference } from '../fixtures/clockTimeReference.ts'
 
 const { chromium } = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core')
 let server: Awaited<ReturnType<typeof createServer>>
@@ -22,12 +21,11 @@ const isolation = {
   'greek-app:t7-reading-comprehension:history:v1': { version: 1, recentTextIds: [], recentQuestionIds: [] },
   'greek-app:clock-test-marker': { marker: 'unchanged' },
 }
-const eventAnswers = new Map(clockEvents.flatMap(event => event.hours.flatMap(hour =>
-  clockReference.slice(0, 12).map(slot => {
-    const time = hour * 60 + slot.time
-    const text = event.greek.replace('{time}', clockReference[(time % 720) / 5]!.event)
-    return [text, formatClockTime(time, Boolean(event.dayClock))] as const
-  }))))
+function eventTime(text: string, lead: string, period: string, hours: readonly number[]) {
+  return hours.flatMap(hour => clockReference.slice(0, 12).map(slot => hour * 60 + slot.time))
+    .find(time => text.includes(lead + clockReference[time % 720 / 5]!.event + ' ' + period + '.'))
+}
+
 const screenshots = new Set<string>()
 
 before(async () => {
@@ -52,6 +50,8 @@ async function open() {
     return route.abort()
   })
   await context.addInitScript(seed => {
+    let randomSeed = 842
+    Math.random = () => (randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0) / 2 ** 32
     if (sessionStorage.getItem('clock-browser-seeded')) return
     for (const [key, value] of Object.entries(seed)) localStorage.setItem(key, JSON.stringify(value))
     sessionStorage.setItem('clock-browser-seeded', 'true')
@@ -105,7 +105,8 @@ async function capture(page: Page, name: string) {
       window.scrollTo({ top: 0, behavior: 'instant' })
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     })
-    await page.screenshot({ path: dir + '/' + name + '-' + width + '.png', fullPage: false, animations: 'disabled', scale: 'css' })
+    const showFeedback = name === 'correct' || name === 'incorrect'
+    await page.screenshot({ path: dir + '/' + name + '-' + width + '.png', fullPage: showFeedback, animations: 'disabled', scale: 'css' })
     await page.evaluate(value => scrollTo(0, value), scroll)
   }
   await page.setViewportSize({ width: 390, height: 844 })
@@ -128,15 +129,12 @@ async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
     const initial = await displayedClockTime(page)
     assert.notEqual(initial, goal)
     if (correct) {
-      let expected = initial
-      while (Math.floor(expected / 60) !== Math.floor(goal / 60)) {
-        await button(page, 'Уменьшить часы').press('Enter')
-        expected = (expected + 660) % 720
-      }
-      while (expected % 60 !== goal % 60) {
-        await button(page, 'Увеличить минуты').press('Space')
-        expected = expected - expected % 60 + (expected + 5) % 60
-      }
+      const hourSteps = (Math.floor(goal / 60) - Math.floor(initial / 60) + 12) % 12
+      const nextHour = hourSteps <= 6 ? 'Увеличить часы' : 'Уменьшить часы'
+      for (let step = 0; step < Math.min(hourSteps, 12 - hourSteps); step++) await button(page, nextHour).press('Enter')
+      const minuteSteps = ((goal % 60 - initial % 60 + 60) % 60) / 5
+      const nextMinute = minuteSteps <= 6 ? 'Увеличить минуты' : 'Уменьшить минуты'
+      for (let step = 0; step < Math.min(minuteSteps, 12 - minuteSteps); step++) await button(page, nextMinute).press('Space')
       assert.equal(await displayedClockTime(page), goal)
       assert.equal(await active(page).locator('output').textContent(), formatClockTime(goal))
       assert.equal(await dial(page).locator('.clock-hour').getAttribute('transform'), 'rotate(' + getClockAngles(goal).hour + ' 96 96)')
@@ -147,12 +145,23 @@ async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
     return 'set'
   }
   const isRead = instruction.startsWith('Как сказать')
-  const answer = isRead
-    ? 'Είναι ' + clockReference[(await displayedClockTime(page)) / 5]!.greek + '.'
-    : eventAnswers.get((await page.locator('.clock-phrase').textContent())!)!
+  let answer: string
+  let otherAnswer: string | undefined
+  if (isRead) {
+    answer = 'Είναι ' + clockReference[(await displayedClockTime(page)) / 5]!.greek + '.'
+  } else {
+    const text = (await page.locator('.clock-phrase').textContent())!
+    const template = Object.values(eventReference).find(item => item.prompt === instruction)!
+    const time = eventTime(text, template.lead, template.periods[0], template.hours[0])
+    assert.notEqual(time, undefined, text)
+    answer = formatClockTime(time!, true)
+    const other = eventTime(text, template.other, template.periods[1], template.hours[1])
+    if (other !== undefined) otherAnswer = formatClockTime(other, true)
+  }
   const options = await optionLabels(page).allTextContents()
+  if (otherAnswer) assert.ok(options.includes(otherAnswer), otherAnswer)
   assert.ok(options.includes(answer), answer)
-  const wrong = options.find(label => label !== answer)!
+  const wrong = otherAnswer ?? options.find(label => label !== answer)!
   const select = (label: string) => optionLabels(page).getByText(label, { exact: true }).locator('../..')
   assert.ok(await button(page, 'Проверить').isDisabled())
   assert.equal(await active(page).locator('.trainer-feedback').count(), 0)
@@ -161,12 +170,25 @@ async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
   assert.equal(await select(correct ? answer : wrong).getAttribute('aria-pressed'), 'true')
   await button(page, 'Проверить').press('Enter')
   assert.ok(await select(answer).isDisabled())
+  if (!isRead) await page.locator('.clock-event-explanation').filter({ hasText: /«.+».*[0-9]:[0-9]{2}/u }).waitFor()
   return isRead ? 'read' : 'event'
 }
 
+const modeLabels = { mixed: 'Смешанная тренировка', read: 'Прочитай часы', set: 'Установи время', event: 'Время события' }
+const levelLabels = { full: 'Полный уровень', basic: 'Базовый уровень' }
+const selector = (page: Page, name: string) => page.getByRole('combobox', { name, exact: true })
+
+async function choose(page: Page, label: string, option: string) {
+  const trigger = selector(page, label)
+  await trigger.click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+  assert.match((await trigger.textContent())!, new RegExp(option, 'u'))
+}
+
 async function start(page: Page, mode: ClockMode, level: 'basic' | 'full' = 'full') {
-  await page.getByLabel('Режим', { exact: true }).selectOption(mode)
-  await page.getByLabel('Сложность', { exact: true }).selectOption(level)
+  await choose(page, 'Режим', modeLabels[mode])
+  await choose(page, 'Сложность', levelLabels[level])
   await button(page, 'Начать тренировку').press('Enter')
 }
 
@@ -180,8 +202,17 @@ test('T11 catalog, theory and deep link open one accessible mixed session, resto
   await page.getByRole('link', { name: 'Потренировать время' }).click()
   await page.waitForURL(url => url.hash === '#' + route)
   await page.reload()
-  assert.equal(await page.getByLabel('Режим', { exact: true }).inputValue(), 'mixed')
-  assert.equal(await page.getByLabel('Сложность', { exact: true }).inputValue(), 'full')
+  assert.match((await selector(page, 'Режим').textContent())!, /Смешанная тренировка/u)
+  const difficulty = selector(page, 'Сложность')
+  assert.match((await difficulty.textContent())!, /Полный уровень/u)
+  assert.equal(await difficulty.getAttribute('data-slot'), 'select-trigger')
+  assert.equal(await page.locator('form select:visible').count(), 0)
+  await difficulty.press('Enter')
+  await page.getByRole('option', { name: 'Базовый уровень' }).waitFor()
+  await capture(page, 'settings-select')
+  await page.keyboard.press('Escape')
+  assert.equal(await difficulty.getAttribute('aria-expanded'), 'false')
+  await capture(page, 'settings')
   await start(page, 'mixed')
   assert.equal(await history(page), null)
   const counts = { read: 0, set: 0, event: 0 }
@@ -199,7 +230,10 @@ test('T11 catalog, theory and deep link open one accessible mixed session, resto
     assert.equal(await solve(page, correct), kind)
     await active(page).getByRole('heading', { name: correct ? 'Верно!' : 'Пока неверно' }).waitFor()
     assert.equal((await history(page)).recent.length, index + 1)
-    await capture(page, correct ? 'correct' : 'incorrect')
+    if (kind === 'event') {
+      if (counts[kind] === 0) await checkWidths(page)
+      await capture(page, correct ? 'correct' : 'incorrect')
+    }
     counts[kind]++
     await button(page, index === 9 ? 'Показать результат' : index % 2 ? 'Следующий раунд' : 'Следующее задание').press('Enter')
   }
@@ -224,19 +258,27 @@ test('T11 catalog, theory and deep link open one accessible mixed session, resto
   assert.deepEqual(external, [])
 })
 
-for (const mode of ['read', 'set', 'event'] as const) {
-  test('T11 ' + mode + ' completes a full specialized session', async t => {
+for (const mode of ['mixed', 'read', 'set', 'event'] as const) {
+  test('T11 ' + mode + ' completes ten questions and preserves settings', async t => {
     const { page, context, errors } = await open()
     t.after(() => context.close())
     await page.goto(root + '#' + route)
-    await start(page, mode, 'basic')
+    await start(page, mode, mode === 'mixed' ? 'basic' : 'full')
+    const counts = { read: 0, set: 0, event: 0 }
     for (let index = 0; index < 10; index++) {
-      assert.equal(await solve(page, true), mode)
+      const kind = await solve(page, index !== 0)
+      if (mode !== 'mixed') assert.equal(kind, mode)
+      counts[kind]++
+      await active(page).getByRole('heading', { name: index === 0 ? 'Пока неверно' : 'Верно!' }).waitFor()
+      assert.equal((await history(page)).recent.length, index + 1)
       await button(page, index === 9 ? 'Показать результат' : index % 2 ? 'Следующий раунд' : 'Следующее задание').click()
     }
-    assert.deepEqual(await page.locator('.trainer-result-metrics dd').allTextContents(), ['10 из 10', '0', '100%', '5 из 5'])
+    const metrics = await page.locator('.trainer-result-metrics dd').allTextContents()
+    assert.deepEqual(metrics.slice(0, 4), ['9 из 10', '1', '90%', '5 из 5'])
+    if (mode === 'mixed') assert.deepEqual(counts, { read: 4, set: 3, event: 3 })
+    else assert.equal(metrics.length, 4)
     await button(page, 'Изменить настройки').click()
-    assert.equal(await page.getByLabel('Режим', { exact: true }).inputValue(), mode)
+    assert.match((await selector(page, 'Режим').textContent())!, new RegExp(modeLabels[mode], 'u'))
     assert.deepEqual(errors, [])
   })
 }

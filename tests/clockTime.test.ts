@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { trainerRoutes } from '../src/data/trainers/routes.ts'
-import { generateClockQuestions, supportedClockMinutes } from '../src/lib/trainers/clockTime/generator.ts'
+import { clockReadOptions, generateClockQuestions, initialClockPosition, supportedClockMinutes } from '../src/lib/trainers/clockTime/generator.ts'
 import { CLOCK_HISTORY_LIMIT, CLOCK_HISTORY_KEY, emptyClockHistory, loadClockHistory, rememberClockQuestion, saveClockHistory } from '../src/lib/trainers/clockTime/history.ts'
 import { advanceClockSession, checkClockAnswer, clockResults, currentClockItem, selectClockAnswer, startClockSession } from '../src/lib/trainers/clockTime/session.ts'
 import { explainClockTime, formatClockTime, getClockAngles, greekClockAlternatives, greekClockTime, russianClockTime } from '../src/lib/trainers/clockTime/time.ts'
@@ -48,6 +48,67 @@ test('T11 uses numeric local time across time zones', () => {
   assert.equal(report('Asia/Nicosia'), report('America/Los_Angeles'))
 })
 
+const hourOf = (time: number) => Math.floor(time / 60)
+const minutesOf = (time: number) => time % 60
+const hasHourAndMinuteContrast = (correct: number, options: readonly number[]) =>
+  options.some(item => hourOf(item) !== hourOf(correct) && minutesOf(item) === minutesOf(correct)) &&
+  options.some(item => hourOf(item) === hourOf(correct) && minutesOf(item) !== minutesOf(correct))
+
+test('T11 initial positions cover the allowed set without encoding the target hour or minutes', () => {
+  for (const level of ['basic', 'full'] as const) {
+    const allowed = supportedClockMinutes({ level })
+    for (const target of allowed) {
+      // Draw once from the middle of every possible random interval.
+      const outputs = new Set(allowed.slice(1).map((_, index) =>
+        initialClockPosition(target, allowed, () => (index + 0.5) / (allowed.length - 1))))
+      assert.deepEqual(outputs, new Set(allowed.filter(time => time !== target)))
+      assert.equal(new Set([...outputs].map(hourOf)).size, 12)
+      assert.ok(new Set([...outputs].map(minutesOf)).size >= 7)
+    }
+    const settings = { mode: 'set', level } as const
+    const make = (seed: number) => generateClockQuestions(settings, emptyClockHistory(), seeded(seed))
+    const initialsByTarget = new Map<number, Set<number>>()
+    for (let seed = 0; seed < 180; seed++) {
+      const session = make(seed)
+      assert.deepEqual(session, make(seed))
+      for (const item of session) {
+        assert.equal(item.mechanic, 'set')
+        const initials = initialsByTarget.get(item.minute) ?? new Set<number>()
+        initials.add(item.initial)
+        initialsByTarget.set(item.minute, initials)
+      }
+    }
+    assert.equal(initialsByTarget.size, allowed.length)
+    for (const initials of initialsByTarget.values()) {
+      assert.ok(new Set([...initials].map(hourOf)).size > 1)
+      assert.ok(new Set([...initials].map(minutesOf)).size > 1)
+    }
+  }
+})
+
+test('T11 each of the 144 full and 84 basic read positions requires distinguishing both hours and minutes', () => {
+  for (const level of ['basic', 'full'] as const) {
+    const allowed = new Set(supportedClockMinutes({ level }))
+    assert.equal(allowed.size, level === 'full' ? 144 : 84)
+    for (const target of allowed) {
+      const optionOrders = new Set<string>()
+      for (let seed = 0; seed < 24; seed++) {
+        const options = clockReadOptions(target, level, seeded(seed * 131 + 1))
+        assert.equal(new Set(options).size, 4)
+        assert.equal(options.filter(time => time === target).length, 1)
+        assert.ok(options.every(time => allowed.has(time)))
+        assert.ok(hasHourAndMinuteContrast(target, options))
+        assert.equal(options.filter(time => minutesOf(time) === minutesOf(target)).length, 2)
+        assert.deepEqual(options.map(time => greekClockTime(time)), options.map(time => clockReference[time / 5]!.greek))
+        assert.ok(options.filter(time => time !== target).every(time =>
+          !greekClockAlternatives(target).includes(greekClockTime(time))))
+        optionOrders.add(options.join(','))
+      }
+      assert.ok(optionOrders.size > 1)
+    }
+  }
+})
+
 const modes: ClockMode[] = ['mixed', ...CLOCK_MECHANICS]
 for (const mode of modes) {
   for (const level of ['basic', 'full'] as const) {
@@ -64,6 +125,7 @@ for (const mode of modes) {
         assert.equal(new Set(dials.map(({ minute }) => minute)).size, dials.length)
         const events = questions.filter(q => q.mechanic === 'event')
         assert.equal(new Set(events.map(q => q.templateId)).size, events.length)
+        if (level === 'full') assert.equal(events.filter(item => item.otherMinute !== undefined).length, events.length)
         for (const item of questions) {
           const ref = clockReference[item.minute % 720 / 5]!
           assert.ok(ref)
@@ -81,12 +143,28 @@ for (const mode of modes) {
             }
           }
           if (item.mechanic === 'event') {
-            const [lead, prompt, dayClock] = eventReference[item.templateId as keyof typeof eventReference]
-            assert.equal(item.prompt, prompt)
-            assert.equal(item.dayClock, dayClock)
-            assert.ok(item.text.includes(lead + ref.event), item.text)
-            if (dayClock) assert.match(item.text, /το πρωί|το απόγευμα|το βράδυ/u)
-            else assert.ok(item.options.every(value => value >= 0 && value < 720))
+            const reviewed = eventReference[item.templateId as keyof typeof eventReference]
+            assert.equal(item.prompt, reviewed.prompt)
+            assert.equal(item.dayClock, true)
+            const phrase = (lead: string, value: number, period: string) =>
+              lead + clockReference[value % 720 / 5]!.event + ' ' + period + '.'
+            const main = phrase(reviewed.lead, item.minute, reviewed.periods[0])
+            assert.ok((reviewed.hours[0] as readonly number[]).includes(hourOf(item.minute)))
+            assert.ok(item.translation.includes(formatClockTime(item.minute, true)))
+            assert.ok(item.explanation.includes(reviewed.labels[0]))
+            assert.ok(item.options.every(value => value >= 0 && value < 1440))
+            if (item.otherMinute !== undefined) {
+              assert.notEqual(item.otherMinute, item.minute)
+              assert.equal(item.otherMinute < item.minute, !reviewed.targetEarlier)
+              assert.ok((reviewed.hours[1] as readonly number[]).includes(hourOf(item.otherMinute)))
+              assert.ok(item.options.includes(item.otherMinute))
+              assert.ok(item.translation.includes(formatClockTime(item.otherMinute, true)))
+              assert.ok(item.explanation.includes(reviewed.labels[1]))
+              assert.match(item.explanation, /Искомое событие/u)
+              const other = phrase(reviewed.other, item.otherMinute, reviewed.periods[1])
+              assert.equal(item.text, reviewed.targetFirst ? main + ' ' + other : other + ' ' + main)
+            } else assert.equal(item.text, main)
+            if (minutesOf(item.minute) > 30) assert.match(item.explanation, /Παρά.*остав|Παρά.*остал/u)
             eventKinds.add(item.templateId)
           }
         }
@@ -158,17 +236,28 @@ test('T11 ten-session rotations measure actual positions and distinct event cont
       const dials = new Set<number>()
       const eventTemplates = new Set<string>()
       const eventContexts = new Set<string>()
+      const contexts = new Set<string>()
       const random = seeded(84)
+      let events = 0, multi = 0, read = 0, both = 0
       for (let launch = 0; launch < 10; launch++) {
         for (const question of generateClockQuestions({ mode, level }, history, random)) {
+          contexts.add(question.context)
           if (question.mechanic === 'event') {
+            events++
+            if (question.otherMinute !== undefined) multi++
             eventTemplates.add(question.templateId)
             eventContexts.add(question.context)
-          } else dials.add(question.minute)
+          } else {
+            dials.add(question.minute)
+            if (question.mechanic === 'read') {
+              read++
+              if (hasHourAndMinuteContrast(question.minute, question.options)) both++
+            }
+          }
           history = rememberClockQuestion(history, question)
         }
       }
-      t.diagnostic(`${mode}/${level}: ${dials.size} dial positions; ${eventTemplates.size} event templates; ${eventContexts.size} event/time contexts`)
+      t.diagnostic(`${mode}/${level}: ${dials.size} dial positions; ${eventTemplates.size} event templates; ${eventContexts.size} event/time contexts; ${contexts.size} all contexts; ${multi}/${events} multi-event; ${both}/${read} hour + minute`)
       if (mode === 'mixed' || mode === 'event') assert.equal(eventTemplates.size, 12)
       if (mode === 'read' || mode === 'set') assert.equal(dials.size, level === 'full' ? 100 : 84)
     }

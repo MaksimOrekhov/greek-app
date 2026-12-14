@@ -797,16 +797,16 @@ export const dialogueQuestions: DialogueQuestion[] = [
     correctOptionId: 'walk', explanation: 'Ирида предлагает прогулку вдоль моря. Гость хочет к морю, но не хочет купаться.',
   },
   {
-    id: 'd-p84-month-wish', level: 'A1', categoryId: 'politeness-requests', situationId: 'p84-month-wish', intentId: 'return-month-wish-between-colleagues', replySpeaker: 'Ελένη',
+    id: 'd-p84-month-wish', level: 'A1', categoryId: 'politeness-requests', situationId: 'p84-month-wish', intentId: 'return-month-wish', replySpeaker: 'Ελένη',
     context: [
       { speaker: 'Μαρία', greek: 'Καλημέρα, Ελένη! Καλό μήνα!', translation: 'Доброе утро, Элени! Хорошего месяца!' },
     ],
     options: [
-      { id: 'reply-1', greek: 'Ευχαριστώ, Μαρία! Επίσης!', translation: 'Спасибо, Мария! И тебе того же!', explanation: 'Элени благодарит и желает коллеге того же.' },
+      { id: 'reply-1', greek: 'Ευχαριστώ, Μαρία! Επίσης!', translation: 'Спасибо, Мария! И тебе того же!', explanation: 'Элени благодарит Марию и желает ей того же.' },
       { id: 'reply-2', greek: 'Ναι, ο επόμενος μήνας έχει τριάντα μέρες.', translation: 'Да, в следующем месяце тридцать дней.', explanation: 'Мария ничего не спрашивает о календаре.' },
       { id: 'reply-3', greek: 'Όχι, δεν δουλεύω κάθε Δευτέρα.', translation: 'Нет, я не работаю каждый понедельник.', explanation: 'Мария не спрашивает о рабочем графике.' },
     ],
-    correctOptionId: 'reply-1', explanation: 'Элени благодарит и желает коллеге того же.',
+    correctOptionId: 'reply-1', explanation: 'Элени благодарит Марию и желает ей того же.',
   },
   {
     id: 'd-p84-bank-hours', level: 'A1', categoryId: 'plans-time', situationId: 'p84-bank-hours', intentId: 'correct-bank-opening-hour', replySpeaker: 'Υπάλληλος',
@@ -823,14 +823,14 @@ export const dialogueQuestions: DialogueQuestion[] = [
   {
     id: 'd-p84-menu', level: 'A1', categoryId: 'politeness-requests', situationId: 'p84-menu', intentId: 'request-menu-before-ordering', replySpeaker: 'Πελάτισσα',
     context: [
-      { speaker: 'Σερβιτόρος', greek: 'Θέλετε να παραγγείλετε;', translation: 'Хотите сделать заказ?' },
-      { speaker: 'Πελάτισσα', greek: 'Δεν ξέρω ακόμα τι θέλω. Πρώτα θέλω να δω τι έχετε.', translation: 'Я пока не знаю, чего хочу. Сначала хочу посмотреть, что у вас есть.' },
-      { speaker: 'Σερβιτόρος', greek: 'Βεβαίως. Τι χρειάζεστε;', translation: 'Конечно. Что вам нужно?' },
+      { speaker: 'Σερβιτόρος', greek: 'Καλημέρα σας! Τι θέλετε;', translation: 'Доброе утро! Что вы хотите?' },
+      { speaker: 'Πελάτισσα', greek: 'Δεν έχω κατάλογο. Τον θέλω πρώτα.', translation: 'У меня нет меню. Сначала я хочу меню.' },
+      { speaker: 'Σερβιτόρος', greek: 'Συγγνώμη, δεν σας ακούω. Τι θέλετε πρώτα;', translation: 'Извините, я вас не слышу. Что вы хотите сначала?' },
     ],
     options: [
       { id: 'reply-1', greek: 'Μου δίνετε τον κατάλογο, παρακαλώ;', translation: 'Можно мне меню, пожалуйста?', explanation: 'Меню поможет увидеть, что можно заказать.' },
-      { id: 'reply-2', greek: 'Μου δίνετε τον λογαριασμό, παρακαλώ;', translation: 'Можно мне счёт, пожалуйста?', explanation: 'Гостья ещё выбирает блюда, а счёт нужен после заказа.' },
-      { id: 'reply-3', greek: 'Ναι, θέλω μόνο ένα τσάι.', translation: 'Да, я хочу только чай.', explanation: 'Гостья сказала, что пока не решила, что заказать.' },
+      { id: 'reply-2', greek: 'Μου δίνετε τον λογαριασμό, παρακαλώ;', translation: 'Можно мне счёт, пожалуйста?', explanation: 'Гостья просит сначала принести меню. Счёт она не просила.' },
+      { id: 'reply-3', greek: 'Έχω τον κατάλογο, ευχαριστώ.', translation: 'У меня есть меню, спасибо.', explanation: 'Гостья только что сказала, что меню у неё нет.' },
     ],
     correctOptionId: 'reply-1', explanation: 'Меню поможет увидеть, что можно заказать.',
   },
@@ -849,7 +849,7 @@ export const dialogueQuestions: DialogueQuestion[] = [
   {
     id: 'd-p84-parcel', level: 'A1', categoryId: 'places-travel', situationId: 'p84-parcel', intentId: 'give-postal-destination-country', replySpeaker: 'Πελάτης',
     context: [
-      { speaker: 'Πελάτης', greek: 'Θέλω να στείλω αυτό το δέμα.', translation: 'Я хочу отправить эту посылку.' },
+      { speaker: 'Πελάτης', greek: 'Στέλνω αυτό το δέμα.', translation: 'Я отправляю эту посылку.' },
       { speaker: 'Υπάλληλος', greek: 'Για πού είναι το δέμα;', translation: 'Куда отправляется посылка?' },
     ],
     options: [
