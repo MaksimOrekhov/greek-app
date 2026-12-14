@@ -161,7 +161,10 @@ async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
   const options = await optionLabels(page).allTextContents()
   if (otherAnswer) assert.ok(options.includes(otherAnswer), otherAnswer)
   assert.ok(options.includes(answer), answer)
-  const wrong = otherAnswer ?? options.find(label => label !== answer)!
+  const sameNamedHour = isRead ? options.find(label =>
+    label !== answer && label.split(' ')[1] === answer.split(' ')[1]) : undefined
+  if (isRead) assert.ok(sameNamedHour, options.join(' / '))
+  const wrong = sameNamedHour ?? otherAnswer ?? options.find(label => label !== answer)!
   const select = (label: string) => optionLabels(page).getByText(label, { exact: true }).locator('../..')
   assert.ok(await button(page, 'Проверить').isDisabled())
   assert.equal(await active(page).locator('.trainer-feedback').count(), 0)

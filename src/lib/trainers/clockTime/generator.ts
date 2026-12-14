@@ -33,14 +33,22 @@ export function initialClockPosition(target: number, allowed: readonly number[],
 
 export function clockReadOptions(time: number, level: ClockSettings['level'], random: Random) {
   const minute = time % 60
-  const hour = time - minute
-  const neighboringHour = analogMinute(hour + (random() < 0.5 ? -60 : 60))
+  const direction = random() < 0.5 ? -60 : 60
   const contrasts = level === 'full'
     ? [...new Set([0, 15, 30, 45, 60 - minute])].filter(value => value < 60 && value !== minute)
     : [0, 15, 30, 5, 10, 20, 25].filter(value => value !== minute)
   const differentMinute = contrasts[Math.floor(random() * contrasts.length)]!
-  // Each of the two hours and the two minute models appears twice.
-  return shuffled([time, neighboringHour + minute, hour + differentMinute, neighboringHour + differentMinute], random)
+  const namedHourOffset = minute > 30 ? 60 : 0
+  const contrastHourOffset = differentMinute > 30 ? 60 : 0
+  const namedHour = time - minute + namedHourOffset
+  // Across και / παρά, choose the neighbor whose contrast shares the target's dial hour.
+  const neighboringNamedHour = namedHour + (contrastHourOffset - namedHourOffset || direction)
+  return shuffled([
+    time,
+    analogMinute(neighboringNamedHour - namedHourOffset + minute),
+    analogMinute(namedHour - contrastHourOffset + differentMinute),
+    analogMinute(neighboringNamedHour - contrastHourOffset + differentMinute),
+  ], random)
 }
 
 function eventOptions(time: number, other: number | undefined, level: ClockSettings['level'], random: Random) {

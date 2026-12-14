@@ -50,9 +50,19 @@ test('T11 uses numeric local time across time zones', () => {
 
 const hourOf = (time: number) => Math.floor(time / 60)
 const minutesOf = (time: number) => time % 60
-const hasHourAndMinuteContrast = (correct: number, options: readonly number[]) =>
-  options.some(item => hourOf(item) !== hourOf(correct) && minutesOf(item) === minutesOf(correct)) &&
-  options.some(item => hourOf(item) === hourOf(correct) && minutesOf(item) !== minutesOf(correct))
+function readPhraseParts(time: number) {
+  const [namedHour, ...minutes] = clockReference[time / 5]!.greek.split(' ')
+  return { namedHour, construction: minutes.join(' ') }
+}
+
+function hasHourAndMinuteContrast(correct: number, options: readonly number[]) {
+  const wrong = options.filter(time => time !== correct)
+  const target = readPhraseParts(correct)
+  const phrases = wrong.map(readPhraseParts)
+  return phrases.some(phrase => phrase.namedHour === target.namedHour && phrase.construction !== target.construction) &&
+    phrases.some(phrase => phrase.namedHour !== target.namedHour && phrase.construction === target.construction) &&
+    wrong.some(time => hourOf(time) === hourOf(correct) && minutesOf(time) !== minutesOf(correct))
+}
 
 test('T11 initial positions cover the allowed set without encoding the target hour or minutes', () => {
   for (const level of ['basic', 'full'] as const) {
@@ -86,27 +96,44 @@ test('T11 initial positions cover the allowed set without encoding the target ho
   }
 })
 
-test('T11 each of the 144 full and 84 basic read positions requires distinguishing both hours and minutes', () => {
+test('T11 each of the 144 full and 84 basic read positions balances named hours and minute constructions', () => {
   for (const level of ['basic', 'full'] as const) {
     const allowed = new Set(supportedClockMinutes({ level }))
     assert.equal(allowed.size, level === 'full' ? 144 : 84)
     for (const target of allowed) {
       const optionOrders = new Set<string>()
+      const optionSets = new Set<string>()
       for (let seed = 0; seed < 24; seed++) {
         const options = clockReadOptions(target, level, seeded(seed * 131 + 1))
         assert.equal(new Set(options).size, 4)
         assert.equal(options.filter(time => time === target).length, 1)
         assert.ok(options.every(time => allowed.has(time)))
-        assert.ok(hasHourAndMinuteContrast(target, options))
-        assert.equal(options.filter(time => minutesOf(time) === minutesOf(target)).length, 2)
+        assert.ok(hasHourAndMinuteContrast(target, options), `${level}, ${target}, ${options.join(', ')}`)
+        const phrases = options.map(readPhraseParts)
+        for (const part of ['namedHour', 'construction'] as const) {
+          const parts = phrases.map(phrase => phrase[part])
+          assert.equal(new Set(parts).size, 2)
+          assert.equal(parts.filter(value => value === readPhraseParts(target)[part]).length, 2)
+        }
         assert.deepEqual(options.map(time => greekClockTime(time)), options.map(time => clockReference[time / 5]!.greek))
         assert.ok(options.filter(time => time !== target).every(time =>
           !greekClockAlternatives(target).includes(greekClockTime(time))))
         optionOrders.add(options.join(','))
+        optionSets.add([...options].sort((a, b) => a - b).join(','))
       }
-      assert.ok(optionOrders.size > 1)
+      assert.ok(optionSets.size >= 3, `${level}, ${target}: ${optionSets.size} option sets`)
+      assert.ok(optionOrders.size > optionSets.size)
     }
   }
+})
+
+test('T11 pairs και and παρά at 3:45 and across the twelve-to-one boundary', () => {
+  const options = clockReadOptions(225, 'full', seeded(1))
+  assert.deepEqual(new Set(options.map(time => greekClockTime(time))), new Set([
+    'τέσσερις παρά τέταρτο', 'τρεις παρά τέταρτο', 'τέσσερις και τέταρτο', 'τρεις και τέταρτο',
+  ]))
+  assert.deepEqual(new Set(clockReadOptions(45, 'full', seeded(1))), new Set([45, 705, 75, 15]))
+  assert.deepEqual(new Set(clockReadOptions(75, 'full', seeded(5))), new Set([75, 135, 105, 45]))
 })
 
 const modes: ClockMode[] = ['mixed', ...CLOCK_MECHANICS]
@@ -257,7 +284,8 @@ test('T11 ten-session rotations measure actual positions and distinct event cont
           history = rememberClockQuestion(history, question)
         }
       }
-      t.diagnostic(`${mode}/${level}: ${dials.size} dial positions; ${eventTemplates.size} event templates; ${eventContexts.size} event/time contexts; ${contexts.size} all contexts; ${multi}/${events} multi-event; ${both}/${read} hour + minute`)
+      t.diagnostic(`${mode}/${level}: ${dials.size} dial positions; ${eventTemplates.size} event templates; ${eventContexts.size} event/time contexts; ${contexts.size} all contexts; ${multi}/${events} multi-event; ${both}/${read} named hour + minute + dial hour`)
+      assert.equal(both, read)
       if (mode === 'mixed' || mode === 'event') assert.equal(eventTemplates.size, 12)
       if (mode === 'read' || mode === 'set') assert.equal(dials.size, level === 'full' ? 100 : 84)
     }
