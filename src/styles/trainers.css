@@ -157,7 +157,9 @@
 }
 @media (max-width: 979px) {
   html:has(.trainer-active .trainer-action) {
-    --trainer-dock: calc(var(--ui-nav-height) + var(--trainer-action-height, var(--ui-control)) + 2 * var(--ui-space-2));
+    /* The rem-based minimum changes with text zoom before ResizeObserver delivers the new height. */
+    --trainer-nav: max(var(--ui-nav-min-height), var(--ui-nav-height));
+    --trainer-dock: calc(var(--trainer-nav) + var(--trainer-action-height, var(--ui-control)) + 2 * var(--ui-space-2));
     scroll-padding-bottom: calc(var(--trainer-dock) + var(--ui-space-3));
   }
   .page-shell:has(.trainer-active .trainer-action) { padding-bottom: var(--trainer-dock); }
@@ -165,15 +167,15 @@
     content: '';
     position: fixed;
     z-index: 3;
-    inset: auto 0 var(--ui-nav-height);
-    height: calc(var(--trainer-dock) - var(--ui-nav-height));
+    inset: auto 0 var(--trainer-nav);
+    height: calc(var(--trainer-dock) - var(--trainer-nav));
     background: var(--background);
     border-top: 1px solid var(--border);
   }
   .trainer-active .trainer-action {
     position: fixed;
     z-index: 4;
-    inset: auto env(safe-area-inset-right, 0px) calc(var(--ui-nav-height) + var(--ui-space-2)) env(safe-area-inset-left, 0px);
+    inset: auto env(safe-area-inset-right, 0px) calc(var(--trainer-nav) + var(--ui-space-2)) env(safe-area-inset-left, 0px);
     width: min(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 760px);
     margin: 0 auto;
     text-wrap: balance;

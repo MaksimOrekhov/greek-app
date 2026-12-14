@@ -99,6 +99,14 @@ async function choose(page: Page, kind: Kind, tap: (target: Locator) => Promise<
 const automatic = new Set<Kind>(['t1', 't5', 't10'])
 
 async function checkViewport(page: Page, expectAction: boolean, label: string) {
+  // Wait for both observers to process the new viewport and wrapped labels.
+  await page.waitForFunction(() => {
+    const nav = document.querySelector<HTMLElement>('.app-mobile-nav')!
+    const action = document.querySelector<HTMLElement>('.trainer-active .trainer-action')
+    const style = getComputedStyle(document.documentElement)
+    return parseFloat(style.getPropertyValue('--ui-nav-height')) === nav.offsetHeight
+      && (!action || parseFloat(style.getPropertyValue('--trainer-action-height')) === action.offsetHeight)
+  })
   await settle(page)
   const issues = await page.evaluate(required => {
     const errors: string[] = []
@@ -143,7 +151,7 @@ async function resizeMatrix(page: Page, required: boolean) {
   await settle(page)
 }
 
-if (!output) for (const kind of Object.keys(routes) as Kind[]) {
+for (const kind of Object.keys(routes) as Kind[]) {
   const modes = kind === 't11' ? ['Установи время', 'Прочитай часы', 'Время события'] : ['']
   for (const mode of modes) test('Trainer viewport and focus: ' + kind + ' ' + mode, async t => {
     const page = await start(kind, 360, 740, mode)
