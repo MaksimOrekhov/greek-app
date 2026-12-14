@@ -30,6 +30,10 @@ const orderedOptions = computed(() => props.optionOrder
 const partial = computed(() => props.checked && !props.isCorrect
   && props.selectedOptionIds.length > props.incorrectOptionIds.length)
 
+function optionLabels(ids: string[]) {
+  return orderedOptions.value.filter(option => ids.includes(option.id)).map(option => option.text).join(' · ')
+}
+
 function focusQuestion() {
   heading.value?.focus()
 }
@@ -71,6 +75,12 @@ defineExpose({ focusQuestion })
     <template v-else>
       <TrainerFeedback :tone="isCorrect ? 'success' : partial ? 'partial' : 'error'"
         :title="isCorrect ? 'Всё верно!' : partial ? 'Часть ответа верна' : 'Есть ошибка в выборе'">
+        <p v-if="missedOptionIds.length">
+          Пропущено: <strong>{{ optionLabels(missedOptionIds) }}</strong>
+        </p>
+        <p v-if="incorrectOptionIds.length">
+          Лишнее: {{ optionLabels(incorrectOptionIds) }}
+        </p>
         <p>{{ question.explanation }}</p>
       </TrainerFeedback>
       <Button class="trainer-action" variant="primary" type="button" @click="emit('advance')">

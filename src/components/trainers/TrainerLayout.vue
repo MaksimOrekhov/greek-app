@@ -20,7 +20,10 @@ const action = shallowRef<HTMLElement | null>(null)
 
 // Exercises replace the button between steps. Reserve its rendered height, including wrapped labels.
 function findAction() {
-  action.value = session.value?.querySelector<HTMLElement>('.trainer-action') ?? null
+  const button = session.value?.querySelector<HTMLElement>('.trainer-active .trainer-action') ?? null
+  if (action.value === button) return
+  action.value = button
+  measureAction()
 }
 
 function measureAction() {

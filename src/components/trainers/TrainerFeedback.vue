@@ -11,8 +11,10 @@ onMounted(() => {
   if (!target || typeof document === 'undefined') return
   const alert = target.closest('.trainer-feedback')!
   const rect = alert.getBoundingClientRect()
+  // Include the in-flow desktop action when deciding whether to reveal the review.
+  const panel = alert.closest('.trainer-panel')?.getBoundingClientRect()
   const bottom = innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0)
-  if (rect.top >= 8 && rect.bottom <= bottom - 8) {
+  if (rect.top >= 8 && (panel?.bottom ?? rect.bottom) <= bottom - 8) {
     if (props.autofocus) heading.value?.focus()
     return
   }

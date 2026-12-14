@@ -40,12 +40,13 @@ defineExpose({ focusQuestion })
       Продолжи разговор: {{ questionState.question.replySpeaker }}
     </h2>
     <div class="dialogue-transcript" aria-label="Диалог на греческом">
-      <p v-for="(line, index) in questionState.question.context" :key="`${index}-${line.speaker}`" class="dialogue-line">
+      <p v-for="(line, index) in questionState.question.context" :key="`${index}-${line.speaker}`" class="dialogue-line"
+        :class="{ 'dialogue-reply': line.speaker === questionState.question.replySpeaker }">
         <span class="dialogue-speaker">{{ line.speaker }}</span>
         <span class="dialogue-greek" lang="el">{{ line.greek }}</span>
         <span v-if="questionState.checked" class="dialogue-russian" lang="ru">{{ line.translation }}</span>
       </p>
-      <p v-if="questionState.checked && correctOption" class="dialogue-line dialogue-answer-line">
+      <p v-if="questionState.checked && correctOption" class="dialogue-line dialogue-reply dialogue-answer-line">
         <span class="dialogue-speaker">{{ questionState.question.replySpeaker }}</span>
         <span class="dialogue-greek" lang="el">{{ correctOption.greek }}</span>
         <span class="dialogue-russian" lang="ru">{{ correctOption.translation }}</span>
@@ -109,11 +110,11 @@ defineExpose({ focusQuestion })
 <style scoped>
 .dialogue-transcript { display: grid; gap: var(--ui-space-3); }
 .dialogue-line { display: grid; gap: var(--ui-space-1); }
-.dialogue-line:nth-child(even) { margin-inline-start: var(--ui-space-4); }
-.dialogue-line:nth-child(even) .dialogue-speaker { color: var(--muted-foreground); }
+.dialogue-reply { margin-inline-start: var(--ui-space-4); }
+.dialogue-reply .dialogue-speaker { color: var(--muted-foreground); }
 @media (min-width: 700px) {
   .dialogue-line { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); column-gap: var(--ui-space-3); }
-  .dialogue-line:nth-child(even) { margin-inline-start: 0; }
+  .dialogue-reply { margin-inline-start: 0; }
   .dialogue-speaker { text-align: end; padding-top: .25em; }
   .dialogue-russian { grid-column: 2; }
 }
