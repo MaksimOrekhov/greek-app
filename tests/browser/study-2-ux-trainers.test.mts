@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium, type Browser, type Page, type Locator } from 'playwright-core'
 import { createServer } from 'vite'
+import { assertTrainerViewport, settleTrainerLayout } from './trainerViewport.ts'
 import { trainerPairSets } from '../../src/data/trainers/pairSets.ts'
 import { words } from '../../src/data/words.ts'
 import { adaptWordsToTrainerPairs } from '../../src/lib/trainers/vocabularyMatch.ts'
@@ -28,13 +29,6 @@ after(async () => {
   try { await browser?.close() } finally { await server?.close() }
 })
 
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  })
-}
-
 async function start(page: Page, kind: Kind, mode: string) {
   page.setDefaultTimeout(7500)
   await page.addInitScript(() => {
@@ -49,7 +43,7 @@ async function start(page: Page, kind: Kind, mode: string) {
     await page.getByRole('button', { name: 'Начать тренировку' }).press('Enter')
     await page.locator('.clock-exercise').waitFor()
   }
-  await settle(page)
+  await settleTrainerLayout(page)
 }
 
 async function tap(target: Locator) {
@@ -83,70 +77,20 @@ async function choose(page: Page, kind: Kind) {
 
 const automatic = new Set<Kind>(['t1', 't5', 't10'])
 
-async function checkViewport(page: Page, expectAction: boolean, label: string) {
-  // Wait for both observers to process the new viewport and wrapped labels.
-  await page.waitForFunction(() => {
-    const nav = document.querySelector<HTMLElement>('.app-mobile-nav')!
-    const action = document.querySelector<HTMLElement>('.trainer-active .trainer-action')
-    const style = getComputedStyle(document.documentElement)
-    const minimum = parseFloat(getComputedStyle(nav).minHeight)
-    return (getComputedStyle(nav).display === 'none' || nav.offsetHeight >= Math.floor(minimum))
-      && parseFloat(style.getPropertyValue('--ui-nav-height')) === nav.offsetHeight
-      && (!action || parseFloat(style.getPropertyValue('--trainer-action-height')) === action.offsetHeight)
-  })
-  await settle(page)
-  const issues = await page.evaluate(required => {
-    const errors: string[] = []
-    const buttons = document.querySelectorAll<HTMLElement>('.trainer-active .trainer-action')
-    if (buttons.length !== Number(required)) errors.push('actions: ' + buttons.length)
-    const panel = document.querySelector('.trainer-panel')!
-    const nav = document.querySelector('.app-mobile-nav')!.getBoundingClientRect()
-    const limit = nav.height ? nav.top : innerHeight
-    const action = buttons[0]
-    const rect = action?.getBoundingClientRect()
-    if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('horizontal overflow')
-    if (rect && (rect.left < 0 || rect.right > innerWidth || rect.width < 44 || rect.height < 44)) errors.push('invalid action size')
-    if (rect && nav.height && (rect.top < 0 || rect.bottom > limit || rect.bottom < limit - 16)) {
-      errors.push('dock at ' + [rect.top, rect.bottom] + ', nav at ' + limit)
-    }
-    const previous = scrollY
-    // A long exercise may scroll behind the dock. Each control must be reachable on its own.
-    for (const control of panel.querySelectorAll('button:enabled, a[href]')) {
-      if (control === action || !control.getClientRects().length) continue
-      control.scrollIntoView({ block: 'center', behavior: 'instant' })
-      const box = control.getBoundingClientRect()
-      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-      if (!control.contains(hit)) errors.push('covered control: ' + control.outerHTML.slice(0, 100))
-    }
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
-    const last = panel.getBoundingClientRect().bottom
-    const available = rect && nav.height ? rect.top - 8 : limit
-    if (last > available + 1) errors.push('panel ends at ' + last + ', visible until ' + available)
-    if (action) {
-      const current = action.getBoundingClientRect()
-      const hit = document.elementFromPoint(current.left + current.width / 2, current.top + current.height / 2)
-      if (!action.contains(hit)) errors.push('action obscured by ' + hit?.className)
-    }
-    window.scrollTo({ top: previous, behavior: 'instant' })
-    return errors
-  }, expectAction)
-  assert.deepEqual(issues, [], label + ': ' + issues.join(', '))
-}
-
 async function resizeMatrix(page: Page, required: boolean) {
   for (const percent of [100, 200]) {
     await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, percent)
     // Let zoom reflow the current orientation before changing viewport dimensions.
-    await settle(page)
-    await checkViewport(page, required, 'text zoom to ' + percent + '%')
+    await settleTrainerLayout(page)
+    await assertTrainerViewport(page, required, 'text zoom to ' + percent + '%')
     for (const [width, height] of [...sizes, [740, 360], [568, 320]] as const) {
       await page.setViewportSize({ width, height })
-      await checkViewport(page, required, width + '×' + height + ' at ' + percent + '%')
+      await assertTrainerViewport(page, required, width + '×' + height + ' at ' + percent + '%')
     }
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
   await page.setViewportSize({ width: 360, height: 740 })
-  await settle(page)
+  await settleTrainerLayout(page)
 }
 
 for (const kind of Object.keys(routes) as Kind[]) {
@@ -160,18 +104,18 @@ for (const kind of Object.keys(routes) as Kind[]) {
     await choose(page, kind)
     if (!automatic.has(kind)) await action.click()
     await page.locator('.trainer-feedback').waitFor()
-    await settle(page)
+    await settleTrainerLayout(page)
     const heading = await page.locator('.trainer-feedback h3').boundingBox()
     assert.ok(await action.isEnabled(), 'continuation must be enabled')
     const primary = await action.boundingBox()
     assert.ok(heading && primary && heading.y >= 0 && heading.y + heading.height <= primary.y, 'result must be visible')
     if (kind === 't6' || kind === 't7') {
-      assert.equal(await page.locator('.ui-collapsible-trigger').getAttribute('aria-expanded'), 'false')
+      const trigger = page.locator('.ui-collapsible-trigger')
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
       if (kind === 't7') {
         await page.locator('.reading-return').press('Enter')
         assert.ok(await page.locator('.reading-title').evaluate(el => el === document.activeElement && el.getBoundingClientRect().top >= 0))
       }
-      const trigger = page.locator('.ui-collapsible-trigger')
       await trigger.press('Enter')
       assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
       await page.locator(kind === 't6' ? '.dialogue-translations li' : '.reading-option-feedback').last().waitFor()
@@ -180,7 +124,7 @@ for (const kind of Object.keys(routes) as Kind[]) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await action.click()
     await page.locator('.trainer-feedback').waitFor({ state: 'detached' })
-    await settle(page)
+    await settleTrainerLayout(page)
     assert.ok(await page.evaluate(() => {
       const focus = document.activeElement!
       const box = focus.getBoundingClientRect()
@@ -188,6 +132,6 @@ for (const kind of Object.keys(routes) as Kind[]) {
       const bottom = (button ?? document.querySelector('.app-mobile-nav')!).getBoundingClientRect().top
       return !!focus.closest('.trainer-panel') && box.top >= 0 && box.bottom <= bottom
     }), 'focus must return to the visible next exercise')
-    await checkViewport(page, !automatic.has(kind), 'next')
+    await assertTrainerViewport(page, !automatic.has(kind), 'next')
   })
 }

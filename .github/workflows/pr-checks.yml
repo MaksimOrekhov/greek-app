@@ -61,30 +61,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Time the two scale actions through the next paint without changing the 7500 ms limit
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path('tests/browser/study-2-4b-dictionary.test.mts')
-          text = path.read_text()
-          start = text.index("    await button(page, 'Выбрать слова').click()", text.index("test('All-result selection"))
-          end = text.index("    await selection(page)", start)
-          text = text[:start] + """    for (const name of ['Выбрать слова', 'Все результаты · ' + count]) {
-                const begin = performance.now()
-                try {
-                  await button(page, name).click()
-                } catch (error) {
-                  if (error.name !== 'TimeoutError') throw error
-                  errors.push(error.message)
-                }
-                await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-                console.log('SCALE', count, name, Math.round(performance.now() - begin), 'ms')
-              }
-          """ + text[end:]
-          path.write_text(text)
-          PY
-          result=0
-          for trial in 1 2; do
-            node --experimental-strip-types --test --test-name-pattern='^All-result selection covers temporary 1000- and 2000-word dictionaries$' tests/browser/study-2-4b-dictionary.test.mts || result=1
-          done
-          exit "$result"
+      - run: npm run test:browser

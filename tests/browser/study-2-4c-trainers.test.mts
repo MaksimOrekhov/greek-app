@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { createServer } from 'vite'
+import { assertTrainerViewport, settleTrainerLayout } from './trainerViewport.ts'
 import { trainerTopics } from '../../src/data/trainers/topicRegistry.ts'
 import { trainerPairSets } from '../../src/data/trainers/pairSets.ts'
 import { trainerMultiSelectQuestions } from '../../src/data/trainers/multiSelectQuestions.ts'
@@ -145,16 +146,9 @@ async function snapshot(page: Page, name: string, target?: Locator) {
   await mkdir(dir, { recursive: true })
   if (target) await target.evaluate(el => el.scrollIntoView({ block: 'start' }))
   else await page.evaluate(() => window.scrollTo(0, 0))
-  await settleLayout(page)
+  await settleTrainerLayout(page)
   if (target) await target.evaluate(el => el.scrollIntoView({ block: 'start' }))
   await page.screenshot({ path: dir + '/' + name + '.png', scale: 'css', animations: 'disabled' })
-}
-
-async function settleLayout(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  })
 }
 
 async function storageSnapshot(page: Page) {
@@ -785,22 +779,19 @@ async function matrix(page: Page) {
     await page.setViewportSize({ width, height: width < 500 ? 570 : 780 })
     for (const text of [100, 200]) {
       await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, text)
-      await settleLayout(page)
+      await settleTrainerLayout(page)
       await assertGeometry(page)
       await assertContrast(page)
+      if (await page.locator('.trainer-active .trainer-action').count()) {
+        await assertTrainerViewport(page, true, JSON.stringify({ width, text, path: page.url() }))
+        continue
+      }
       const action = page.locator('.trainer-panel button:enabled, .trainer-catalog a[data-slot=button]').last()
       if (await action.count() && await page.locator('.app-mobile-nav').isVisible()) {
-        await action.evaluate(el => {
-          if (el.matches('.trainer-action')) window.scrollTo(0, document.documentElement.scrollHeight)
-          else el.scrollIntoView({ block: 'center', behavior: 'instant' })
-        })
-        await settleLayout(page)
+        await action.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        await settleTrainerLayout(page)
         const bounds = await action.boundingBox()
         const navigation = await page.locator('.app-mobile-nav').boundingBox()
-        if (await action.evaluate(el => el.matches('.trainer-action'))) {
-          const panel = await page.locator('.trainer-panel').boundingBox()
-          assert.ok(panel && bounds && panel.y + panel.height <= bounds.y, 'last content above the action')
-        }
         assert.ok(bounds && navigation && bounds.y >= 0 && bounds.y + bounds.height <= navigation.y + 1,
           JSON.stringify({ width, text, bounds, navigation, path: page.url() }))
       }
@@ -969,7 +960,7 @@ async function checkP81TextSize(page: Page) {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 670 })
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-    await settleLayout(page)
+    await settleTrainerLayout(page)
     await assertGeometry(page)
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })

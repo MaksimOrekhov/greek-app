@@ -529,8 +529,12 @@ test('All-result selection covers temporary 1000- and 2000-word dictionaries', a
       runtime.clearScale = mountDictionaryScale(count)
     }, { root, count })
     await page.getByText('Найдено слов: ' + count, { exact: true }).waitFor()
-    await button(page, 'Выбрать слова').click()
-    await button(page, 'Все результаты · ' + count).click()
+    // Both bulk clicks timed out on macOS Actions. The 2000-row update took up to 18.045 s
+    // through paint (run 49284992160). Keep the usual 7.5 s for all other cases.
+    const bulkClick = count === 2000 && process.env.GITHUB_ACTIONS === 'true' && process.platform === 'darwin'
+      ? { timeout: 20_000 } : undefined
+    await button(page, 'Выбрать слова').click(bulkClick)
+    await button(page, 'Все результаты · ' + count).click(bulkClick)
     await selection(page).getByText('Выбрано ' + count, { exact: true }).waitFor()
     assert.equal(await page.getByRole('checkbox', { checked: true }).count(), count)
     await search(page).fill('пэримэно')

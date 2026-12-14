@@ -556,6 +556,9 @@ test('QA-07 keeps case labels intact and confines horizontal scroll inside table
         assert.ok(records.length > 0, id)
         assert.ok(records.every(([, lines]) => lines === 1), JSON.stringify({ id, width, percent, records }))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id)
+        // ResizeObserver updates the overflow marker after the table reflows.
+        await page.waitForFunction(() => [...document.querySelectorAll('.table-wrap')].every(node =>
+          (node.scrollWidth > node.clientWidth + 1) === node.hasAttribute('data-scrollable')))
         const wrappers = await page.locator('.table-wrap').evaluateAll(nodes => nodes.map(node => ({
           overflow: node.scrollWidth > node.clientWidth + 1, marked: node.hasAttribute('data-scrollable'),
         })))
