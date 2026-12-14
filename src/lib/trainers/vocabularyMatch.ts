@@ -39,6 +39,8 @@ export const VOCABULARY_MATCH_CONFLICT_GROUPS: readonly (readonly string[])[] = 
   ['πάω', 'πηγαίνω'],
   ['παγωμένος', 'κρύος'],
   ['γεια σας', 'αντίο'],
+  ['πού', 'Για πού;'],
+  ['παρά', 'χωρίς'],
 ]
 
 export const VOCABULARY_MATCH_SESSION_PAIR_COUNT = 20

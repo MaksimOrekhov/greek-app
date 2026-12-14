@@ -678,6 +678,7 @@ test('P73/W34 preserves the 34 previous verb keys and matches reviewed paradigms
 })
 
 const p84AppendedExamples = new Map([
+  ['πού', { greek: 'Πού πας;', transliteration: 'пу́ пас?', russian: 'Куда ты идёшь?' }],
   ['ακριβώς', { greek: 'Το τρένο φεύγει στις έξι ακριβώς.', transliteration: 'то трэ́но фэ́вйи стис э́кси акриво́с', russian: 'Поезд отправляется ровно в шесть.' }],
   ['ώρα', { greek: 'Τι ώρα φεύγει το λεωφορείο;', transliteration: 'ти о́ра фэ́вйи то лэофори́о?', russian: 'Во сколько отправляется автобус?' }],
   ['λεπτό', { greek: 'Το λεωφορείο φεύγει σε πέντε λεπτά.', transliteration: 'то лэофори́о фэ́вйи сэ пэ́ндэ лэпта́', russian: 'Автобус отправляется через пять минут.' }],
@@ -688,7 +689,7 @@ const p84AppendedExamples = new Map([
 function wordBeforeP84(word: (typeof words)[number]) {
   if (!p84AppendedExamples.has(word.greek)) return word
   assert.deepEqual(word.examples.at(-1), p84AppendedExamples.get(word.greek), word.greek)
-  return { ...word, examples: word.examples.slice(0, -1) }
+  return { ...word, russian: word.greek === 'πού' ? 'где?' : word.russian, examples: word.examples.slice(0, -1) }
 }
 
 test('P81/W35 preserves previous word order and contents and adds the reviewed cards', () => {
@@ -796,8 +797,6 @@ test('P84/W39 appends reviewed vocabulary and preserves the existing word bank',
     'Για πού;', 'Πόσο κάνουν;', 'κλίνω', 'μέλι', 'γεια σας',
   ])
 
-  const normalizeKey = (key: string) => key.toLocaleLowerCase('el').normalize('NFD').replace(/[\p{M}\p{P}\s]/gu, '')
-  const existingKeys = new Set(previous.map(({ greek }) => normalizeKey(greek)))
   const existingCategories = new Set(previous.map(({ category }) => category))
   const oneExample = new Set([
     'Καλή εβδομάδα!', 'Καλό σαββατοκύριακο!', 'Καλό μήνα!', 'Καλή όρεξη!',
@@ -805,10 +804,7 @@ test('P84/W39 appends reviewed vocabulary and preserves the existing word bank',
   ])
   const pairIds = new Set(adaptWordsToTrainerPairs(words).map(({ id }) => id))
   for (const card of added) {
-    const key = normalizeKey(card.greek)
     assert.equal(card.greek, card.greek.normalize('NFC'))
-    assert.ok(!existingKeys.has(key), card.greek)
-    existingKeys.add(key)
     assert.ok(existingCategories.has(card.category), card.greek)
     assert.ok(pairIds.has('dictionary:' + card.greek), card.greek)
     assert.match(card.russian, /\p{Script=Cyrillic}/u)
@@ -822,6 +818,7 @@ test('P84/W39 appends reviewed vocabulary and preserves the existing word bank',
   }
 
   const byGreek = new Map(words.map(card => [card.greek, card]))
+  assert.equal(byGreek.get('πού')?.russian, 'где? / куда?')
   assert.deepEqual(byGreek.get('τέταρτο')?.partOfSpeech, ['noun'])
   assert.deepEqual(byGreek.get('τέταρτος')?.partOfSpeech, ['numeral'])
   assert.deepEqual(byGreek.get('παρά')?.partOfSpeech, ['preposition'])
@@ -830,4 +827,33 @@ test('P84/W39 appends reviewed vocabulary and preserves the existing word bank',
   assert.equal(byGreek.get('π.μ.')?.transliteration, 'про мэсимври́ас')
   assert.equal(byGreek.get('μ.μ.')?.transliteration, 'мэта́ мэсимври́ан')
   assert.notEqual(byGreek.get('πότε')?.russian, byGreek.get('ποτέ')?.russian)
+})
+
+test('P84/W39 distinguishes canonical key duplicates from spelling review candidates', () => {
+  const keys = words.map(({ greek }) => greek)
+  const canonicalKey = (key: string) => key.normalize('NFC')
+  const formattingKey = (key: string) => canonicalKey(key).toLocaleLowerCase('el').replace(/[\p{P}\s]/gu, '')
+  const unmarkedKey = (key: string) => formattingKey(key).normalize('NFD').replace(/\p{M}/gu, '')
+  const collisions = (keys: string[], keyOf: (key: string) => string) =>
+    [...Map.groupBy(keys, keyOf).values()].filter(group => group.length > 1)
+
+  assert.deepEqual(collisions(keys, canonicalKey), [])
+  assert.deepEqual(collisions(keys, formattingKey), [])
+  // Changes to the reviewed list require checking meaning, not changing the keys.
+  assert.deepEqual(collisions(keys, unmarkedKey), [['πότε', 'ποτέ']])
+
+  const distinctWords = [['πότε', 'ποτέ'], ['πού', 'που'], ['ή', 'η'], ['παϊδάκι', 'παιδάκι']]
+  for (const pair of distinctWords) {
+    assert.deepEqual(collisions(pair, canonicalKey), [])
+    assert.deepEqual(collisions(pair, formattingKey), [])
+    assert.deepEqual(collisions(pair, unmarkedKey), [pair])
+  }
+
+  const unicodeVariants = ['πού', 'πού'.normalize('NFD')]
+  assert.notEqual(unicodeVariants[0], unicodeVariants[1])
+  assert.deepEqual(collisions(unicodeVariants, canonicalKey), [unicodeVariants])
+
+  const formattingVariants = ['Για πού;', 'για πού']
+  assert.deepEqual(collisions(formattingVariants, canonicalKey), [])
+  assert.deepEqual(collisions(formattingVariants, formattingKey), [formattingVariants])
 })

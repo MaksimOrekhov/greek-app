@@ -63,7 +63,7 @@ const reviewedBanks = [
   ['src/data/trainers/dialogueQuestions.ts', '39ca6ab748258fd2a01a9d89271686b2e776b31b2f7e5f01ce9935a0f6586795'],
   ['src/data/trainers/readingTexts.ts', '960d7cf7990b64a922dd3120c1e98344229107c74d60302c37d328fef8c3803b'],
   ['src/data/trainers/verifiedArticleNouns.ts', '6203f0293aab8438944df10df80afd2476a7b12a112a332456628a20e079d6c0'],
-  ['src/data/words.ts', 'b546d2ea4fb0c492d23e8ee8b27bd1866bd8510353ef7dfab1ec0d8caed97fcd'],
+  ['src/data/words.ts', '43536c1c7ba60469a49a5459b99e623192a831450cc98993a560d7676d121891'],
 ] as const
 
 test('trainer content, generator source tables and dictionary match reviewed revisions', () => {

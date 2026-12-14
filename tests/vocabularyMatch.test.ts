@@ -74,6 +74,8 @@ const reviewedConflicts: readonly (readonly string[])[] = [
   ['πηγαίνω', 'πάω'],
   ['κρύος', 'παγωμένος'],
   ['αντίο', 'γεια σας'],
+  ['Για πού;', 'πού'],
+  ['χωρίς', 'παρά'],
 ]
 
 function independentlyAmbiguous(left: TrainerPair, right: TrainerPair): boolean {
@@ -152,9 +154,11 @@ test('independent semantic cases stay out of the same round while the generator 
     ['γυρίζω', 'στρίβω'],
     ['όταν', 'πότε'],
     ['μόνος', 'ένα'],
-  ['πηγαίνω', 'πάω'],
-  ['κρύος', 'παγωμένος'],
-  ['αντίο', 'γεια σας'],
+    ['πηγαίνω', 'πάω'],
+    ['κρύος', 'παγωμένος'],
+    ['αντίο', 'γεια σας'],
+    ['Για πού;', 'πού'],
+    ['χωρίς', 'παρά'],
   ] as const
   const allReviewedGreek = new Set(reviewedConflicts.flat())
 
