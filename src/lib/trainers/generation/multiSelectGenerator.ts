@@ -325,7 +325,7 @@ function numberTemplates(): Array<{ id: string; build: QuestionBuilder }> {
         return question(
           'numbers', 'numbers-ending', slot,
           `Какие числа оканчиваются на ${ending}?`, selected,
-          `У этих чисел последняя цифра — ${ending}: ${numberExplanation([...correctRecords, ...incorrectRecords])}.`,
+          `На ${ending} оканчиваются ${numberExplanation(correctRecords)}. На ${ending} не оканчиваются ${numberExplanation(incorrectRecords)}.`,
         )
       },
     },

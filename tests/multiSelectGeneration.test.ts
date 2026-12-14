@@ -309,6 +309,97 @@ test('finite number spellings match independent references at the gender and ran
   ], [1, 3, 4, 100, 101, 199, 200])
 })
 
+test('T2 number explanations cover every option exactly once and separate endings by the requested digit', () => {
+  const endings = new Set<string>()
+  for (let seed = 0; seed < 200; seed += 1) {
+    for (const { templateId, prompt, explanation, options } of generateMultiSelectQuestions('numbers', seededRandom(seed))) {
+      // Derive both groups from the prompt and the independent table, never from option.correct.
+      const pairs = options.map(({ text }) => {
+        const value = numberByWord[text]
+        assert.notEqual(value, undefined, text)
+        return `${text} — ${value}`
+      })
+      if (templateId === 'numbers-ending') {
+        const digit = prompt.match(/на (\d)\?$/u)?.[1]
+        assert.ok(digit)
+        endings.add(digit)
+        const groups = explanation.match(/^На (\d) оканчиваются ([^.]+)\. На (\d) не оканчиваются ([^.]+)\.$/u)
+        assert.ok(groups, explanation)
+        assert.equal(groups[1], digit)
+        assert.equal(groups[3], digit)
+        assert.deepEqual(groups[2]!.split('; ').sort(), pairs.filter(pair => pair.endsWith(digit)).sort())
+        assert.deepEqual(groups[4]!.split('; ').sort(), pairs.filter(pair => !pair.endsWith(digit)).sort())
+      } else {
+        const prefix = templateId === 'numbers-above' ? 'Сравни значения: ' : 'Границы не входят в диапазон. Для проверки: '
+        assert.ok(explanation.startsWith(prefix), explanation)
+        assert.deepEqual(explanation.slice(prefix.length, -1).split('; ').sort(), pairs.sort())
+      }
+    }
+  }
+  assert.deepEqual([...endings].sort(), ['0', '3', '4', '5', '8'])
+})
+
+function assertGrammarExplanation(question: MultiSelectQuestion): void {
+  const { templateId, explanation, options } = question
+  const answers = options.map(option => option.text).filter(text => independentCorrectness(question, text))
+  const quoted = [...explanation.matchAll(/«([^»]+)»/gu)].map(match => match[1]!)
+  switch (templateId) {
+    case 'pronoun-groups':
+      assert.deepEqual(explanation.split(' подходят ')[0]!.split(', ').sort(), answers.sort())
+      break
+    case 'pronoun-translation': {
+      const word = explanation.match(/Например, (\S+) — «/u)?.[1]
+      assert.ok(answers.includes(`${word} — ${quoted[0]}`), explanation)
+      break
+    }
+    case 'pronoun-sentence-translation':
+      assert.ok(answers.includes(quoted[0]!), explanation)
+      break
+    case 'eimai-explicit-translation': {
+      const example = explanation.split('правильная пара здесь: ')[1]?.replace(/\.+$/u, '.')
+      assert.ok(example && answers.includes(example), explanation)
+      break
+    }
+    case 'genitive-ownership':
+      assert.ok(answers.includes(quoted.join(' — ')), explanation)
+      assert.ok(explanation.includes(`слово ${quoted[0]!.split(' ').at(-1)} показывает`), explanation)
+      break
+    case 'genitive-recipient':
+      // The rule lists recipient pronouns, not complete translation pairs.
+      for (const { text } of options) {
+        const pronoun = text.split(' ')[0]!.toLocaleLowerCase('el')
+        assert.ok(explanation.split(/[, ]+/u).includes(pronoun), text)
+      }
+      break
+    case 'genitive-mou-meaning':
+      assert.ok(answers.includes(quoted[0]!), explanation)
+      assert.equal(quoted[1], 'мне')
+      for (const { text } of options) {
+        if (answers.includes(text)) assert.ok(recipientTranslations[text]?.startsWith('Мне '))
+        else assert.match(text, / μου$/u)
+      }
+      break
+    case 'eimai-agreement': {
+      const [subject, form, example, mistake] = quoted
+      assert.equal(form, pronounVerb[subject!])
+      assert.ok(answers.includes(example!), explanation)
+      assert.ok(options.some(option => option.text === mistake) && !answers.includes(mistake!), explanation)
+      assert.equal(mistake!.split(' ')[0], subject)
+      assert.equal(mistake!.replace(/^\S+ \S+/u, `${subject} ${form}`), example)
+      break
+    }
+    case 'eimai-omitted-pronoun': {
+      const form = explanation.match(/Например, (\S+) соответствует/u)?.[1]
+      const subject = Object.keys(pronounVerb).find(key => pronounVerb[key] === form)
+      assert.ok(subject)
+      assert.equal(quoted[0], pronounMeaning[subject.toLocaleLowerCase('el')])
+      assert.ok(answers.some(text => text.split(' ')[0]!.toLocaleLowerCase('el') === form))
+      break
+    }
+    default: assert.fail(`Missing explanation check for ${templateId}`)
+  }
+}
+
 test('two hundred seeded generations per topic stay structurally and linguistically bounded', () => {
   for (const [topicIndex, topic] of multiSelectTopics.entries()) {
     for (let seed = 0; seed < 200; seed += 1) {
@@ -317,6 +408,7 @@ test('two hundred seeded generations per topic stay structurally and linguistica
       assert.equal(new Set(generated.map((item) => item.id)).size, 6)
       assert.equal(new Set(generated.map(multiSelectQuestionSignature)).size, 6)
       generated.forEach(assertGeneratedContent)
+      if (topic.id !== 'numbers') generated.forEach(assertGrammarExplanation)
     }
   }
 })
