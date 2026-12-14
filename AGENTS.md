@@ -14,7 +14,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `npm run build` runs Vue/TypeScript checks and creates the production build.
 - `npm test` runs focused core-logic tests with Node.js 22's TypeScript stripping.
 - Use `npm run test:browser:smoke` for a quick browser check. For a small UI change, run only the relevant `npm run test:browser:<profile>` (trainers, study, dictionary, theory, verbs). Combine overlapping profiles with `node scripts/test-browser.mjs study dictionary`. Do not run full browser regression after each small change.
-- Reserve `npm run test:browser` for cross-cutting changes, release checks or explicit requests. Use `:visual` and `:stress` for focused audits. Screenshot archives require explicit opt-in. See [testing strategy](docs/testing-strategy.md) for automatic PR routing, dependencies, Chrome setup and measurements. Update profile mappings and their tests when adding or renaming browser tests.
+- Run the full `npm run test:browser` manually only for release checks or explicit requests. For shared UI use `node scripts/test-browser.mjs smoke shared`. Use `:visual` and `:stress` for focused audits. Screenshot archives require explicit opt-in. See [testing strategy](docs/testing-strategy.md) for automatic PR routing, dependencies, Chrome setup and measurements. Update profile mappings and their tests when adding or renaming browser tests.
 
 ## App structure
 
@@ -56,7 +56,7 @@ GreekApp is for systematic Modern Greek learning by Russian-speaking beginners a
 - `src/data/theory/markdown.ts` uses MarkdownIt tokens for heading IDs, contents and safe rendering. `src/data/theory/searchIndex.ts` builds the Vite text index, loaded independently from the articles. `src/data/theory/loadArticle.ts` loads the selected article's two Markdown files. `src/lib/theoryNavigation.ts` handles deep links and scroll restoration within theory.
 - `.env.local` contains local Supabase config and is ignored by Git; GitHub Pages builds read the equivalent repository Actions variables.
 - `src/style.css` contains global layout, responsive styles, and visual tokens.
-- `.github/workflows/deploy.yml` builds the app and deploys `dist/` to GitHub Pages on pushes to `main`; `.github/workflows/pr-checks.yml` runs unit tests, build, smoke and affected browser regressions on PRs into `main` or `codex/**` without publishing. `.github/workflows/browser.yml` runs full regression nightly and supports manual profiles.
+- `.github/workflows/deploy.yml` builds the app and deploys `dist/` to GitHub Pages on pushes to `main`; `.github/workflows/pr-checks.yml` runs unit tests, build, smoke and affected browser regressions on PRs into `main` or `codex/**` without publishing. A single Ubuntu job cancels superseded runs. Full browser regression is manual only.
 
 ## Change rules
 

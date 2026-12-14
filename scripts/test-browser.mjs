@@ -1,19 +1,19 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { affectedSuites, partition, plan } from './browser-suites.mjs'
+import { affectedSuites, plan } from './browser-suites.mjs'
 
 const concurrency = process.env.BROWSER_CONCURRENCY ?? '2'
 if (!['1', '2', '4'].includes(concurrency)) throw new Error('BROWSER_CONCURRENCY must be 1, 2 or 4')
 
 function changedSuites() {
   const base = process.env.PR_BASE_SHA
-  if (!base || !/^[a-f0-9]{40}$/.test(base)) return ['full']
+  if (!base || !/^[a-f0-9]{40}$/.test(base)) return affectedSuites([])
   try {
     const changed = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', base + '...HEAD'], { encoding: 'utf8' })
     return affectedSuites(changed.split('\0').filter(Boolean))
   } catch {
-    console.warn('Cannot compare PR base, running the full browser suite')
-    return ['full']
+    console.warn('Cannot compare PR base, running smoke and shared checks')
+    return affectedSuites([])
   }
 }
 
@@ -43,37 +43,25 @@ async function run(files, prefixes) {
   return await finished && !missing.size && passed > 0
 }
 
-const requested = process.argv.slice(2).filter(name => name !== '--matrix')
-const names = requested.length ? requested.flatMap(name => name === 'pr' ? changedSuites() : name) : ['full']
-const selected = plan(names)
-if (process.argv.includes('--matrix')) {
-  const include = [...partition(selected).keys()].map(group => ({
-    group, os: group === 'verbs' ? 'macos-15' : 'ubuntu-24.04',
-  }))
-  console.log('matrix=' + JSON.stringify({ include }))
-  process.exit(0)
-}
-const group = process.env.BROWSER_GROUP
-const files = group ? partition(selected).get(group) : selected
-if (!files?.size) throw new Error('Empty browser group: ' + group)
+const names = process.argv.slice(2).flatMap(name => name === 'pr' ? changedSuites() : name)
+const files = plan(names)
+if (!files.size) throw new Error('Specify a browser suite')
 console.log('Browser suites:', names.join(', '), '· concurrency:', concurrency)
 const whole = []
-// A large fixture must not compete with another browser on a local run either.
-const isolated = partition(files).get('dictionary') ?? new Map()
 const filtered = []
 const prefixes = new Set()
+// Keep the large dictionary fixture out of concurrent batches.
+const dictionary = files.get('4b-dictionary')
+const scale = dictionary === true || dictionary?.includes('All-result selection')
+if (scale) files.delete('4b-dictionary')
 for (const [file, filter] of files) {
-  if (isolated.has(file)) continue
   if (filter === true) whole.push(file)
   else {
     filtered.push(file)
     for (const prefix of filter) prefixes.add(prefix)
   }
 }
-// Run each file once even if multiple profiles select it. Keep reporting after a failed batch.
 const targeted = await run(filtered, prefixes)
 const complete = await run(whole, new Set())
 if (!targeted || !complete) process.exitCode = 1
-for (const [file, filter] of isolated) {
-  if (!await run([file], new Set(filter === true ? [] : filter))) process.exitCode = 1
-}
+if (scale && !await run(['4b-dictionary'], new Set(dictionary === true ? [] : dictionary))) process.exitCode = 1

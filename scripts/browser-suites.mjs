@@ -18,6 +18,12 @@ const suites = {
     '4d': ['theory, verbs and browser history', 'skip link and changing viewport'],
     't11-clock': true,
   },
+  shared: {
+    '3': ['Due retries preserve'],
+    '4d': ['representative routes'],
+    'qa-fixes': ['QA-07'],
+    'ux-trainers': true,
+  },
   trainers: {
     '4c-trainers': true, 't11-clock': true, 'ux-trainers': true,
     'qa-fixes': ['T6 and T7 offer'],
@@ -58,13 +64,8 @@ const suites = {
 }
 
 // Resolve both old and new paths for a rename via git diff --no-renames.
-// Shared code and any unmapped path deliberately fall through to the complete suite.
+// Shared UI, browser harness and unknown paths add cross-module checks. Full is manual.
 const routes = [
-  [/^tests\/browser\/(study-2-(4c-trainers|ux-trainers|t11-clock)\.test\.mts|trainerViewport\.ts)$/, ['trainers']],
-  [/^tests\/browser\/study-2-4c-theory\.test\.mts$/, ['theory']],
-  [/^tests\/browser\/study-2-4c-verbs\.test\.mts$/, ['verbs']],
-  [/^tests\/browser\/(study-2-(3|4a|4b-practice|4d-cloud)\.test\.mts|study-2-3-fixture\.ts)$/, ['study']],
-  [/^tests\/browser\/(study-2-4b-(dictionary|topics)\.test\.mts|dictionary-scale-fixture\.ts)$/, ['dictionary', 'study']],
   [/^(docs\/|[^/]+\.md$|tests\/[^/]+\.test\.ts$)/, []],
   [/^src\/data\/words\.ts$/, ['study', 'dictionary', 'trainers']],
   [/^src\/(components\/trainers\/|pages\/Trainer|lib\/trainers\/|data\/trainers\/|styles\/trainers\.css$|composables\/use\w+Session\.ts$)/, ['trainers']],
@@ -77,11 +78,10 @@ const routes = [
 
 export function affectedSuites(paths) {
   const selected = new Set(['smoke'])
-  if (!paths.length) return ['full']
+  if (!paths.length) selected.add('shared')
   for (const path of paths) {
     const rule = routes.find(([pattern]) => pattern.test(path))
-    if (!rule) return ['full']
-    for (const suite of rule[1]) selected.add(suite)
+    for (const suite of rule?.[1] ?? ['shared']) selected.add(suite)
   }
   return [...selected]
 }
@@ -98,19 +98,4 @@ export function plan(suiteNames) {
     }
   }
   return files
-}
-
-// CI only. Each file has exactly one owner. Keep small PRs on one Linux runner.
-export function partition(files) {
-  const groups = new Map()
-  for (const [file, filter] of files) {
-    let group = 'general'
-    if (file === '4c-verbs' && (filter === true || filter.includes('Verb table'))) group = 'verbs'
-    if (file === '4b-dictionary' && (filter === true || filter.includes('All-result selection'))) group = 'dictionary'
-    if (files.get('3') === true && ['3', '4a', '4b-practice', '4b-topics'].includes(file)) group = 'study'
-    if (files.get('ux-trainers') === true && ['4c-trainers', 't11-clock', 'ux-trainers'].includes(file)) group = 'trainers'
-    if (!groups.has(group)) groups.set(group, new Map())
-    groups.get(group).set(file, filter)
-  }
-  return groups
 }

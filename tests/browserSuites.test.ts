@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { affectedSuites, browserFiles, partition, plan } from '../scripts/browser-suites.mjs'
+import { affectedSuites, browserFiles, plan } from '../scripts/browser-suites.mjs'
 
 test('browser profiles retain all discovered files and every trainer mechanic', () => {
   const full = plan(['full'])
@@ -15,12 +15,13 @@ test('browser profiles retain all discovered files and every trainer mechanic', 
   assert.throws(() => plan(['typo']), /Unknown browser suite/)
 })
 
-test('PR selection includes shared dependencies and defaults to full for ambiguous scope', () => {
+test('PR selection includes shared dependencies and keeps full regression manual', () => {
   for (const path of ['src/App.vue', 'src/style.css', 'src/styles/design-system.css', 'src/router.ts',
     'src/components/ui/Card.vue', 'src/components/layout/AppHeader.vue', 'package-lock.json', 'future-feature.ts']) {
-    assert.deepEqual(affectedSuites(['README.md', path]), ['full'], path)
+    assert.deepEqual(affectedSuites(['README.md', path]), ['smoke', 'shared'], path)
   }
-  assert.deepEqual(affectedSuites([]), ['full'])
+  assert.deepEqual(affectedSuites([]), ['smoke', 'shared'])
+  assert.deepEqual(affectedSuites(['src/App.vue', 'src/lib/trainers/session.ts']), ['smoke', 'shared', 'trainers'])
   assert.deepEqual(affectedSuites(['docs/testing-strategy.md']), ['smoke'])
   assert.deepEqual(affectedSuites(['src/data/words.ts']), ['smoke', 'study', 'dictionary', 'trainers'])
   assert.deepEqual(affectedSuites(['src/lib/trainers/session.ts', 'src/components/trainers/TrainerLayout.vue']), ['smoke', 'trainers'])
@@ -39,19 +40,4 @@ test('every browser command resolves to a nonempty profile with distinct selecto
     assert.ok(selectors.every(prefix => prefix.length > 0))
     assert.equal(new Set(selectors).size, selectors.length)
   }
-})
-
-test('CI runs each selected file once, including isolated scale and typography checks', () => {
-  for (const suite of ['full', 'smoke', 'study', 'dictionary', 'trainers', 'theory', 'verbs', 'stress', 'visual']) {
-    const files = plan([suite])
-    const parts = partition(files)
-    const entries = [...parts.values()].flatMap(group => [...group])
-    assert.equal(entries.length, files.size)
-    assert.deepEqual(new Map(entries), files)
-  }
-  assert.deepEqual([...partition(plan(['smoke'])).keys()], ['general'])
-  const full = partition(plan(['full']))
-  assert.equal(full.get('verbs').get('4c-verbs'), true)
-  assert.equal(full.get('trainers').get('ux-trainers'), true)
-  assert.deepEqual([...full.get('dictionary').keys()], ['4b-dictionary'])
 })
