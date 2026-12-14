@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium, type Browser, type Page, type Locator } from 'playwright-core'
-import { createServer } from './browserServer.ts'
+import { createServer } from 'vite'
 import { assertTrainerViewport, settleTrainerLayout } from './trainerViewport.ts'
 import { trainerPairSets } from '../../src/data/trainers/pairSets.ts'
 import { words } from '../../src/data/words.ts'

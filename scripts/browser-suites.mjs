@@ -66,6 +66,7 @@ const suites = {
 // Resolve both old and new paths for a rename via git diff --no-renames.
 // Shared UI, browser harness and unknown paths add cross-module checks. Full is manual.
 const routes = [
+  [/^src\/(composables\/useCloudProgressSync\.ts|lib\/supabase\.ts|components\/AccountPanel\.vue)$/, ['study']],
   [/^(docs\/|[^/]+\.md$|tests\/[^/]+\.test\.ts$)/, []],
   [/^src\/data\/words\.ts$/, ['study', 'dictionary', 'trainers']],
   [/^src\/(components\/trainers\/|pages\/Trainer|lib\/trainers\/|data\/trainers\/|styles\/trainers\.css$|composables\/use\w+Session\.ts$)/, ['trainers']],
@@ -98,4 +99,21 @@ export function plan(suiteNames) {
     }
   }
   return files
+}
+
+const bank = /^src\/data\/(words\.ts|verbs\.ts|readingRules\.ts|theory\/(topics\.ts|content\/.+\.md)|trainers\/(generation\/.+Content|\w+Questions|\w+Content|pairSets|readingTexts|verifiedArticleNouns|topics|topicRegistry)\.ts)$/
+
+export function prPlan(paths) {
+  const names = affectedSuites(paths)
+  const files = plan(names)
+  // Promote an edited spec even when smoke only selects one of its tests.
+  const edited = browserFiles.filter(file => paths.includes('tests/browser/study-2-' + file + '.test.mts'))
+  for (const file of edited) files.set(file, true)
+
+  const changes = paths.filter(path => !/^(docs\/|tests\/|[^/]+\.md$)/.test(path))
+  const banksOnly = changes.length > 0 && changes.every(path => bank.test(path))
+  const skip = banksOnly ? Object.entries(suites.stress)
+    .filter(([file]) => files.get(file) === true && !edited.includes(file))
+    .flatMap(([, prefixes]) => prefixes) : []
+  return { names, files, skip }
 }

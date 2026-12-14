@@ -1,29 +1,32 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { affectedSuites, plan } from './browser-suites.mjs'
+import { plan, prPlan } from './browser-suites.mjs'
 
 const concurrency = process.env.BROWSER_CONCURRENCY ?? '2'
 if (!['1', '2', '4'].includes(concurrency)) throw new Error('BROWSER_CONCURRENCY must be 1, 2 or 4')
 
-function changedSuites() {
+function changedPaths() {
   const base = process.env.PR_BASE_SHA
-  if (!base || !/^[a-f0-9]{40}$/.test(base)) return affectedSuites([])
+  if (!base || !/^[a-f0-9]{40}$/.test(base)) return []
   try {
     const changed = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', base + '...HEAD'], { encoding: 'utf8' })
-    return affectedSuites(changed.split('\0').filter(Boolean))
+    return changed.split('\0').filter(Boolean)
   } catch {
     console.warn('Cannot compare PR base, running smoke and shared checks')
-    return affectedSuites([])
+    return []
   }
+}
+
+function pattern(prefixes) {
+  const escaped = [...prefixes].map(text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return '^(?:' + escaped.join('|') + ')'
 }
 
 async function run(files, prefixes) {
   if (!files.length) return true
   const args = ['--experimental-strip-types', '--test', '--test-reporter=tap', '--test-concurrency=' + concurrency]
-  if (prefixes.size) {
-    const escaped = [...prefixes].map(text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    args.push('--test-name-pattern=^(?:' + escaped.join('|') + ')')
-  }
+  if (prefixes.size) args.push('--test-name-pattern=' + pattern(prefixes))
+  if (skip.length) args.push('--test-skip-pattern=' + pattern(skip))
   args.push(...files.map(file => 'tests/browser/study-2-' + file + '.test.mts'))
   const child = spawn(process.execPath, args, { stdio: ['inherit', 'pipe', 'inherit'] })
   const finished = new Promise((resolve, reject) => {
@@ -43,8 +46,11 @@ async function run(files, prefixes) {
   return await finished && !missing.size && passed > 0
 }
 
-const names = process.argv.slice(2).flatMap(name => name === 'pr' ? changedSuites() : name)
-const files = plan(names)
+const requested = process.argv.slice(2)
+const { names, files, skip } = requested.length === 1 && requested[0] === 'pr'
+  ? prPlan(changedPaths())
+  : { names: requested, files: plan(requested), skip: [] }
+if (skip.length) console.log('Manual stress checks:', skip.join(', '))
 if (!files.size) throw new Error('Specify a browser suite')
 console.log('Browser suites:', names.join(', '), '· concurrency:', concurrency)
 const whole = []
@@ -52,7 +58,7 @@ const filtered = []
 const prefixes = new Set()
 // Keep the large dictionary fixture out of concurrent batches.
 const dictionary = files.get('4b-dictionary')
-const scale = dictionary === true || dictionary?.includes('All-result selection')
+const scale = !skip.includes('All-result selection') && (dictionary === true || dictionary?.includes('All-result selection'))
 if (scale) files.delete('4b-dictionary')
 for (const [file, filter] of files) {
   if (filter === true) whole.push(file)
