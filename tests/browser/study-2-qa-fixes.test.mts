@@ -556,13 +556,22 @@ test('QA-07 keeps case labels intact and confines horizontal scroll inside table
         assert.ok(records.length > 0, id)
         assert.ok(records.every(([, lines]) => lines === 1), JSON.stringify({ id, width, percent, records }))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id)
-        // ResizeObserver updates the overflow marker after the table reflows.
-        await page.waitForFunction(() => [...document.querySelectorAll('.table-wrap')].every(node =>
-          (node.scrollWidth > node.clientWidth + 1) === node.hasAttribute('data-scrollable')))
-        const wrappers = await page.locator('.table-wrap').evaluateAll(nodes => nodes.map(node => ({
-          overflow: node.scrollWidth > node.clientWidth + 1, marked: node.hasAttribute('data-scrollable'),
-        })))
-        assert.ok(wrappers.every(({ overflow, marked }) => overflow === marked), JSON.stringify({id, width, percent, wrappers}))
+        // Read both values together. A second locator call can cross another resize.
+        const previous = await page.evaluateHandle(() => ({ value: '' }))
+        const snapshot = await page.waitForFunction(state => {
+          const current = [...document.querySelectorAll('.table-wrap')].map(node => ({
+            overflow: node.scrollWidth > node.clientWidth + 1, marked: node.hasAttribute('data-scrollable'),
+          }))
+          const value = JSON.stringify(current)
+          const stable = state.value === value
+          state.value = value
+          return stable && current.length && current.every(({ overflow, marked }) => overflow === marked)
+            ? current : false
+        }, previous)
+        const wrappers = await snapshot.jsonValue()
+        await snapshot.dispose()
+        await previous.dispose()
+        assert.ok(wrappers && wrappers.every(({ overflow, marked }) => overflow === marked), JSON.stringify({id, width, percent, wrappers}))
         if (id === 'noun-masculine') {
           await page.locator('td[data-case-label]').first().scrollIntoViewIfNeeded()
           await shot(page, 'case-table-' + width + '-' + percent)

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -22,7 +22,16 @@ function theorySearch(): Plugin {
   }
 }
 
+// Isolate the optimizer only inside Node test workers, including new browser suites.
+function testCacheDir() {
+  if (!process.env.NODE_TEST_CONTEXT) return undefined
+  const dir = mkdtempSync('node_modules/.vite-browser-')
+  process.once('exit', () => rmSync(dir, { recursive: true, force: true }))
+  return dir
+}
+
 export default defineConfig({
+  cacheDir: testCacheDir(),
   base: '/greek-app/',
   plugins: [vue(), tailwindcss(), theorySearch()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },

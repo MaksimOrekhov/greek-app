@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright-core'
 import { createServer } from 'vite'
+import { settleTrainerLayout } from './trainerViewport.ts'
 import { CLOCK_HISTORY_KEY } from '../../src/lib/trainers/clockTime/history.ts'
 import { formatClockTime, getClockAngles } from '../../src/lib/trainers/clockTime/time.ts'
 import type { ClockMechanic, ClockMode } from '../../src/lib/trainers/clockTime/types.ts'
@@ -85,6 +86,7 @@ async function checkWidths(page: Page) {
     await page.evaluate(value => { document.documentElement.style.fontSize = value }, scale)
     for (const width of widths) {
       await page.setViewportSize({ width, height: width === 360 ? 740 : 844 })
+      await settleTrainerLayout(page)
       await assertFits(page)
       if (width === 360) {
         const action = await active(page).locator('.trainer-action').boundingBox()

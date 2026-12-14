@@ -365,7 +365,8 @@ test('Due retries preserve a suspended portion, its study scope and the daily bu
   for (const path of ['cards', scopedPath]) {
     const { context, page } = await openFixture([due, fresh], path)
     t.after(() => context.close())
-    await page.clock.install({ time: now })
+    // The installed clock ticks while Playwright sends pauseAt. Start well before its fixed target.
+    await page.clock.install({ time: now - 60_000 })
     await page.clock.pauseAt(now + 100)
     await page.reload()
     await openToday(page)

@@ -8,7 +8,16 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "node --experimental-strip-types --test --test-concurrency=1 \"tests/browser/study-2-*.test.mts\""
+    "test:browser:smoke": "node scripts/test-browser.mjs smoke",
+    "test:browser:trainers": "node scripts/test-browser.mjs trainers",
+    "test:browser:study": "node scripts/test-browser.mjs study",
+    "test:browser:dictionary": "node scripts/test-browser.mjs dictionary",
+    "test:browser:theory": "node scripts/test-browser.mjs theory",
+    "test:browser:verbs": "node scripts/test-browser.mjs verbs",
+    "test:browser:visual": "node scripts/test-browser.mjs visual",
+    "test:browser:stress": "node scripts/test-browser.mjs stress",
+    "test:browser:pr": "node scripts/test-browser.mjs pr",
+    "test:browser": "node scripts/test-browser.mjs full"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",

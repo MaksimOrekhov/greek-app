@@ -461,9 +461,14 @@ test('T4 is registered only for numbers, uses the hash-compatible route, and kee
 
 test('PR CI checks the exact head SHA on Node 22 without publication permissions', async () => {
   const workflow = await readFile('.github/workflows/pr-checks.yml', 'utf8')
-  assert.match(workflow, /pull_request:\s*\n\s+branches: \[main\]/)
+  assert.match(workflow, /pull_request:\s*\n\s+branches: \[main, 'codex\/\*\*'\]/)
   assert.match(workflow, /ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/)
   assert.match(workflow, /contents: read/)
+  assert.match(workflow, /group: pr-checks-\$\{\{ github\.event\.pull_request\.number \}\}/)
+  assert.match(workflow, /cancel-in-progress: true/)
+  assert.match(workflow, /runs-on: ubuntu-24.04/)
+  assert.match(workflow, /run: npm run test:browser:pr/)
+  assert.doesNotMatch(workflow, /SCREENSHOTS_DIR|upload-artifact/)
   assert.match(workflow, /node-version: 22/)
   assert.match(workflow, /run: npm ci/)
   assert.match(workflow, /run: npm test/)
