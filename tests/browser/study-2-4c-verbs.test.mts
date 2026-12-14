@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
-import { createServer } from 'vite'
+import { createServer } from './browserServer.ts'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { approximateReading, VERB_PERSONS, VERB_TENSES, verbs } from '../../src/data/verbs.ts'
 

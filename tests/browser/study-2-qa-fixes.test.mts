@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { chromium, webkit, type Browser, type Page } from 'playwright-core'
-import { createServer } from 'vite'
+import { createServer } from './browserServer.ts'
 import { words } from '../../src/data/words.ts'
 import { defaultStudySettings, DAY_MS, studyDay } from '../../src/lib/dailyStudy.ts'
 import { studyScopeKey } from '../../src/lib/studyPlanStorage.ts'
@@ -556,13 +556,20 @@ test('QA-07 keeps case labels intact and confines horizontal scroll inside table
         assert.ok(records.length > 0, id)
         assert.ok(records.every(([, lines]) => lines === 1), JSON.stringify({ id, width, percent, records }))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id)
-        // ResizeObserver updates the overflow marker after the table reflows.
-        await page.waitForFunction(() => [...document.querySelectorAll('.table-wrap')].every(node =>
-          (node.scrollWidth > node.clientWidth + 1) === node.hasAttribute('data-scrollable')))
-        const wrappers = await page.locator('.table-wrap').evaluateAll(nodes => nodes.map(node => ({
-          overflow: node.scrollWidth > node.clientWidth + 1, marked: node.hasAttribute('data-scrollable'),
-        })))
-        assert.ok(wrappers.every(({ overflow, marked }) => overflow === marked), JSON.stringify({id, width, percent, wrappers}))
+        // Read both values together. A second locator call can cross another resize.
+        const snapshot = await page.waitForFunction(async () => {
+          const read = () => [...document.querySelectorAll('.table-wrap')].map(node => ({
+            overflow: node.scrollWidth > node.clientWidth + 1, marked: node.hasAttribute('data-scrollable'),
+          }))
+          const first = read()
+          await new Promise(resolve => requestAnimationFrame(resolve))
+          const current = read()
+          if (!current.length || first.length !== current.length) return false
+          return current.every(({ overflow, marked }, i) =>
+            overflow === marked && first[i]?.overflow === overflow && first[i]?.marked === marked) ? current : false
+        })
+        const wrappers = await snapshot.jsonValue()
+        assert.ok(wrappers && wrappers.every(({ overflow, marked }) => overflow === marked), JSON.stringify({id, width, percent, wrappers}))
         if (id === 'noun-masculine') {
           await page.locator('td[data-case-label]').first().scrollIntoViewIfNeeded()
           await shot(page, 'case-table-' + width + '-' + percent)

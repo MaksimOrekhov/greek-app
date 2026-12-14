@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
-import { createServer } from 'vite'
+import { createServer } from './browserServer.ts'
 import type { Browser, Page } from 'playwright-core'
 import { words } from '../../src/data/words.ts'
 import { DAY_MS, defaultStudySettings, studyDay } from '../../src/lib/dailyStudy.ts'
@@ -365,7 +365,8 @@ test('Due retries preserve a suspended portion, its study scope and the daily bu
   for (const path of ['cards', scopedPath]) {
     const { context, page } = await openFixture([due, fresh], path)
     t.after(() => context.close())
-    await page.clock.install({ time: now })
+    // The installed clock ticks while Playwright sends pauseAt. Start well before its fixed target.
+    await page.clock.install({ time: now - 60_000 })
     await page.clock.pauseAt(now + 100)
     await page.reload()
     await openToday(page)

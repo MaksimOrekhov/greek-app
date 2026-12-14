@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium, type Page } from 'playwright-core'
-import { createServer } from 'vite'
+import { createServer } from './browserServer.ts'
 import { studyScopeKey } from '../../src/lib/studyPlanStorage.ts'
 import { studyDay } from '../../src/lib/dailyStudy.ts'
 
