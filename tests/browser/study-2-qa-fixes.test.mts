@@ -581,48 +581,51 @@ test('QA-05 and L-01 render the verified grammar source and vowel-pair explanati
   await shot(page, 'vowel-pairs')
 })
 
-test('T6 and T7 offer a reachable early continuation while preserving feedback and ignoring stale clicks', async t => {
+test('T6 and T7 offer one reachable continuation while preserving feedback and ignoring stale clicks', async t => {
   for (const kind of ['dialogues', 'reading-comprehension'] as const) {
     for (const percent of [100, 200]) {
       const reading = kind === 'reading-comprehension'
       const { page, context } = await open('/trainers/' + kind, {}, 390, 600)
       t.after(() => context.close())
       await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, percent)
-      const early = page.locator('.trainer-feedback-continue')
-      const bottom = page.locator('.trainer-action')
+      const action = page.locator('.trainer-action')
+      const review = page.locator('.ui-collapsible-trigger')
       const questions = reading ? page.locator('fieldset.reading-question') : page.locator('fieldset.dialogue-answer-group')
       const chooseAndCheck = async () => {
         for (const field of await questions.all()) await field.getByRole('button').first().click()
         await button(page, reading ? 'Проверить ответы' : 'Проверить').click()
-        await early.waitFor()
+        await review.waitFor()
       }
-      assert.equal(await early.count(), 0)
+      assert.equal(await review.count(), 0)
       await chooseAndCheck()
       await settle(page)
       assert.equal(await page.locator('.trainer-feedback h3').evaluate(e => document.activeElement === e), true)
-      assert.equal(await early.innerText(), await bottom.innerText())
-      const bounds = await early.boundingBox()
+      assert.equal(await action.count(), 1)
+      assert.equal(await page.locator('.trainer-feedback button').count(), 0)
+      const bounds = await action.boundingBox()
       const nav = await page.locator('.app-mobile-nav').boundingBox()
       assert.ok(bounds && nav && bounds.y >= 0 && bounds.y + bounds.height <= nav.y + 1, JSON.stringify({ kind, percent, bounds, nav }))
+      assert.equal(await review.getAttribute('aria-expanded'), 'false')
+      await shot(page, kind + '-feedback-' + percent)
+      await review.press('Enter')
       if (reading) {
         assert.equal(await page.locator('.reading-evidence').count(), 2)
         assert.equal(await page.getByRole('heading', { name: 'Перевод текста' }).count(), 1)
       } else {
         assert.equal(await page.locator('.dialogue-translations li').count(), 3)
       }
-      await shot(page, kind + '-feedback-' + percent)
-      const stale = (await bottom.elementHandle())!
-      await early.evaluate((element: HTMLButtonElement) => {
+      const stale = (await action.elementHandle())!
+      await action.evaluate((element: HTMLButtonElement) => {
         element.click()
         element.click()
       })
       const progress = (number: number) => page.getByText(reading ? `Текст ${number} из 5` : `Задание ${number} из 10`, { exact: true })
       await progress(2).waitFor()
-      assert.equal(await early.count(), 0)
+      assert.equal(await review.count(), 0)
       await chooseAndCheck()
       await stale.evaluate((element: HTMLButtonElement) => element.click())
       await progress(2).waitFor()
-      await bottom.press('Enter')
+      await action.press('Enter')
       await progress(3).waitFor()
       await context.close()
     }

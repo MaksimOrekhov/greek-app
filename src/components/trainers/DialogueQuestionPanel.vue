@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 import { ArrowRight } from '@lucide/vue'
+import CollapsiblePanel from '../ui/CollapsiblePanel.vue'
 import Button from '../ui/button/Button.vue'
 import TrainerAnswerMark from './TrainerAnswerMark.vue'
 import TrainerFeedback from './TrainerFeedback.vue'
 import { dialogueQuestionCorrectOption, type DialogueQuestionState } from '../../lib/trainers/dialogue/dialogueSession.ts'
 
+const expanded = shallowRef(false)
 const props = defineProps<{
   questionState: DialogueQuestionState
   continueLabel: string
@@ -22,6 +24,8 @@ const correctOption = computed(() => dialogueQuestionCorrectOption(props.questio
 const orderedOptions = computed(() => props.questionState.optionOrder.map(
   (id) => props.questionState.question.options.find((option) => option.id === id),
 ).filter((option) => option !== undefined))
+
+const selectedOption = computed(() => orderedOptions.value.find(option => option.id === props.questionState.selectedOptionId))
 
 function focusQuestion(): void {
   questionHeading.value?.focus()
@@ -76,19 +80,22 @@ defineExpose({ focusQuestion })
 
     <TrainerFeedback v-if="questionState.checked" class="dialogue-feedback" :tone="questionState.isCorrect ? 'success' : 'error'"
       :title="questionState.isCorrect ? 'Правильно!' : 'Ответ не подходит'">
-      <template #action>
-        <Button class="trainer-feedback-continue" type="button" @click="emit('advance', questionState)">
-          {{ continueLabel }} <ArrowRight :size="16" aria-hidden="true" />
-        </Button>
+      <template v-if="!questionState.isCorrect && correctOption">
+        <p><strong lang="el">{{ correctOption.greek }}</strong> — {{ correctOption.translation }}</p>
+        <p>{{ selectedOption?.explanation }}</p>
       </template>
       <p class="dialogue-explanation">{{ questionState.question.explanation }}</p>
+    </TrainerFeedback>
+
+    <CollapsiblePanel v-if="questionState.checked" v-model:open="expanded" :unmount-on-hide="false">
+      <template #heading>Переводы и разбор вариантов</template>
       <ul class="dialogue-translations" aria-label="Переводы и разбор всех вариантов">
         <li v-for="option in orderedOptions" :key="option.id">
           <span lang="el">{{ option.greek }}</span> — {{ option.translation }}
           <span class="dialogue-russian">{{ option.explanation }}</span>
         </li>
       </ul>
-    </TrainerFeedback>
+    </CollapsiblePanel>
 
     <Button v-if="!questionState.checked" class="trainer-action" variant="primary" type="button" :disabled="!questionState.selectedOptionId" @click="emit('check')">
       Проверить
@@ -100,9 +107,16 @@ defineExpose({ focusQuestion })
 </template>
 
 <style scoped>
-.dialogue-transcript { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-3); background: var(--muted); border-radius: var(--ui-radius-control); }
+.dialogue-transcript { display: grid; gap: var(--ui-space-3); }
 .dialogue-line { display: grid; gap: var(--ui-space-1); }
-.dialogue-line + .dialogue-line { border-top: 1px solid var(--border); padding-top: var(--ui-space-2); }
+.dialogue-line:nth-child(even) { margin-inline-start: var(--ui-space-4); }
+.dialogue-line:nth-child(even) .dialogue-speaker { color: var(--muted-foreground); }
+@media (min-width: 700px) {
+  .dialogue-line { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); column-gap: var(--ui-space-3); }
+  .dialogue-line:nth-child(even) { margin-inline-start: 0; }
+  .dialogue-speaker { text-align: end; padding-top: .25em; }
+  .dialogue-russian { grid-column: 2; }
+}
 .dialogue-speaker { color: var(--primary-hover); font-size: .9375rem; font-weight: 750; }
 .dialogue-greek { font-size: 1.25rem; }
 .dialogue-russian { color: var(--muted-foreground); font-size: .9375rem; }

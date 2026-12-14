@@ -95,9 +95,9 @@ function setChoiceButton(itemId: string, element: unknown): void {
       </ol>
     </section>
 
-    <section class="order-available-area" aria-labelledby="order-available-title">
+    <section v-if="!checked" class="order-available-area" aria-labelledby="order-available-title">
       <h3 id="order-available-title">Карточки</h3>
-      <p v-if="!checked" class="order-helper">Нажимай на карточки в нужном порядке. Выбранную можно нажать ещё раз, чтобы убрать.</p>
+      <p class="order-helper">Нажимай на карточки в нужном порядке. Выбранную можно нажать ещё раз, чтобы убрать.</p>
       <div class="order-available-cards" role="group" aria-label="Греческие карточки для ответа">
         <Button
           v-for="item in choiceItems"

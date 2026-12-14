@@ -13,7 +13,7 @@ const nextAction = useTemplateRef<InstanceType<typeof Button>>('nextAction')
 const genderNames: Record<NominativeArticle, string> = { ο: 'мужского', η: 'женского', το: 'среднего' }
 
 watch(() => props.question.answered, (answered) => {
-  if (answered) nextAction.value?.$el.focus()
+  if (answered) nextAction.value?.$el.focus({ preventScroll: true })
 }, { flush: 'post' })
 
 function selectArticle(article: NominativeArticle): void {

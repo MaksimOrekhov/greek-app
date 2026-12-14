@@ -89,11 +89,8 @@ function changeClockPart(part: 'hour' | 'minute', direction: number) {
       </Button>
     </div>
 
-    <Button class="trainer-action" type="button" :disabled="item.selected === null"
-      @click="checked ? emit('advance') : emit('check')">{{ checked ? continueLabel : 'Проверить' }}</Button>
-
     <TrainerFeedback v-if="checked" :tone="item.correct ? 'success' : 'error'"
-      :title="item.correct ? 'Верно!' : 'Пока неверно'" :autofocus="false">
+      :title="item.correct ? 'Верно!' : 'Пока неверно'">
       <p v-if="question.mechanic === 'set'">Твоё время — {{ formatClockTime(clockShown) }}.</p>
       <p>Правильное время — <strong>{{ correctTime }}</strong>.</p>
       <template v-if="question.mechanic === 'event'">
@@ -103,6 +100,10 @@ function changeClockPart(part: 'hour' | 'minute', direction: number) {
       <p v-else><strong lang="el">{{ correctGreek }}</strong> — {{ russianClockTime(question.minute) }}. {{ explainClockTime(question.minute) }}</p>
       <p v-if="alternatives.length">Также можно сказать <span lang="el">{{ alternatives.join(' / ') }}</span>.</p>
     </TrainerFeedback>
+    <Button v-if="!checked" class="trainer-action" type="button" :disabled="item.selected === null" @click="emit('check')">
+      Проверить
+    </Button>
+    <Button v-else class="trainer-action" type="button" @click="emit('advance')">{{ continueLabel }}</Button>
   </section>
 </template>
 

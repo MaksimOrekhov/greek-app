@@ -61,7 +61,7 @@ async function geometry(page: Page) {
   return page.evaluate(() => {
     const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
     const nav = box('.app-mobile-nav')
-    const action = box('.trainer-feedback-continue, .trainer-action')
+    const action = box('.trainer-action')
     const bottom = nav?.height ? nav.top : innerHeight
     return {
       header: Math.round(box('.trainer-panel')!.top + scrollY),
@@ -107,9 +107,9 @@ if (output) test('Trainer review: seeded first round, including scrolls to reach
         await settle(page)
         const outside = await target.evaluate(el => {
           const nav = document.querySelector('.app-mobile-nav')!.getBoundingClientRect()
-          const dock = document.querySelector('.trainer-action-bar')
+          const dock = document.querySelector('.trainer-active .trainer-action')
           const limit = dock && !dock.contains(el) && getComputedStyle(dock).position === 'fixed'
-            ? dock.getBoundingClientRect().top : nav.height ? nav.top : innerHeight
+            ? dock.getBoundingClientRect().top - 8 : nav.height ? nav.top : innerHeight
           const box = el.getBoundingClientRect()
           return box.top < 0 || box.bottom > limit + 0.5
         })
@@ -132,7 +132,7 @@ if (output) test('Trainer review: seeded first round, including scrolls to reach
           await settle(page)
           if (!i) await shot('feedback')
           const feedback = await geometry(page)
-          await tap(page.locator('.trainer-feedback-continue, .trainer-action').first())
+          await tap(page.locator('.trainer-action').first())
           await page.locator('.trainer-feedback').waitFor({ state: 'detached' })
           await settle(page)
           if (i === rounds - 1) {

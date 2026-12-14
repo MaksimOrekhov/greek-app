@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
-import { ArrowRight } from '@lucide/vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
+import { ArrowRight, ArrowUp } from '@lucide/vue'
 import Badge from '../ui/Badge.vue'
+import CollapsiblePanel from '../ui/CollapsiblePanel.vue'
 import Button from '../ui/button/Button.vue'
 import TrainerAnswerMark from './TrainerAnswerMark.vue'
 import TrainerFeedback from './TrainerFeedback.vue'
@@ -9,6 +10,7 @@ import { readingGenreLabels } from '../../data/trainers/readingTexts.ts'
 import type { ReadingQuestionState, ReadingRound } from '../../lib/trainers/readingComprehension/readingSession.ts'
 import { readingCorrectOption } from '../../lib/trainers/readingComprehension/readingSession.ts'
 
+const expanded = shallowRef(false)
 const props = defineProps<{ round: ReadingRound; totalRounds: number }>()
 
 const emit = defineEmits<{
@@ -46,15 +48,17 @@ defineExpose({ focusTextHeading })
 
 <template>
   <section class="trainer-exercise reading-exercise" aria-label="Тренажёр «Прочитай и пойми»">
-    <div class="reading-heading">
-      <h2 ref="textHeading" class="reading-title" tabindex="-1">Прочитай текст</h2>
-      <Badge>{{ round.text.level }} · {{ readingGenreLabels[round.text.genreId] }}</Badge>
-    </div>
-    <p v-if="round.text.contextNoteRu" class="reading-context-note">{{ round.text.contextNoteRu }}</p>
+    <div class="reading-passage">
+      <div class="reading-heading">
+        <h2 ref="textHeading" class="reading-title" tabindex="-1">Прочитай текст</h2>
+        <Badge>{{ round.text.level }} · {{ readingGenreLabels[round.text.genreId] }}</Badge>
+      </div>
+      <p v-if="round.text.contextNoteRu" class="reading-context-note">{{ round.text.contextNoteRu }}</p>
 
-    <article class="reading-source" lang="el" aria-label="Текст на греческом языке">
-      <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
-    </article>
+      <article class="reading-source" lang="el" aria-label="Текст на греческом языке">
+        <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
+      </article>
+    </div>
 
     <div class="reading-question-list">
       <fieldset v-for="item in round.questions" :key="item.question.id" class="reading-question" :disabled="round.checked">
@@ -78,7 +82,6 @@ defineExpose({ focusTextHeading })
               <TrainerAnswerMark v-if="round.checked && option.id === item.question.correctOptionId" state="correct" />
               <TrainerAnswerMark v-else-if="round.checked && item.selectedOptionId === option.id" state="wrong" />
               <TrainerAnswerMark v-else-if="item.selectedOptionId === option.id" state="selected" />
-              <span v-if="round.checked" class="reading-option-feedback">{{ option.feedbackRu }}</span>
             </span>
           </Button>
         </div>
@@ -88,23 +91,33 @@ defineExpose({ focusTextHeading })
     <TrainerFeedback v-if="round.checked" class="reading-feedback"
       :tone="correctCount === round.questions.length ? 'success' : correctCount > 0 ? 'partial' : 'error'"
       :title="`В этом тексте верно ${correctCount} из ${round.questions.length} ответов`">
-      <template #action>
-        <Button class="trainer-feedback-continue" type="button" @click="emit('advance', round)">
-          {{ continueLabel }} <ArrowRight :size="16" aria-hidden="true" />
-        </Button>
-      </template>
       <article v-for="item in round.questions" :key="item.question.id" class="reading-question-feedback">
         <h4>{{ item.question.promptRu }}</h4>
         <p class="reading-answer-status">{{ item.isCorrect ? 'Твой ответ верный.' : `Твой ответ: ${selectedOption(item)?.textRu ?? ''}` }}</p>
         <p v-if="!item.isCorrect && correctOption(item)" class="reading-correct-answer">Правильный ответ: {{ correctOption(item)?.textRu }}</p>
+        <p v-if="!item.isCorrect">{{ selectedOption(item)?.feedbackRu }}</p>
         <p>{{ item.question.explanationRu }}</p>
         <p class="reading-evidence"><span>В тексте:</span> <q v-for="evidence in item.question.evidenceEl" :key="evidence" lang="el">{{ evidence }}</q></p>
       </article>
-      <div class="reading-translation" lang="ru">
-        <h4>Перевод текста</h4>
-        <p v-for="(paragraph, index) in translationParagraphs" :key="index">{{ paragraph }}</p>
-      </div>
     </TrainerFeedback>
+    <template v-if="round.checked">
+      <Button class="reading-return" variant="ghost" type="button" @click="focusTextHeading">
+        <ArrowUp :size="16" aria-hidden="true" /> К тексту
+      </Button>
+      <CollapsiblePanel v-model:open="expanded" :unmount-on-hide="false">
+        <template #heading>Перевод и разбор вариантов</template>
+        <div class="reading-translation" lang="ru">
+          <h4>Перевод текста</h4>
+          <p v-for="(paragraph, index) in translationParagraphs" :key="index">{{ paragraph }}</p>
+        </div>
+        <article v-for="item in round.questions" :key="item.question.id" class="reading-review">
+          <h4>{{ item.question.promptRu }}</h4>
+          <p v-for="option in orderedOptions(item)" :key="option.id">
+            <strong>{{ option.textRu }}</strong> <span class="reading-option-feedback">{{ option.feedbackRu }}</span>
+          </p>
+        </article>
+      </CollapsiblePanel>
+    </template>
 
     <Button v-if="!round.checked" class="trainer-action" variant="primary" type="button" :disabled="!allSelected" @click="emit('check')">
       Проверить ответы
@@ -116,9 +129,19 @@ defineExpose({ focusTextHeading })
 </template>
 
 <style scoped>
+.reading-passage, .reading-review { display: grid; align-content: start; gap: var(--ui-space-2); }
+.reading-review { margin-top: var(--ui-space-4); }
+.reading-return { justify-self: start; }
+@media (min-width: 1024px) {
+  :global(.study-area.trainer-active:has(.reading-exercise)) { width: min(100% - 48px, 1080px); }
+  .reading-exercise { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: var(--ui-space-6); }
+  .reading-exercise > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .reading-feedback { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reading-feedback :deep(h3) { grid-column: 1 / -1; }
+}
 .reading-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
 .reading-context-note { color: var(--muted-foreground); font-size: .9375rem; }
-.reading-source { padding: clamp(12px, 3vw, 24px); background: var(--muted); border-radius: var(--ui-radius-control); font-size: 1.125rem; line-height: 1.7; }
+.reading-source { max-width: 60ch; font-size: 1.125rem; line-height: 1.7; }
 .reading-source p + p { margin-top: .8em; }
 .reading-question-list { display: grid; gap: var(--ui-space-4); }
 .reading-question { min-width: 0; margin: 0; padding: 0; border: 0; }

@@ -48,5 +48,5 @@ function changeLevel(value: string) {
 <style scoped>
 .clock-setup { display: grid; gap: var(--ui-space-2); }
 .clock-setup .trainer-action { margin-block-start: var(--ui-space-2); }
-.clock-theory-link { justify-self: start; display: inline-flex; align-items: center; min-height: var(--ui-control); }
+.clock-theory-link, .clock-theory-link:visited { color: var(--primary-hover); text-underline-offset: .2em; justify-self: start; display: inline-flex; align-items: center; min-height: var(--ui-control); }
 </style>

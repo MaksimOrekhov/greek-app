@@ -14,7 +14,7 @@ const action = useTemplateRef<InstanceType<typeof Button>>('action')
 const heading = computed(() => props.finalRound ? 'Показать результат' : 'Следующий раунд')
 
 function focusAction() {
-  void nextTick(() => action.value?.$el.focus())
+  void nextTick(() => action.value?.$el.focus({ preventScroll: true }))
 }
 
 function focusFirstAvailable() {
