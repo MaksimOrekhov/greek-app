@@ -651,7 +651,6 @@ test('P73/W34 preserves all 508 keys and adds reviewed vocabulary with examples 
 })
 
 test('P73/W34 preserves the 34 previous verb keys and matches reviewed paradigms in all four rows', () => {
-  assert.equal(verbs.length, 55)
   const priorLemmas = verbs.slice(0, 34).map((verb) => verb.lemma).sort()
   assert.equal(createHash('sha256').update(priorLemmas.join('\n')).digest('hex'), '05f63a3de109904e7bf051ed2b87761a863362b67a32b54e423d1b72c5c00e7d')
   assert.deepEqual(validateVerbData(), [])

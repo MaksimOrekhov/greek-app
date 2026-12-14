@@ -175,7 +175,7 @@ test('Theory catalog groups, ranks accentless results and restores filters, grou
   assert.deepEqual(errors, [])
 })
 
-test('All 21 articles keep their Markdown structure, link targets and document width on 320px', async t => {
+test('All 22 articles keep their Markdown structure, link targets and document width on 320px', async t => {
   const { context, page, errors } = await open(320, 620)
   t.after(() => context.close())
   const parser = new MarkdownIt({ html: false })
@@ -482,8 +482,8 @@ test('Catalog filters and search match without horizontal overflow and keep full
   })
   for (const group of await main(page).locator('.theory-group button').all()) await group.click()
   const links = await main(page).locator('.theory-links a').evaluateAll(elements => elements.map(el => el.getAttribute('href')))
-  assert.equal(links.length, 22)
-  assert.equal(new Set(links).size, 22)
+  assert.equal(links.length, 23)
+  assert.equal(new Set(links).size, 23)
   assert.deepEqual(errors, [])
 })
 

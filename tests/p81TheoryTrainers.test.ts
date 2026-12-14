@@ -71,7 +71,7 @@ test('P81 keeps all original expanded-bank records exactly as at ba60d15', () =>
 })
 
 test('P81 verb forms match the separate six-person references for all four paradigms', () => {
-  const added = verbs.slice(47)
+  const added = verbs.slice(47, 55)
   assert.deepEqual(added.map(({ lemma }) => lemma).sort(), Object.keys(p81VerbReference).sort())
   for (const [lemma, [present, aorist, simple]] of Object.entries(p81VerbReference)) {
     const verb = verbs.find(entry => entry.lemma === lemma)!
