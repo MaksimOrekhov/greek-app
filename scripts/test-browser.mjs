@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { affectedSuites, plan } from './browser-suites.mjs'
+import { affectedSuites, partition, plan } from './browser-suites.mjs'
 
 const concurrency = process.env.BROWSER_CONCURRENCY ?? '2'
 if (!['1', '2', '4'].includes(concurrency)) throw new Error('BROWSER_CONCURRENCY must be 1, 2 or 4')
@@ -43,9 +43,19 @@ async function run(files, prefixes) {
   return await finished && !missing.size && passed > 0
 }
 
-const requested = process.argv.slice(2)
+const requested = process.argv.slice(2).filter(name => name !== '--matrix')
 const names = requested.length ? requested.flatMap(name => name === 'pr' ? changedSuites() : name) : ['full']
-const files = plan(names)
+const selected = plan(names)
+if (process.argv.includes('--matrix')) {
+  const include = [...partition(selected).keys()].map(group => ({
+    group, os: group === 'verbs' ? 'macos-15' : 'ubuntu-24.04',
+  }))
+  console.log('matrix=' + JSON.stringify({ include }))
+  process.exit(0)
+}
+const group = process.env.BROWSER_GROUP
+const files = group ? partition(selected).get(group) : selected
+if (!files?.size) throw new Error('Empty browser group: ' + group)
 console.log('Browser suites:', names.join(', '), '· concurrency:', concurrency)
 const whole = []
 const filtered = []

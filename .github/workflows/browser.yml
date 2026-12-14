@@ -1,0 +1,84 @@
+name: Browser regressions
+
+on:
+  workflow_call:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        description: Browser suite
+        default: full
+        options: [full, smoke, trainers, study, dictionary, theory, verbs, visual, stress]
+      screenshots:
+        type: boolean
+        description: Save screenshots from the selected suite
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PROFILE: ${{ github.event_name == 'pull_request' && 'pr' || inputs.profile || 'full' }}
+  PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: select
+        run: node scripts/test-browser.mjs "$PROFILE" --matrix >> "$GITHUB_OUTPUT"
+
+  browser:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Enable review screenshots
+        if: github.event_name == 'workflow_dispatch' && inputs.screenshots
+        run: |
+          for name in STUDY PRACTICE TOPIC DICTIONARY THEORY VERB TRAINER STUDY_AUDIT STUDY_QA_FIXES CLOCK; do
+            echo "${name}_SCREENSHOTS_DIR=artifacts/browser/$name" >> "$GITHUB_ENV"
+          done
+
+      - name: Run selected browser tests
+        env:
+          BROWSER_GROUP: ${{ matrix.group }}
+        run: |
+          if [ "$PROFILE" = full ]; then
+            npm run test:browser
+          else
+            npm run "test:browser:$PROFILE"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.screenshots
+        with:
+          name: browser-review-${{ matrix.group }}
+          path: artifacts/browser/
+          retention-days: 7
+          if-no-files-found: warn

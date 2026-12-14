@@ -2,14 +2,18 @@ name: PR Checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'codex/**']
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out pull request head
         uses: actions/checkout@v6
@@ -35,15 +39,5 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
-      - name: Run T11 Chrome regressions
-        env:
-          CLOCK_SCREENSHOTS_DIR: artifacts/t11-review
-        run: node --experimental-strip-types --test tests/browser/study-2-t11-clock.test.mts
-
-      - name: Upload T11 review screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: t11-chrome-review
-          path: artifacts/t11-review/*.png
-          if-no-files-found: error
-          retention-days: 14
+  browser:
+    uses: ./.github/workflows/browser.yml

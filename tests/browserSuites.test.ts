@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { affectedSuites, browserFiles, plan } from '../scripts/browser-suites.mjs'
+import { affectedSuites, browserFiles, partition, plan } from '../scripts/browser-suites.mjs'
 
 test('browser profiles retain all discovered files and every trainer mechanic', () => {
   const full = plan(['full'])
@@ -39,4 +39,19 @@ test('every browser command resolves to a nonempty profile with distinct selecto
     assert.ok(selectors.every(prefix => prefix.length > 0))
     assert.equal(new Set(selectors).size, selectors.length)
   }
+})
+
+test('CI runs each selected file once, including isolated scale and typography checks', () => {
+  for (const suite of ['full', 'smoke', 'study', 'dictionary', 'trainers', 'theory', 'verbs', 'stress', 'visual']) {
+    const files = plan([suite])
+    const parts = partition(files)
+    const entries = [...parts.values()].flatMap(group => [...group])
+    assert.equal(entries.length, files.size)
+    assert.deepEqual(new Map(entries), files)
+  }
+  assert.deepEqual([...partition(plan(['smoke'])).keys()], ['general'])
+  const full = partition(plan(['full']))
+  assert.equal(full.get('verbs').get('4c-verbs'), true)
+  assert.equal(full.get('trainers').get('ux-trainers'), true)
+  assert.deepEqual([...full.get('dictionary').keys()], ['4b-dictionary'])
 })

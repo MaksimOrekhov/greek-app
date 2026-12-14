@@ -99,3 +99,18 @@ export function plan(suiteNames) {
   }
   return files
 }
+
+// CI only. Each file has exactly one owner. Keep small PRs on one Linux runner.
+export function partition(files) {
+  const groups = new Map()
+  for (const [file, filter] of files) {
+    let group = 'general'
+    if (file === '4c-verbs' && (filter === true || filter.includes('Verb table'))) group = 'verbs'
+    if (file === '4b-dictionary' && (filter === true || filter.includes('All-result selection'))) group = 'dictionary'
+    if (files.get('3') === true && ['3', '4a', '4b-practice', '4b-topics'].includes(file)) group = 'study'
+    if (files.get('ux-trainers') === true && ['4c-trainers', 't11-clock', 'ux-trainers'].includes(file)) group = 'trainers'
+    if (!groups.has(group)) groups.set(group, new Map())
+    groups.get(group).set(file, filter)
+  }
+  return groups
+}
