@@ -1810,6 +1810,181 @@ export const trainerFillGapQuestions: FillGapQuestion[] = [
     choices: ['διαλέγουμε', 'διαλέγει', 'διαλέγετε'], correct: 'διαλέγουμε',
     explanation: 'Εμείς требует формы διαλέγουμε.',
   }),
+  fixedQuestion('present-tense-actions-p84-eat-home', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' στο σπίτι.', hint: 'Мы едим дома.',
+    choices: ['τρώμε', 'τρώτε', 'τρώει'], correct: 'τρώμε',
+    explanation: 'Εμείς означает «мы», с ним τρώμε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-eat-fish', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσείς ', sentenceAfter: ' ψάρι;', hint: 'Вы едите рыбу?',
+    choices: ['τρώτε', 'τρως', 'τρώνε'], correct: 'τρώτε',
+    explanation: 'Εσείς требует формы τρώτε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-eat-honey', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Το παιδί ', sentenceAfter: ' ψωμί με μέλι.', hint: 'Ребёнок ест хлеб с мёдом.',
+    choices: ['τρώει', 'τρώω', 'τρώτε'], correct: 'τρώει',
+    explanation: 'Το παιδί — один ребёнок, поэтому τρώει.',
+  }),
+  fixedQuestion('present-tense-actions-p84-hear-bus', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ ', sentenceAfter: ' το λεωφορείο;', hint: 'Ты слышишь автобус?',
+    choices: ['ακούς', 'ακούω', 'ακούει'], correct: 'ακούς',
+    explanation: 'При обращении на «ты» нужна форма ακούς.',
+  }),
+  fixedQuestion('present-tense-actions-p84-hear-music', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' μουσική από το δωμάτιο.', hint: 'Мы слышим музыку из комнаты.',
+    choices: ['ακούμε', 'ακούτε', 'ακούνε'], correct: 'ακούμε',
+    explanation: 'Εμείς соответствует ακούμε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-hear-teacher', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα παιδιά ', sentenceAfter: ' τη δασκάλα.', hint: 'Дети слушают учительницу.',
+    choices: ['ακούνε', 'ακούς', 'ακούει'], correct: 'ακούνε',
+    explanation: 'Τα παιδιά во множественном числе. Подходит ακούνε, также говорят ακούν.',
+  }),
+  fixedQuestion('present-tense-actions-p84-say-goodnight', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' «καληνύχτα».', hint: 'Я говорю «спокойной ночи».',
+    choices: ['λέω', 'λες', 'λέμε'], correct: 'λέω',
+    explanation: '«Я говорю» в настоящем времени — λέω.',
+  }),
+  fixedQuestion('present-tense-actions-p84-say-goodmorning', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα παιδιά ', sentenceAfter: ' «καλημέρα».', hint: 'Дети говорят «доброе утро».',
+    choices: ['λένε', 'λέει', 'λέμε'], correct: 'λένε',
+    explanation: 'Для «они говорят» подходит λένε. Также употребляется λεν.',
+  }),
+  fixedQuestion('present-tense-actions-p84-say-truth', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσείς ', sentenceAfter: ' την αλήθεια.', hint: 'Вы говорите правду.',
+    choices: ['λέτε', 'λες', 'λέει'], correct: 'λέτε',
+    explanation: 'Εσείς соответствует λέτε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-walk-school', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' στο σχολείο με τα πόδια.', hint: 'Мы идём в школу пешком.',
+    choices: ['πάμε', 'πάει', 'πάτε'], correct: 'πάμε',
+    explanation: 'Для «мы идём» подходит πάμε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-walk-centre', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ ', sentenceAfter: ' στο κέντρο;', hint: 'Ты идёшь в центр?',
+    choices: ['πας', 'πάω', 'πάει'], correct: 'πας',
+    explanation: 'С εσύ нужна форма πας.',
+  }),
+  fixedQuestion('present-tense-actions-p84-walk-airport', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Οι επιβάτες ', sentenceAfter: ' στο αεροδρόμιο.', hint: 'Пассажиры едут в аэропорт.',
+    choices: ['πάνε', 'πάει', 'πάμε'], correct: 'πάνε',
+    explanation: 'Οι επιβάτες — несколько человек. Подходит πάνε, также говорят παν.',
+  }),
+  fixedQuestion('present-tense-actions-p84-fault-not-you', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσύ δεν ', sentenceAfter: '.', hint: 'Ты не виноват.',
+    choices: ['φταις', 'φταίω', 'φταίει'], correct: 'φταις',
+    explanation: 'При εσύ употребляется φταις.',
+  }),
+  fixedQuestion('present-tense-actions-p84-fault-us', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' για το λάθος.', hint: 'Мы виноваты в ошибке.',
+    choices: ['φταίμε', 'φταίει', 'φταίνε'], correct: 'φταίμε',
+    explanation: '«Мы виноваты» — φταίμε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-cry-baby', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Το παιδί ', sentenceAfter: '.', hint: 'Ребёнок плачет.',
+    choices: ['κλαίει', 'κλαίω', 'κλαίνε'], correct: 'κλαίει',
+    explanation: 'Один ребёнок — форма κλαίει.',
+  }),
+  fixedQuestion('present-tense-actions-p84-cry-two', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα δύο παιδιά ', sentenceAfter: '.', hint: 'Двое детей плачут.',
+    choices: ['κλαίνε', 'κλαίει', 'κλαίτε'], correct: 'κλαίνε',
+    explanation: 'Двое детей — κλαίνε. Встречается и κλαιν.',
+  }),
+  fixedQuestion('present-tense-actions-p84-open-bank', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Η τράπεζα ', sentenceAfter: ' στις οκτώ.', hint: 'Банк открывается в восемь.',
+    choices: ['ανοίγει', 'ανοίγουν', 'ανοίγετε'], correct: 'ανοίγει',
+    explanation: 'Η τράπεζα — одно учреждение, поэтому ανοίγει.',
+  }),
+  fixedQuestion('present-tense-actions-p84-open-windows', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εμείς ', sentenceAfter: ' τα παράθυρα.', hint: 'Мы открываем окна.',
+    choices: ['ανοίγουμε', 'ανοίγουν', 'ανοίγω'], correct: 'ανοίγουμε',
+    explanation: 'Действие выполняем «мы»: ανοίγουμε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-close-pharmacy', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Το φαρμακείο ', sentenceAfter: ' το βράδυ.', hint: 'Аптека закрывается вечером.',
+    choices: ['κλείνει', 'κλείνουν', 'κλείνετε'], correct: 'κλείνει',
+    explanation: 'Действие относится к одной аптеке: κλείνει.',
+  }),
+  fixedQuestion('present-tense-actions-p84-close-books', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εσείς ', sentenceAfter: ' τα βιβλία μετά το μάθημα.', hint: 'Вы закрываете книги после урока.',
+    choices: ['κλείνετε', 'κλείνουν', 'κλείνουμε'], correct: 'κλείνετε',
+    explanation: 'Действие выполняете «вы»: κλείνετε.',
+  }),
+  fixedQuestion('present-tense-actions-p84-start-film', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τι ώρα ', sentenceAfter: ' η ταινία;', hint: 'Во сколько начинается фильм?',
+    choices: ['αρχίζει', 'αρχίζουν', 'αρχίζω'], correct: 'αρχίζει',
+    explanation: 'Η ταινία — один фильм. О нём говорим αρχίζει.',
+  }),
+  fixedQuestion('present-tense-actions-p84-start-lessons', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Τα μαθήματα ', sentenceAfter: ' το πρωί.', hint: 'Уроки начинаются утром.',
+    choices: ['αρχίζουν', 'αρχίζει', 'αρχίζουμε'], correct: 'αρχίζουν',
+    explanation: 'Τα μαθήματα означает несколько уроков: αρχίζουν.',
+  }),
+  fixedQuestion('present-tense-actions-p84-finish-work', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Εγώ ', sentenceAfter: ' τη δουλειά στις πέντε.', hint: 'Я заканчиваю работу в пять.',
+    choices: ['τελειώνω', 'τελειώνει', 'τελειώνουμε'], correct: 'τελειώνω',
+    explanation: '«Я заканчиваю» — τελειώνω.',
+  }),
+  fixedQuestion('present-tense-actions-p84-finish-lesson', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Πότε ', sentenceAfter: ' το μάθημα;', hint: 'Когда заканчивается урок?',
+    choices: ['τελειώνει', 'τελειώνουν', 'τελειώνετε'], correct: 'τελειώνει',
+    explanation: 'Вопрос об одном уроке. С το μάθημα употребляется τελειώνει.',
+  }),
+  fixedQuestion('present-tense-actions-p84-study-degree', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Είμαι φοιτητής στο πανεπιστήμιο και ', sentenceAfter: ' μαθηματικά.', hint: 'Математика — моя специальность в университете.',
+    choices: ['σπουδάζω', 'γράφω', 'κλίνω'], correct: 'σπουδάζω',
+    explanation: 'Σπουδάζω называет обучение по специальности.',
+  }),
+  fixedQuestion('present-tense-actions-p84-study-notes', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Πριν από το μάθημα ', sentenceAfter: ' προσεκτικά τις σημειώσεις μου.', hint: 'Я внимательно изучаю свои записи перед уроком.',
+    choices: ['μελετάω', 'σπουδάζω', 'ανοίγω'], correct: 'μελετάω',
+    explanation: 'Μελετάω означает работать с материалом. Σπουδάζω называют обучение по специальности.',
+  }),
+  fixedQuestion('present-tense-actions-p84-read-book', 'present-tense-actions', {
+    instruction, sentenceBefore: '', sentenceAfter: ' ένα βιβλίο και δεν γράφω σ’ αυτό.', hint: 'Я читаю книгу и не пишу в ней.',
+    choices: ['Διαβάζω', 'Σπουδάζω', 'Κλείνω'], correct: 'Διαβάζω',
+    explanation: 'Διαβάζω ένα βιβλίο означает «читаю книгу».',
+  }),
+  fixedQuestion('present-tense-actions-p84-neither-breakfast', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Το πρωί δεν πίνω ', sentenceAfter: '.', hint: 'Утром я не пью ни чай, ни кофе.',
+    choices: ['ούτε τσάι ούτε καφέ', 'τσάι, αλλά πίνω καφέ', 'μόνο τσάι'], correct: 'ούτε τσάι ούτε καφέ',
+    explanation: 'Ούτε … ούτε исключает оба напитка.',
+  }),
+  fixedQuestion('present-tense-actions-p84-both-languages', 'present-tense-actions', {
+    instruction, sentenceBefore: 'Μιλάει ', sentenceAfter: '.', hint: 'Она говорит и по-французски, и по-немецки.',
+    choices: ['και γαλλικά και γερμανικά', 'μόνο γαλλικά', 'γαλλικά, αλλά όχι γερμανικά'], correct: 'και γαλλικά και γερμανικά',
+    explanation: 'Και … και включает оба языка.',
+  }),
+  fixedQuestion('days-and-parts-of-day-p84-wish-month', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Καλό ', sentenceAfter: '!', hint: 'Хорошего месяца!',
+    choices: ['μήνα', 'βράδυ', 'σαββατοκύριακο'], correct: 'μήνα',
+    explanation: 'Μήνα — форма слова «месяц» в пожелании.',
+  }),
+  fixedQuestion('days-and-parts-of-day-p84-wish-appetite', 'days-and-parts-of-day', {
+    instruction, sentenceBefore: 'Καλή ', sentenceAfter: '!', hint: 'Приятного аппетита!',
+    choices: ['όρεξη', 'εβδομάδα', 'μέρα'], correct: 'όρεξη',
+    explanation: 'Καλή όρεξη — пожелание перед едой.',
+  }),
+  fixedQuestion('object-pronouns-p84-menu-article', 'object-pronouns', {
+    instruction, sentenceBefore: 'Μου δίνετε ', sentenceAfter: ' κατάλογο, παρακαλώ;', hint: 'Дайте мне меню, пожалуйста.',
+    choices: ['τον', 'τη', 'το'], correct: 'τον',
+    explanation: 'Κατάλογος мужского рода. В просьбе он выступает предметом действия: τον κατάλογο.',
+  }),
+  fixedQuestion('object-pronouns-p84-address-article', 'object-pronouns', {
+    instruction, sentenceBefore: 'Μου δίνετε ', sentenceAfter: ' διεύθυνσή σας, παρακαλώ;', hint: 'Назовите мне ваш адрес, пожалуйста.',
+    choices: ['τη', 'τον', 'το'], correct: 'τη',
+    explanation: 'Διεύθυνση женского рода. Перед δ в этой фразе употребляем τη.',
+  }),
+  fixedQuestion('object-pronouns-p84-water-glass', 'object-pronouns', {
+    instruction, sentenceBefore: 'Μου δίνετε ', sentenceAfter: ' ποτήρι νερό, παρακαλώ;', hint: 'Дайте мне стакан воды, пожалуйста.',
+    choices: ['ένα', 'έναν', 'μία'], correct: 'ένα',
+    explanation: 'Ποτήρι среднего рода. Для одного стакана подходит ένα.',
+  }),
+  fixedQuestion('object-pronouns-p84-recipient-formal', 'object-pronouns', {
+    instruction, sentenceBefore: '', sentenceAfter: ' δίνετε τον λογαριασμό, παρακαλώ;', hint: 'Дайте нам счёт, пожалуйста.',
+    choices: ['Μας', 'Μου', 'Σας'], correct: 'Μας',
+    explanation: '«Нам» соответствует μας, «мне» — μου.',
+  }),
 ]
 
 function normalize(value: string): string {

@@ -29,3 +29,113 @@
 | κλίνω | κλίνω, κλίνεις, κλίνει, κλίνουμε, κλίνετε, κλίνουν | έκλινα, έκλινες, έκλινε, κλίναμε, κλίνατε, έκλιναν | κλίνω, κλίνεις, κλίνει, κλίνουμε, κλίνετε, κλίνουν | [Академия Афин](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BA%CE%BB%CE%AF%CE%BD%CF%89) |
 
 Спряжение сверено по основам и окончаниям, включая место ударения в формах множественного числа. `Έφταιγα` описывает состояние или прежнюю ответственность, `έφταιξα` связывает вину с отдельным случаем. [Школьная грамматика, глагол](https://ebooks.edu.gr/ebooks/v/html/8547/2334/Grammatiki-Neas-Ellinikis-Glossas_A-B-G-Gymnasiou_html-apli/index_C_06.html) · [ЛКН, κλαίω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/search.html?lq=%CE%BA%CE%BB%CE%B1%CE%AF%CF%89).
+
+## T1 и T3
+
+P82 даёт пожелания и время суток, P84 — личные формы, W37 — утвердительное и отрицательное перечисление, W38 — учёбу и просьбы. В T3 личная форма определяется подлежащим. Равноправные варианты третьего лица не конкурируют. В T1 русские подсказки различают предметы, действия и адресатов внутри темы.
+
+Сверка контекстов и форм. [τρώω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%84%CF%81%CF%8E%CF%89) · [ακούω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B1%CE%BA%CE%BF%CF%8D%CF%89) · [λέω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BB%CE%AD%CF%89) · [πηγαίνω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%80%CE%B7%CE%B3%CE%B1%CE%AF%CE%BD%CF%89) · [φταίω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%86%CF%84%CE%B1%CE%AF%CF%89) · [κλαίω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BA%CE%BB%CE%B1%CE%AF%CF%89) · [αρχίζω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%B1%CF%81%CF%87%CE%AF%CE%B6%CF%89) · [μελετώ](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BC%CE%B5%CE%BB%CE%B5%CF%84%CF%8E) · [σπουδάζω](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CF%83%CF%80%CE%BF%CF%85%CE%B4%CE%AC%CE%B6%CF%89) · [ούτε](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BF%CF%8D%CF%84%CE%B5) · [δίνω](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B4%CE%AF%CE%BD%CF%89) · [κατάλογος](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BA%CE%B1%CF%84%CE%AC%CE%BB%CE%BF%CE%B3%CE%BF%CF%82) · [διεύθυνση](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B4%CE%B9%CE%B5%CF%8D%CE%B8%CF%85%CE%BD%CF%83%CE%B7).
+
+### T1 · present-tense-actions
+
+| ID | Русская подсказка | Греческая пара |
+|---|---|---|
+| `present-tense-actions-p84-hear-children` | Мы слышим детей. | Ακούμε τα παιδιά. |
+| `present-tense-actions-p84-say-address` | Вы называете адрес. | Λέτε τη διεύθυνση. |
+| `present-tense-actions-p84-eat-honey` | Ты ешь хлеб с мёдом? | Τρως ψωμί με μέλι; |
+| `present-tense-actions-p84-fault` | Кто виноват? | Ποιος φταίει; |
+| `present-tense-actions-p84-cry` | Почему ты плачешь? | Γιατί κλαις; |
+| `present-tense-actions-p84-room-window` | Я открываю окно в комнате. | Ανοίγω το παράθυρο στο δωμάτιο. |
+| `present-tense-actions-p84-close-door` | Мы закрываем дверь. | Κλείνουμε την πόρτα. |
+| `present-tense-actions-p84-start-work` | Я начинаю работу. | Αρχίζω τη δουλειά. |
+| `present-tense-actions-p84-finish-lesson` | Урок заканчивается. | Το μάθημα τελειώνει. |
+| `present-tense-actions-p84-university` | Я изучаю математику в университете. | Σπουδάζω μαθηματικά στο πανεπιστήμιο. |
+| `present-tense-actions-p84-review-lesson` | Мы занимаемся уроками в библиотеке. | Μελετάμε τα μαθήματά μας στη βιβλιοθήκη. |
+| `present-tense-actions-p84-inflect-verb` | На уроке мы спрягаем глагол. | Στο μάθημα κλίνουμε ένα ρήμα. |
+| `present-tense-actions-p84-both-music` | Мне нравится и классическая, и современная музыка. | Μου αρέσει και η κλασική και η μοντέρνα μουσική. |
+| `present-tense-actions-p84-neither-drink` | Я не пью ни кофе, ни чай. | Δεν πίνω ούτε καφέ ούτε τσάι. |
+
+### T1 · days-and-parts-of-day
+
+| ID | Русская подсказка | Греческая пара |
+|---|---|---|
+| `days-and-parts-of-day-p84-good-week` | Хорошей недели! | Καλή εβδομάδα! |
+| `days-and-parts-of-day-p84-good-weekend` | Хороших выходных! | Καλό σαββατοκύριακο! |
+| `days-and-parts-of-day-p84-good-month` | Хорошего месяца! | Καλό μήνα! |
+| `days-and-parts-of-day-p84-enjoy-meal` | Приятного аппетита! | Καλή όρεξη! |
+| `days-and-parts-of-day-p84-pharmacy` | Аптека открывается утром. | Το φαρμακείο ανοίγει το πρωί. |
+| `days-and-parts-of-day-p84-midnight` | Мы возвращаемся домой в полночь. | Γυρίζουμε σπίτι τα μεσάνυχτα. |
+| `days-and-parts-of-day-p84-bank-monday` | В понедельник банк закрывается после полудня. | Τη Δευτέρα η τράπεζα κλείνει το απόγευμα. |
+
+### T1 · time-frequency-and-reason
+
+| ID | Русская подсказка | Греческая пара |
+|---|---|---|
+| `time-frequency-and-reason-p84-often-office` | Ты часто ходишь в банк? | Πας συχνά στην τράπεζα; |
+| `time-frequency-and-reason-p84-when-class` | Когда начинается занятие? | Πότε αρχίζει το μάθημα; |
+| `time-frequency-and-reason-p84-because-cold` | Я закрываю окно, потому что холодно. | Κλείνω το παράθυρο γιατί κάνει κρύο. |
+| `time-frequency-and-reason-p84-then-study` | Сначала мы едим, потом занимаемся. | Πρώτα τρώμε και μετά μελετάμε. |
+
+### T1 · object-pronouns
+
+| ID | Русская подсказка | Греческая пара |
+|---|---|---|
+| `object-pronouns-p84-give-menu` | Можно мне меню, пожалуйста? | Μου δίνετε τον κατάλογο, παρακαλώ; |
+| `object-pronouns-p84-give-glass` | Можно мне стакан воды, пожалуйста? | Μου δίνετε ένα ποτήρι νερό, παρακαλώ; |
+| `object-pronouns-p84-give-notebook` | Учитель даёт нам тетрадь. | Ο δάσκαλος μάς δίνει ένα τετράδιο. |
+
+### T3 · present-tense-actions
+
+| ID | Подсказка | Фраза с пропуском | Ответ и другие варианты | Разбор |
+|---|---|---|---|---|
+| `present-tense-actions-p84-eat-home` | Мы едим дома. | Εμείς ___ στο σπίτι. | **τρώμε**, τρώτε, τρώει | Εμείς означает «мы», с ним τρώμε. |
+| `present-tense-actions-p84-eat-fish` | Вы едите рыбу? | Εσείς ___ ψάρι; | **τρώτε**, τρως, τρώνε | Εσείς требует формы τρώτε. |
+| `present-tense-actions-p84-eat-honey` | Ребёнок ест хлеб с мёдом. | Το παιδί ___ ψωμί με μέλι. | **τρώει**, τρώω, τρώτε | Το παιδί — один ребёнок, поэтому τρώει. |
+| `present-tense-actions-p84-hear-bus` | Ты слышишь автобус? | Εσύ ___ το λεωφορείο; | **ακούς**, ακούω, ακούει | При обращении на «ты» нужна форма ακούς. |
+| `present-tense-actions-p84-hear-music` | Мы слышим музыку из комнаты. | Εμείς ___ μουσική από το δωμάτιο. | **ακούμε**, ακούτε, ακούνε | Εμείς соответствует ακούμε. |
+| `present-tense-actions-p84-hear-teacher` | Дети слушают учительницу. | Τα παιδιά ___ τη δασκάλα. | **ακούνε**, ακούς, ακούει | Τα παιδιά во множественном числе. Подходит ακούνε, также говорят ακούν. |
+| `present-tense-actions-p84-say-goodnight` | Я говорю «спокойной ночи». | Εγώ ___ «καληνύχτα». | **λέω**, λες, λέμε | «Я говорю» в настоящем времени — λέω. |
+| `present-tense-actions-p84-say-goodmorning` | Дети говорят «доброе утро». | Τα παιδιά ___ «καλημέρα». | **λένε**, λέει, λέμε | Для «они говорят» подходит λένε. Также употребляется λεν. |
+| `present-tense-actions-p84-say-truth` | Вы говорите правду. | Εσείς ___ την αλήθεια. | **λέτε**, λες, λέει | Εσείς соответствует λέτε. |
+| `present-tense-actions-p84-walk-school` | Мы идём в школу пешком. | Εμείς ___ στο σχολείο με τα πόδια. | **πάμε**, πάει, πάτε | Для «мы идём» подходит πάμε. |
+| `present-tense-actions-p84-walk-centre` | Ты идёшь в центр? | Εσύ ___ στο κέντρο; | **πας**, πάω, πάει | С εσύ нужна форма πας. |
+| `present-tense-actions-p84-walk-airport` | Пассажиры едут в аэропорт. | Οι επιβάτες ___ στο αεροδρόμιο. | **πάνε**, πάει, πάμε | Οι επιβάτες — несколько человек. Подходит πάνε, также говорят παν. |
+| `present-tense-actions-p84-fault-not-you` | Ты не виноват. | Εσύ δεν ___. | **φταις**, φταίω, φταίει | При εσύ употребляется φταις. |
+| `present-tense-actions-p84-fault-us` | Мы виноваты в ошибке. | Εμείς ___ για το λάθος. | **φταίμε**, φταίει, φταίνε | «Мы виноваты» — φταίμε. |
+| `present-tense-actions-p84-cry-baby` | Ребёнок плачет. | Το παιδί ___. | **κλαίει**, κλαίω, κλαίνε | Один ребёнок — форма κλαίει. |
+| `present-tense-actions-p84-cry-two` | Двое детей плачут. | Τα δύο παιδιά ___. | **κλαίνε**, κλαίει, κλαίτε | Двое детей — κλαίνε. Встречается и κλαιν. |
+| `present-tense-actions-p84-open-bank` | Банк открывается в восемь. | Η τράπεζα ___ στις οκτώ. | **ανοίγει**, ανοίγουν, ανοίγετε | Η τράπεζα — одно учреждение, поэтому ανοίγει. |
+| `present-tense-actions-p84-open-windows` | Мы открываем окна. | Εμείς ___ τα παράθυρα. | **ανοίγουμε**, ανοίγουν, ανοίγω | Действие выполняем «мы»: ανοίγουμε. |
+| `present-tense-actions-p84-close-pharmacy` | Аптека закрывается вечером. | Το φαρμακείο ___ το βράδυ. | **κλείνει**, κλείνουν, κλείνετε | Действие относится к одной аптеке: κλείνει. |
+| `present-tense-actions-p84-close-books` | Вы закрываете книги после урока. | Εσείς ___ τα βιβλία μετά το μάθημα. | **κλείνετε**, κλείνουν, κλείνουμε | Действие выполняете «вы»: κλείνετε. |
+| `present-tense-actions-p84-start-film` | Во сколько начинается фильм? | Τι ώρα ___ η ταινία; | **αρχίζει**, αρχίζουν, αρχίζω | Η ταινία — один фильм. О нём говорим αρχίζει. |
+| `present-tense-actions-p84-start-lessons` | Уроки начинаются утром. | Τα μαθήματα ___ το πρωί. | **αρχίζουν**, αρχίζει, αρχίζουμε | Τα μαθήματα означает несколько уроков: αρχίζουν. |
+| `present-tense-actions-p84-finish-work` | Я заканчиваю работу в пять. | Εγώ ___ τη δουλειά στις πέντε. | **τελειώνω**, τελειώνει, τελειώνουμε | «Я заканчиваю» — τελειώνω. |
+| `present-tense-actions-p84-finish-lesson` | Когда заканчивается урок? | Πότε ___ το μάθημα; | **τελειώνει**, τελειώνουν, τελειώνετε | Вопрос об одном уроке. С το μάθημα употребляется τελειώνει. |
+| `present-tense-actions-p84-study-degree` | Математика — моя специальность в университете. | Είμαι φοιτητής στο πανεπιστήμιο και ___ μαθηματικά. | **σπουδάζω**, γράφω, κλίνω | Σπουδάζω называет обучение по специальности. |
+| `present-tense-actions-p84-study-notes` | Я внимательно изучаю свои записи перед уроком. | Πριν από το μάθημα ___ προσεκτικά τις σημειώσεις μου. | **μελετάω**, σπουδάζω, ανοίγω | Μελετάω означает работать с материалом. Σπουδάζω называют обучение по специальности. |
+| `present-tense-actions-p84-read-book` | Я читаю книгу и не пишу в ней. | ___ ένα βιβλίο και δεν γράφω σ’ αυτό. | **Διαβάζω**, Σπουδάζω, Κλείνω | Διαβάζω ένα βιβλίο означает «читаю книгу». |
+| `present-tense-actions-p84-neither-breakfast` | Утром я не пью ни чай, ни кофе. | Το πρωί δεν πίνω ___. | **ούτε τσάι ούτε καφέ**, τσάι, αλλά πίνω καφέ, μόνο τσάι | Ούτε … ούτε исключает оба напитка. |
+| `present-tense-actions-p84-both-languages` | Она говорит и по-французски, и по-немецки. | Μιλάει ___. | **και γαλλικά και γερμανικά**, μόνο γαλλικά, γαλλικά, αλλά όχι γερμανικά | Και … και включает оба языка. |
+
+### T3 · days-and-parts-of-day
+
+| ID | Подсказка | Фраза с пропуском | Ответ и другие варианты | Разбор |
+|---|---|---|---|---|
+| `days-and-parts-of-day-p84-wish-month` | Хорошего месяца! | Καλό ___! | **μήνα**, βράδυ, σαββατοκύριακο | Μήνα — форма слова «месяц» в пожелании. |
+| `days-and-parts-of-day-p84-wish-appetite` | Приятного аппетита! | Καλή ___! | **όρεξη**, εβδομάδα, μέρα | Καλή όρεξη — пожелание перед едой. |
+
+### T3 · object-pronouns
+
+| ID | Подсказка | Фраза с пропуском | Ответ и другие варианты | Разбор |
+|---|---|---|---|---|
+| `object-pronouns-p84-menu-article` | Дайте мне меню, пожалуйста. | Μου δίνετε ___ κατάλογο, παρακαλώ; | **τον**, τη, το | Κατάλογος мужского рода. В просьбе он выступает предметом действия: τον κατάλογο. |
+| `object-pronouns-p84-address-article` | Назовите мне ваш адрес, пожалуйста. | Μου δίνετε ___ διεύθυνσή σας, παρακαλώ; | **τη**, τον, το | Διεύθυνση женского рода. Перед δ в этой фразе употребляем τη. |
+| `object-pronouns-p84-water-glass` | Дайте мне стакан воды, пожалуйста. | Μου δίνετε ___ ποτήρι νερό, παρακαλώ; | **ένα**, έναν, μία | Ποτήρι среднего рода. Для одного стакана подходит ένα. |
+| `object-pronouns-p84-recipient-formal` | Дайте нам счёт, пожалуйста. | ___ δίνετε τον λογαριασμό, παρακαλώ; | **Μας**, Μου, Σας | «Нам» соответствует μας, «мне» — μου. |
+
+## Остальные пополнения
+
+- [T6: шесть диалогов уровня A1](t6-content-audit.md#p84w39--шесть-новых-диалогов). Две реплики в каждом задании исключаются по контексту.
+- [T7: четыре текста, двенадцать вопросов](t7-content-audit.md#p84w39--четыре-новых-текста). Проверены все пары вопросов, приведены переводы и подтверждающие фразы.
+- [T10: восемь существительных](t10-content-audit.md#p84w39--восемь-проверенных-существительных). Источники и проверенные артикли указаны для каждого слова.

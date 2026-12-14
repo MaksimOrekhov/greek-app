@@ -55,14 +55,14 @@ test('trainer progress uses position and separate errors with actual session len
 const reviewedBanks = [
   ['src/data/trainers/generation/fillGapContent.ts', 'd1b4bd00c34dbf3483a67d107466ea409f54d172f30f34c88a56b5aa150b39d4'],
   ['src/data/trainers/generation/verifiedContent.ts', '8d5458f7a8db86ab421bace050e0f3d4c001f6c73625ae9fd76bbe44802ac966'],
-  ['src/data/trainers/pairSets.ts', '0420100eb97f0db36dbecdb7e4ebfcf5f301463cc53164ef70648e2f55e13544'],
+  ['src/data/trainers/pairSets.ts', 'a2d701b02938c3b08e1facea7c4f48aecd7d7798e7d0873460d44a7adaa2e572'],
   ['src/data/trainers/multiSelectQuestions.ts', 'd9d09cb0909c0c9062115dddd07639fcc9262a9ec8d9f0c75ce81e55ba38e2cf'],
-  ['src/data/trainers/fillGapQuestions.ts', 'c06af2cac379aa2769da00c97ae3abacd2ac381a9feba6c51f18844a99411b98'],
+  ['src/data/trainers/fillGapQuestions.ts', 'fff9bd57053733dfbb06769ab51b349297a62722cbe430a62e70618f9150ef27'],
   ['src/data/trainers/orderItemsQuestions.ts', '726bedbe8044f6fd7211942b986e846be727e520eced649c53bc70a124543c73'],
   ['src/data/trainers/orderItemsContent.ts', '165eb6fee0b583de939ac70770ed64808df8df95a2bd131cb5e268f2cc4574bf'],
-  ['src/data/trainers/dialogueQuestions.ts', '39ca6ab748258fd2a01a9d89271686b2e776b31b2f7e5f01ce9935a0f6586795'],
-  ['src/data/trainers/readingTexts.ts', '960d7cf7990b64a922dd3120c1e98344229107c74d60302c37d328fef8c3803b'],
-  ['src/data/trainers/verifiedArticleNouns.ts', '6203f0293aab8438944df10df80afd2476a7b12a112a332456628a20e079d6c0'],
+  ['src/data/trainers/dialogueQuestions.ts', '2a50577fc37e108eba63ee14b7b30fa8b757453587de9382ef5b514d5f21391d'],
+  ['src/data/trainers/readingTexts.ts', '3d30e7bb0083bf98eef3eff2b567aee2806e1d892cc1912a5a0acab3fda6d53a'],
+  ['src/data/trainers/verifiedArticleNouns.ts', 'b83591ece800e92fc5d0f2f188d9c38dfb5691282321104a1e7554ec3a60c348'],
   ['src/data/words.ts', '43536c1c7ba60469a49a5459b99e623192a831450cc98993a560d7676d121891'],
 ] as const
 

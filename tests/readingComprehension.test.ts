@@ -50,10 +50,10 @@ class MemoryStorage implements ReadingHistoryStorage {
 
 test('T7 bank matches its reviewed counts and keeps evidence inside each passage', () => {
   assert.equal(readingTexts.length, READING_TEXT_COUNT)
-  assert.equal(READING_TEXT_COUNT, 30)
-  assert.equal(readingTexts.filter((text) => text.level === 'A1').length, 16)
+  assert.equal(READING_TEXT_COUNT, 34)
+  assert.equal(readingTexts.filter((text) => text.level === 'A1').length, 20)
   assert.equal(readingTexts.filter((text) => text.level === 'A2').length, 14)
-  assert.equal(readingTexts.flatMap((text) => text.questions).length, 90)
+  assert.equal(readingTexts.flatMap((text) => text.questions).length, 102)
   assert.ok(readingTexts.filter((text) => text.level === 'A1').length >= 8)
   assert.ok(readingTexts.filter((text) => text.level === 'A2').length >= 9)
   assert.equal(new Set(readingTexts.map((text) => text.id)).size, READING_TEXT_COUNT)
@@ -255,7 +255,7 @@ test('T7.1 targeted content corrections keep questions independent and evidence 
     'cause-effect': 14,
     purpose: 4,
     sequence: 6,
-    'specific-information': 66,
+    'specific-information': 78,
   })
 })
 
@@ -530,7 +530,7 @@ test('T7 history is versioned, bounded, reconciles removed content, and tolerate
   assert.doesNotThrow(() => createReadingSession(readingTexts, seeded(5), emptyReadingHistory()))
 })
 
-test('100 fixed seeds and eighteen history-backed sessions cover the bank without within-session repeats', () => {
+test('100 fixed seeds and twenty-five history-backed sessions cover the bank without within-session repeats', () => {
   for (let seed = 0; seed < 100; seed += 1) {
     const session = createReadingSession(readingTexts, seeded(seed + 1000))
     assert.equal(new Set(session.rounds.map((round) => round.text.id)).size, 5)
@@ -544,7 +544,7 @@ test('100 fixed seeds and eighteen history-backed sessions cover the bank withou
   let repeatsInsideSession = 0
   const levelCoverage = new Set<string>()
   const genreCoverage = new Set<string>()
-  for (let launch = 0; launch < 18; launch += 1) {
+  for (let launch = 0; launch < 25; launch += 1) {
     let session = createReadingSession(readingTexts, random, history)
     const selectedTextIds = session.rounds.map((round) => round.text.id)
     repeatsInsideSession += selectedTextIds.length - new Set(selectedTextIds).size
@@ -569,7 +569,7 @@ test('100 fixed seeds and eighteen history-backed sessions cover the bank withou
   assert.deepEqual(levelCoverage, new Set(['A1', 'A2']))
   assert.equal(genreCoverage.size, Object.keys(readingGenreLabels).length)
   assert.equal(repeatsInsideSession, 0)
-  assert.equal([...textOccurrences.values()].reduce((sum, count) => sum + count - 1, 0), 90 - READING_TEXT_COUNT)
+  assert.equal([...textOccurrences.values()].reduce((sum, count) => sum + count - 1, 0), 125 - READING_TEXT_COUNT)
 })
 
 test('history rotation covers the full text bank within ten sessions across 100 fixed seeds', () => {

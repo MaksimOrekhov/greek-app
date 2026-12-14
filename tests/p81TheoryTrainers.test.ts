@@ -31,7 +31,9 @@ const audit = readFileSync('docs/p81-w35-theory-trainers-audit.md', 'utf8')
 const newGaps = trainerFillGapQuestions.filter(({ id }) => id.includes('-p81-'))
 const oldDialogues = dialogueQuestions.slice(0, 53)
 const oldTexts = readingTexts.slice(0, 25)
-const newTexts = readingTexts.slice(25)
+const newTexts = readingTexts.slice(25, 30)
+const p84Texts = readingTexts.slice(30)
+const p84Dialogues = dialogueQuestions.slice(61)
 
 function seeded(seed: number) {
   let state = seed
@@ -57,10 +59,12 @@ function reviewedRows(section: string, columns: number) {
 }
 
 test('P81 keeps all original expanded-bank records exactly as at ba60d15', () => {
-  const priorPairs = Object.fromEntries(Object.entries(trainerPairSets).filter(([id]) => !topics.some(topic => topic === id)))
+  const priorPairs = Object.fromEntries(Object.entries(trainerPairSets)
+    .filter(([id]) => !topics.some(topic => topic === id))
+    .map(([id, set]) => [id, { ...set, pairs: set.pairs.filter(pair => !pair.id.includes('-p84-')) }]))
   const checks = [
     [priorPairs, '5d4a1c317f8ee6c4d5056dcd0cd7d3b58ac26ba7a1f719ed725d04a6d331516b'],
-    [trainerFillGapQuestions.filter(({ id }) => !id.includes('-p81-')), 'd9cbface66d1360b214eaefa724ca0f46a64c51228c2a8a4befa058e7922a9f2'],
+    [trainerFillGapQuestions.filter(({ id }) => !/-p(?:81|84)-/.test(id)), 'd9cbface66d1360b214eaefa724ca0f46a64c51228c2a8a4befa058e7922a9f2'],
     [oldDialogues, 'deb8b925eb401276e0b0d92df333ffa7352f4ccb9642dfe73bd1c8f8e4722f2b'],
     [oldTexts, '3cdb1dd303e1e08ca1c63f7b17a12a8c14c2f139ba0f51e310b9bc312b6fc930'],
     [verifiedArticleNounRecords.slice(0, 208), '33322581d1de310ac92760e749c7838e0074daf13cea7ba0dad0da5347b8e593'],
@@ -122,7 +126,7 @@ test('P81 theory renders the separately checked noun forms and resolves both add
 
 test('P81 T1 and T3 match the reviewed bilingual audit with no duplicate signals or competing variants', () => {
   const pairReference = reviewedRows('Поэлементная проверка T1', 3)
-  const pairs = topics.flatMap(topic => trainerPairSets[topic]!.pairs)
+  const pairs = topics.flatMap(topic => trainerPairSets[topic]!.pairs.filter(({ id }) => !id.includes('-p84-')))
   assert.equal(pairReference.length, 62)
   assert.deepEqual(pairs.map(({ id, answer, prompt }) => [id, answer, prompt]), pairReference)
   for (const topic of topics) {
@@ -221,10 +225,10 @@ test('P81 T6 situations have eight unique intents and one reviewed reply each', 
     'weekend-company': 'Ωραία, τότε έρχομαι κι εγώ.',
     'stay-by-sea': 'Μπορούμε να πάμε μια βόλτα δίπλα στη θάλασσα.',
   }
-  const added = dialogueQuestions.slice(53)
+  const added = dialogueQuestions.slice(53, 61)
   assert.equal(added.length, 8)
-  assert.equal(new Set(dialogueQuestions.map(dialogueExactQuestionSignature)).size, 61)
-  assert.deepEqual(['A1', 'A2'].map(level => dialogueQuestions.filter(q => q.level === level).length), [30, 31])
+  assert.equal(new Set(dialogueQuestions.map(dialogueExactQuestionSignature)).size, 67)
+  assert.deepEqual(['A1', 'A2'].map(level => dialogueQuestions.filter(q => q.level === level).length), [36, 31])
   assert.equal(added.find(({ id }) => id === 'd-p81-weekend-company')?.level, 'A2')
   const phone = added.find(({ id }) => id === 'd-p81-phone-for-sister')!
   assert.equal(phone.explanation,
@@ -249,12 +253,12 @@ test('P81 T7 facts have disjoint evidence and all three question combinations oc
   }
   const { genreId, ...call } = newTexts.find(({ id }) => id === 'r-p81-call-after-class')!
   assert.equal(genreId, 'daily-story')
-  assert.equal(readingTexts.filter(text => text.genreId === 'daily-story').length, 11)
-  assert.equal(readingTexts.filter(text => text.genreId === 'message').length, 4)
+  assert.equal(readingTexts.slice(0, 30).filter(text => text.genreId === 'daily-story').length, 11)
+  assert.equal(readingTexts.slice(0, 30).filter(text => text.genreId === 'message').length, 4)
   // Reviewed PR head, excluding the corrected genre.
   assert.equal(createHash('sha256').update(JSON.stringify(call)).digest('hex'),
     '450b8719b665d1e38e420fcc4e8aa1c7aa71d6ae6f8b8a5bf70192ed8fb062cf')
-  const seenHistory = { version: 1 as const, recentTextIds: oldTexts.map(({ id }) => id), recentQuestionIds: [] }
+  const seenHistory = { version: 1 as const, recentTextIds: [...oldTexts, ...p84Texts].map(({ id }) => id), recentQuestionIds: [] }
   for (const text of newTexts) {
     const answers = facts[text.id.slice('r-p81-'.length) as keyof typeof facts]
     assert.ok(answers, text.id)
@@ -280,14 +284,14 @@ test('P81 T7 facts have disjoint evidence and all three question combinations oc
 test('P81 rotations load prior stored T6–T7 histories and T10 completion and mistakes', () => {
   const random = seeded(81)
   const saved = <T>(history: T) => ({ getItem: () => JSON.stringify(history), setItem: () => {} })
-  const dialogue = rememberDialogueQuestions(emptyDialogueQuestionHistory(), oldDialogues)
+  const dialogue = rememberDialogueQuestions(emptyDialogueQuestionHistory(), [...oldDialogues, ...p84Dialogues])
   const loadedDialogues = loadDialogueQuestionHistory(dialogueQuestions, saved(dialogue))
   assert.deepEqual(loadedDialogues, dialogue)
   const questions = createDialogueSession(dialogueQuestions, random, loadedDialogues).rounds.flatMap(round => round.questions)
   assert.equal(questions.filter(({ question }) => question.id.startsWith('d-p81-')).length, 8)
 
   const reading = {
-    version: 1, recentTextIds: oldTexts.map(({ id }) => id),
+    version: 1, recentTextIds: [...oldTexts, ...p84Texts].map(({ id }) => id),
     recentQuestionIds: oldTexts.flatMap(text => text.questions.map(({ id }) => id)),
   }
   const loadedTexts = loadReadingHistory(readingTexts, saved(reading))
@@ -310,5 +314,5 @@ test('P81 rotations load prior stored T6–T7 histories and T10 completion and m
       history = recordArticleGenderAnswer(history, noun.wordId, true, articleGenderNouns, { random })
     }
   }
-  assert.equal(seen.size, 16)
+  assert.equal(seen.size, 24)
 })

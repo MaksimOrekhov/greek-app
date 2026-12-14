@@ -249,6 +249,14 @@ export const verifiedArticleNounRecords: readonly VerifiedArticleNoun[] = [
   { wordId: 'καλαμάρι', article: 'το', sourceUrl: sourceUrl('καλαμάρι'), noteRu: 'Кальмар. У одноимённого слова «чернильница» тот же род.' },
   { wordId: 'χταπόδι', article: 'το', sourceUrl: academySourceUrl('χταπόδι'), noteRu: 'Осьминог.' },
   { wordId: 'όνομα', article: 'το', sourceUrl: academySourceUrl('όνομα'), noteRu: 'Имя.' },
+  { wordId: 'όρεξη', article: 'η', sourceUrl: academySourceUrl('όρεξη'), noteRu: 'Аппетит.' },
+  { wordId: 'τέταρτο', article: 'το', sourceUrl: academySourceUrl('τέταρτο'), noteRu: 'Четверть часа.' },
+  { wordId: 'μητρόπολη', article: 'η', sourceUrl: academySourceUrl('μητρόπολη'), noteRu: 'Кафедральный собор. В словарном значении относится к существительному женского рода.' },
+  { wordId: 'όπερα', article: 'η', sourceUrl: academySourceUrl('όπερα'), noteRu: 'Опера.' },
+  { wordId: 'διεύθυνση', article: 'η', sourceUrl: academySourceUrl('διεύθυνση'), noteRu: 'Адрес.' },
+  { wordId: 'κατάλογος', article: 'ο', sourceUrl: academySourceUrl('κατάλογος'), noteRu: 'Список, каталог или меню.' },
+  { wordId: 'τόνος', article: 'ο', sourceUrl: academySourceUrl('τόνος'), noteRu: 'Ударение или знак ударения.' },
+  { wordId: 'μέλι', article: 'το', sourceUrl: academySourceUrl('μέλι'), noteRu: 'Мёд.' },
 ]
 
 const dictionaryWords = new Map(words.map((word) => [word.greek, word]))

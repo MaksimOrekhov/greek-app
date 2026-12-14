@@ -31,7 +31,7 @@ test('P73/W34 T1 pairs match all 72 full bilingual references', () => {
   let checked = 0
   for (const [topic, reference] of Object.entries(p73PairReference)) {
     const expected = referenceRows(reference).map(([suffix, prompt, answer]) => ({ id: topic + '-' + suffix, prompt, answer }))
-    const actual = trainerPairSets[topic]!.pairs.filter(({ id }) => topic !== 'object-pronouns' || id.startsWith('object-pronouns-p73-'))
+    const actual = trainerPairSets[topic]!.pairs.filter(({ id }) => !id.includes('-p84-') && (topic !== 'object-pronouns' || id.startsWith('object-pronouns-p73-')))
     assert.deepEqual([...actual].sort((a, b) => a.id.localeCompare(b.id)), expected.sort((a, b) => a.id.localeCompare(b.id)), topic)
     checked += expected.length
   }
@@ -43,7 +43,7 @@ test('P73/W34 T3 matches all 116 reviewed sentences, translations and rejected o
   let checked = 0
   for (const [topic, reference] of Object.entries(p73GapReference)) {
     const rows = referenceRows(reference)
-    const entries = trainerFillGapQuestions.filter(({ topicId, id }) => topicId === topic && !id.includes('-p81-') && (topic !== 'object-pronouns' || id.startsWith('object-pronouns-p73-')))
+    const entries = trainerFillGapQuestions.filter(({ topicId, id }) => topicId === topic && !/-p(?:81|84)-/.test(id) && (topic !== 'object-pronouns' || id.startsWith('object-pronouns-p73-')))
     assert.deepEqual(entries.map(({ id }) => id).sort(), rows.map(([suffix]) => topic + '-' + suffix).sort(), topic)
     assert.equal(new Set(entries.map(({ hint }) => hint)).size, entries.length, topic)
     for (const [suffix, russian, greek, correct, rejected] of rows) {
@@ -118,7 +118,9 @@ for (const [topic, reference] of Object.entries(p73GapReference)) {
     assert.deepEqual(generatedFillGapTemplates(topic), [])
     const pairs = trainerPairSets[topic]!.pairs
     const expectedTotal = referenceRows(reference).length + (topic === 'object-pronouns' ? 26 : topic === 'present-tense-actions' ? 10 : 0)
-    assert.equal(pairs.length, topic === 'object-pronouns' ? 24 : 16)
+    const newPairCounts: Readonly<Record<string, number>> = { 'present-tense-actions': 14, 'days-and-parts-of-day': 7, 'object-pronouns': 3 }
+    const newGapCounts: Readonly<Record<string, number>> = { 'present-tense-actions': 29, 'days-and-parts-of-day': 2, 'object-pronouns': 4 }
+    assert.equal(pairs.length, (topic === 'object-pronouns' ? 24 : 16) + (newPairCounts[topic] ?? 0))
     assert.equal(uniqueTexts(pairs.map(({ prompt }) => prompt)), pairs.length)
     assert.equal(uniqueTexts(pairs.map(({ answer }) => answer)), pairs.length)
 
@@ -165,6 +167,6 @@ for (const [topic, reference] of Object.entries(p73GapReference)) {
       assert.ok(restartedGaps.rounds.every(({ questions }) => questions.every(({ selectedOptionId }) => selectedOptionId === null)))
     }
     assert.equal(seenPairs.size, pairs.length)
-    assert.equal(seenQuestions.size, expectedTotal)
+    assert.equal(seenQuestions.size, expectedTotal + (newGapCounts[topic] ?? 0))
   })
 }

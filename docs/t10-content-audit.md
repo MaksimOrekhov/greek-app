@@ -279,3 +279,18 @@
 | καλαμάρι | кальмар | το | [Словарная запись](https://www.greek-language.gr/greekLang/modern_greek/tools/lexica/triantafyllides/search.html?lq=%CE%BA%CE%B1%CE%BB%CE%B1%CE%BC%CE%AC%CF%81%CE%B9). Кальмар. У одноимённого слова «чернильница» тот же род. |
 | χταπόδι | осьминог | το | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%87%CF%84%CE%B1%CF%80%CF%8C%CE%B4%CE%B9). Осьминог. |
 | όνομα | имя / название | το | [Словарная запись](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%8C%CE%BD%CE%BF%CE%BC%CE%B1). Имя. |
+
+## P84/W39 · восемь проверенных существительных
+
+| Слово | Значение | Артикль | Источник |
+|---|---|---|---|
+| όρεξη | Аппетит. | η | [όρεξη](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%8C%CF%81%CE%B5%CE%BE%CE%B7) |
+| τέταρτο | Четверть часа. | το | [τέταρτο](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%84%CE%AD%CF%84%CE%B1%CF%81%CF%84%CE%BF) |
+| μητρόπολη | Кафедральный собор. В словарном значении относится к существительному женского рода. | η | [μητρόπολη](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BC%CE%B7%CF%84%CF%81%CF%8C%CF%80%CE%BF%CE%BB%CE%B7) |
+| όπερα | Опера. | η | [όπερα](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%8C%CF%80%CE%B5%CF%81%CE%B1) |
+| διεύθυνση | Адрес. | η | [διεύθυνση](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%B4%CE%B9%CE%B5%CF%8D%CE%B8%CF%85%CE%BD%CF%83%CE%B7) |
+| κατάλογος | Список, каталог или меню. | ο | [κατάλογος](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BA%CE%B1%CF%84%CE%AC%CE%BB%CE%BF%CE%B3%CE%BF%CF%82) |
+| τόνος | Ударение или знак ударения. | ο | [τόνος](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CF%84%CF%8C%CE%BD%CE%BF%CF%82) |
+| μέλι | Мёд. | το | [μέλι](https://christikolexiko.academyofathens.gr/index.php/anazitisi?st=%CE%BC%CE%AD%CE%BB%CE%B9) |
+
+`μεσάνυχτα` употребляется во множественном числе и оставлено за рамками действующей механики единственного числа. Всего 232 подтверждённых записи.
