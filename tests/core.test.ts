@@ -644,7 +644,8 @@ test('P73/W34 preserves all 508 keys and adds reviewed vocabulary with examples 
     russian: 'Мы едем на автобусе в центр.',
   })
 
-  for (const alternative of ['πάω', 'ημέρα', 'πάνω', 'σούπερ-μάρκετ', 'τηγανητή', ...Object.values(p73PresentAlternatives).map(([lemma]) => lemma)]) {
+  assert.ok(!words.slice(0, 587).some(({ greek }) => greek === 'πάω'))
+  for (const alternative of ['ημέρα', 'πάνω', 'σούπερ-μάρκετ', 'τηγανητή', ...Object.values(p73PresentAlternatives).map(([lemma]) => lemma)]) {
     assert.ok(!byWord.has(alternative), alternative)
   }
 })
@@ -676,9 +677,24 @@ test('P73/W34 preserves the 34 previous verb keys and matches reviewed paradigms
   assert.ok(!verbs.some((verb) => verb.lemma === 'πάω' || verb.lemma === 'έλα'))
 })
 
+const p84AppendedExamples = new Map([
+  ['πού', { greek: 'Πού πας;', transliteration: 'пу́ пас?', russian: 'Куда ты идёшь?' }],
+  ['ακριβώς', { greek: 'Το τρένο φεύγει στις έξι ακριβώς.', transliteration: 'то трэ́но фэ́вйи стис э́кси акриво́с', russian: 'Поезд отправляется ровно в шесть.' }],
+  ['ώρα', { greek: 'Τι ώρα φεύγει το λεωφορείο;', transliteration: 'ти о́ра фэ́вйи то лэофори́о?', russian: 'Во сколько отправляется автобус?' }],
+  ['λεπτό', { greek: 'Το λεωφορείο φεύγει σε πέντε λεπτά.', transliteration: 'то лэофори́о фэ́вйи сэ пэ́ндэ лэпта́', russian: 'Автобус отправляется через пять минут.' }],
+  ['λέω', { greek: 'Λέω «καλημέρα» στη φίλη μου.', transliteration: 'лэ́о калимэ́ра сти фи́ли му', russian: 'Я говорю подруге «доброе утро».' }],
+  ['παρακαλώ', { greek: '— Ευχαριστώ πολύ! — Παρακαλώ!', transliteration: 'эфхаристо́ поли́ — паракало́', russian: '— Большое спасибо! — Не за что!' }],
+])
+
+function wordBeforeP84(word: (typeof words)[number]) {
+  if (!p84AppendedExamples.has(word.greek)) return word
+  assert.deepEqual(word.examples.at(-1), p84AppendedExamples.get(word.greek), word.greek)
+  return { ...word, russian: word.greek === 'πού' ? 'где?' : word.russian, examples: word.examples.slice(0, -1) }
+}
+
 test('P81/W35 preserves previous word order and contents and adds the reviewed cards', () => {
   const previous = words.slice(0, 587)
-  const previousWords = previous.filter(({ greek }) => greek !== 'μπάνιο')
+  const previousWords = previous.filter(({ greek }) => greek !== 'μπάνιο').map(wordBeforeP84)
   assert.equal(createHash('sha256').update(JSON.stringify(previous.map(({ greek }) => greek))).digest('hex'),
     '0e95d4a75682083501dbaf4218accce0cf6428abea9dc2aa5770a377c2e30b6b')
   assert.equal(createHash('sha256').update(JSON.stringify(previousWords)).digest('hex'),
@@ -691,7 +707,7 @@ test('P81/W35 preserves previous word order and contents and adds the reviewed c
     'παρέα', 'τρώω', 'φρέσκος', 'καλαμάρι', 'χταπόδι', 'ψητός', 'βόλτα', 'βάρκα', 'ακούω',
     'κάπου κάπου', 'γυρίζω', 'γενέθλια', 'όνομα', 'ταξιδεύω', 'μπάλα',
   ]
-  const added = words.slice(previous.length)
+  const added = words.slice(previous.length, 628)
   assert.deepEqual(added.map(({ greek }) => greek), reviewedKeys)
   assert.deepEqual(validateVocabularyData(), [])
   const existingCategories = new Set(previous.map(({ category }) => category))
@@ -763,4 +779,81 @@ test('P81/W35 presents verb variants in examples and tags adjectival and pronomi
   assert.equal(whole.category, 'Количество')
   assert.deepEqual(whole.partOfSpeech, ['adjective', 'pronoun'])
   assert.deepEqual(whole.examples[1], { greek: 'Όλα είναι έτοιμα.', transliteration: 'о́ла и́нэ э́тима', russian: 'Всё готово.' })
+})
+
+test('P84/W39 appends reviewed vocabulary and preserves the existing word bank', () => {
+  const previous = words.slice(0, 628)
+  assert.equal(createHash('sha256').update(JSON.stringify(previous.map(wordBeforeP84))).digest('hex'),
+    'f9169dd17cfd5f80c9e142fec1e386db457065f2ab3e2add3050389d967fba6a')
+  assert.equal(words.length, 664)
+  assert.deepEqual(validateVocabularyData(), [])
+
+  const added = words.slice(previous.length)
+  assert.deepEqual(added.map(({ greek }) => greek), [
+    'επίσης', 'όρεξη', 'Καλή εβδομάδα!', 'Καλό σαββατοκύριακο!', 'Καλό μήνα!', 'Καλή όρεξη!',
+    'Τι ώρα είναι;', 'παρά', 'τέταρτο', 'ανοίγω', 'κλείνω', 'αρχίζω', 'τελειώνω', 'π.μ.', 'μ.μ.',
+    'πεντέμισι', 'μεσάνυχτα', 'πάω', 'φταίω', 'συχνά', 'κλαίω', 'κλασικός', 'μοντέρνος', 'μητρόπολη',
+    'όπερα', 'ή', 'Μου δίνετε …, παρακαλώ;', 'παγωμένος', 'διεύθυνση', 'κατάλογος', 'τόνος',
+    'Για πού;', 'Πόσο κάνουν;', 'κλίνω', 'μέλι', 'γεια σας',
+  ])
+
+  const existingCategories = new Set(previous.map(({ category }) => category))
+  const oneExample = new Set([
+    'Καλή εβδομάδα!', 'Καλό σαββατοκύριακο!', 'Καλό μήνα!', 'Καλή όρεξη!',
+    'Τι ώρα είναι;', 'π.μ.', 'μ.μ.', 'Για πού;', 'Πόσο κάνουν;',
+  ])
+  const pairIds = new Set(adaptWordsToTrainerPairs(words).map(({ id }) => id))
+  for (const card of added) {
+    assert.equal(card.greek, card.greek.normalize('NFC'))
+    assert.ok(existingCategories.has(card.category), card.greek)
+    assert.ok(pairIds.has('dictionary:' + card.greek), card.greek)
+    assert.match(card.russian, /\p{Script=Cyrillic}/u)
+    assert.match(card.transliteration, /\p{Script=Cyrillic}/u)
+    assert.equal(card.examples.length, oneExample.has(card.greek) ? 1 : 2, card.greek)
+    for (const example of card.examples) {
+      assert.match(example.greek, /\p{Script=Greek}/u)
+      assert.match(example.russian, /\p{Script=Cyrillic}/u)
+      assert.match(example.transliteration, /\p{Script=Cyrillic}/u)
+    }
+  }
+
+  const byGreek = new Map(words.map(card => [card.greek, card]))
+  assert.equal(byGreek.get('πού')?.russian, 'где? / куда?')
+  assert.deepEqual(byGreek.get('τέταρτο')?.partOfSpeech, ['noun'])
+  assert.deepEqual(byGreek.get('τέταρτος')?.partOfSpeech, ['numeral'])
+  assert.deepEqual(byGreek.get('παρά')?.partOfSpeech, ['preposition'])
+  assert.deepEqual(byGreek.get('ή')?.partOfSpeech, ['conjunction'])
+  assert.match(byGreek.get('μεσάνυχτα')?.examples[0]?.greek ?? '', /τα μεσάνυχτα/u)
+  assert.equal(byGreek.get('π.μ.')?.transliteration, 'про мэсимври́ас')
+  assert.equal(byGreek.get('μ.μ.')?.transliteration, 'мэта́ мэсимври́ан')
+  assert.notEqual(byGreek.get('πότε')?.russian, byGreek.get('ποτέ')?.russian)
+})
+
+test('P84/W39 distinguishes canonical key duplicates from spelling review candidates', () => {
+  const keys = words.map(({ greek }) => greek)
+  const canonicalKey = (key: string) => key.normalize('NFC')
+  const formattingKey = (key: string) => canonicalKey(key).toLocaleLowerCase('el').replace(/[\p{P}\s]/gu, '')
+  const unmarkedKey = (key: string) => formattingKey(key).normalize('NFD').replace(/\p{M}/gu, '')
+  const collisions = (keys: string[], keyOf: (key: string) => string) =>
+    [...Map.groupBy(keys, keyOf).values()].filter(group => group.length > 1)
+
+  assert.deepEqual(collisions(keys, canonicalKey), [])
+  assert.deepEqual(collisions(keys, formattingKey), [])
+  // Changes to the reviewed list require checking meaning, not changing the keys.
+  assert.deepEqual(collisions(keys, unmarkedKey), [['πότε', 'ποτέ']])
+
+  const distinctWords = [['πότε', 'ποτέ'], ['πού', 'που'], ['ή', 'η'], ['παϊδάκι', 'παιδάκι']]
+  for (const pair of distinctWords) {
+    assert.deepEqual(collisions(pair, canonicalKey), [])
+    assert.deepEqual(collisions(pair, formattingKey), [])
+    assert.deepEqual(collisions(pair, unmarkedKey), [pair])
+  }
+
+  const unicodeVariants = ['πού', 'πού'.normalize('NFD')]
+  assert.notEqual(unicodeVariants[0], unicodeVariants[1])
+  assert.deepEqual(collisions(unicodeVariants, canonicalKey), [unicodeVariants])
+
+  const formattingVariants = ['Για πού;', 'για πού']
+  assert.deepEqual(collisions(formattingVariants, canonicalKey), [])
+  assert.deepEqual(collisions(formattingVariants, formattingKey), [formattingVariants])
 })
