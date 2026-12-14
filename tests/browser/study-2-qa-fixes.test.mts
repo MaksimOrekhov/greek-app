@@ -557,18 +557,20 @@ test('QA-07 keeps case labels intact and confines horizontal scroll inside table
         assert.ok(records.every(([, lines]) => lines === 1), JSON.stringify({ id, width, percent, records }))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id)
         // Read both values together. A second locator call can cross another resize.
-        const snapshot = await page.waitForFunction(async () => {
-          const read = () => [...document.querySelectorAll('.table-wrap')].map(node => ({
+        const previous = await page.evaluateHandle(() => ({ value: '' }))
+        const snapshot = await page.waitForFunction(state => {
+          const current = [...document.querySelectorAll('.table-wrap')].map(node => ({
             overflow: node.scrollWidth > node.clientWidth + 1, marked: node.hasAttribute('data-scrollable'),
           }))
-          const first = read()
-          await new Promise(resolve => requestAnimationFrame(resolve))
-          const current = read()
-          if (!current.length || first.length !== current.length) return false
-          return current.every(({ overflow, marked }, i) =>
-            overflow === marked && first[i]?.overflow === overflow && first[i]?.marked === marked) ? current : false
-        })
+          const value = JSON.stringify(current)
+          const stable = state.value === value
+          state.value = value
+          return stable && current.length && current.every(({ overflow, marked }) => overflow === marked)
+            ? current : false
+        }, previous)
         const wrappers = await snapshot.jsonValue()
+        await snapshot.dispose()
+        await previous.dispose()
         assert.ok(wrappers && wrappers.every(({ overflow, marked }) => overflow === marked), JSON.stringify({id, width, percent, wrappers}))
         if (id === 'noun-masculine') {
           await page.locator('td[data-case-label]').first().scrollIntoViewIfNeeded()
