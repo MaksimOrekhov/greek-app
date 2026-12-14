@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import type { Browser, Locator, Page } from 'playwright-core'
 import { createServer } from 'vite'
+import { assertTrainerViewport, settleTrainerLayout } from './trainerViewport.ts'
 import { trainerTopics } from '../../src/data/trainers/topicRegistry.ts'
 import { trainerPairSets } from '../../src/data/trainers/pairSets.ts'
 import { trainerMultiSelectQuestions } from '../../src/data/trainers/multiSelectQuestions.ts'
@@ -145,16 +146,9 @@ async function snapshot(page: Page, name: string, target?: Locator) {
   await mkdir(dir, { recursive: true })
   if (target) await target.evaluate(el => el.scrollIntoView({ block: 'start' }))
   else await page.evaluate(() => window.scrollTo(0, 0))
-  await settleLayout(page)
+  await settleTrainerLayout(page)
   if (target) await target.evaluate(el => el.scrollIntoView({ block: 'start' }))
   await page.screenshot({ path: dir + '/' + name + '.png', scale: 'css', animations: 'disabled' })
-}
-
-async function settleLayout(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  })
 }
 
 async function storageSnapshot(page: Page) {
@@ -586,6 +580,7 @@ test('T6 completes a session, uses the reply speaker, and reveals all translatio
     for (const line of item.context) await page.locator('.dialogue-transcript').getByText(line.translation, { exact: true }).first().waitFor()
     const correct = item.options.find(o => o.id === item.correctOptionId)!
     assert.equal(await page.locator('.dialogue-answer-line .dialogue-greek').textContent(), correct.greek)
+    await page.locator('.ui-collapsible-trigger').press('Enter')
     const breakdown = page.locator('.dialogue-translations li')
     assert.equal(await breakdown.count(), item.options.length)
     for (const option of item.options) {
@@ -641,6 +636,7 @@ test('T7 checks both questions together and records an entire text only after ch
     assert.equal(beforeCheck ? JSON.parse(beforeCheck).recentTextIds.length : 0, index)
     await check.evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
     await assertFocused(page.locator('.reading-feedback h3'))
+    await page.locator('.ui-collapsible-trigger').press('Enter')
     assert.deepEqual(await page.locator('.reading-translation p').allTextContents(), text.translationRu.split(/\n\s*\n/))
     assert.deepEqual(await page.locator('.reading-evidence q').allTextContents(), selectedQuestions.flatMap(q => q.evidenceEl))
     assert.equal(await page.locator('.reading-option-feedback').count(), selectedQuestions.reduce((total, q) => total + q.options.length, 0))
@@ -783,14 +779,17 @@ async function matrix(page: Page) {
     await page.setViewportSize({ width, height: width < 500 ? 570 : 780 })
     for (const text of [100, 200]) {
       await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, text)
-      await settleLayout(page)
+      await settleTrainerLayout(page)
       await assertGeometry(page)
       await assertContrast(page)
+      if (await page.locator('.trainer-active .trainer-action').count()) {
+        await assertTrainerViewport(page, true, JSON.stringify({ width, text, path: page.url() }))
+        continue
+      }
       const action = page.locator('.trainer-panel button:enabled, .trainer-catalog a[data-slot=button]').last()
       if (await action.count() && await page.locator('.app-mobile-nav').isVisible()) {
-        await action.scrollIntoViewIfNeeded()
         await action.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-        await settleLayout(page)
+        await settleTrainerLayout(page)
         const bounds = await action.boundingBox()
         const navigation = await page.locator('.app-mobile-nav').boundingBox()
         assert.ok(bounds && navigation && bounds.y >= 0 && bounds.y + bounds.height <= navigation.y + 1,
@@ -851,6 +850,7 @@ test('catalog and complex states of all eight trainers fit eight widths at 100% 
         await button(page, 'Проверить ответы').click()
         await page.setViewportSize({ width: 320, height: 650 })
         await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+        await page.locator('.ui-collapsible-trigger').press('Enter')
         await snapshot(page, 't7-text-200-320', page.locator('.reading-translation'))
       }
       if (kind === 't10') {
@@ -960,7 +960,7 @@ async function checkP81TextSize(page: Page) {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 670 })
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-    await settleLayout(page)
+    await settleTrainerLayout(page)
     await assertGeometry(page)
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
@@ -995,6 +995,7 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
     const choice = item.options.find(option => option.id === item.correctOptionId)!
     await selectedCopy(page, '.dialogue-option-greek', choice.greek).press('Space')
     await button(page, checkLabel).press('Enter')
+    await page.locator('.ui-collapsible-trigger').press('Enter')
     const translations = page.locator('.dialogue-translations li')
     assert.equal(await translations.count(), 3)
     for (const option of item.options) {
@@ -1025,6 +1026,7 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
       await selectedCopy(field, '.reading-option-copy', option.textRu).press('Space')
     }
     await button(page, 'Проверить ответы').press('Enter')
+    await page.locator('.ui-collapsible-trigger').press('Enter')
     await page.locator('.reading-translation').getByText(item.translationRu, { exact: true }).waitFor()
     assert.equal(await page.locator('.reading-option-feedback').count(), 6)
     if (item.level === 'A2') await checkP81TextSize(page)

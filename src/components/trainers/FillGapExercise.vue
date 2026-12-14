@@ -86,7 +86,6 @@ defineExpose({ focusQuestion })
 .fill-gap-hint { font-size: 1.125rem; }
 .sentence-line {
   padding: var(--ui-space-3);
-  border: 1px solid var(--border);
   border-radius: var(--ui-radius-control);
   background: var(--muted);
   font-size: clamp(1.375rem, 3.8vw, 1.625rem);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, Square, SquareCheck } from '@lucide/vue'
 import type { MultiSelectQuestion } from '../../data/trainers/multiSelectQuestions.ts'
 import Button from '../ui/button/Button.vue'
 import TrainerAnswerMark from './TrainerAnswerMark.vue'
@@ -30,6 +30,10 @@ const orderedOptions = computed(() => props.optionOrder
 const partial = computed(() => props.checked && !props.isCorrect
   && props.selectedOptionIds.length > props.incorrectOptionIds.length)
 
+function optionLabels(ids: string[]) {
+  return orderedOptions.value.filter(option => ids.includes(option.id)).map(option => option.text).join(' · ')
+}
+
 function focusQuestion() {
   heading.value?.focus()
 }
@@ -56,12 +60,12 @@ defineExpose({ focusQuestion })
         :disabled="checked"
         @click="emit('toggleOption', option.id)"
       >
+        <component v-if="!checked" :is="selectedOptionIds.includes(option.id) ? SquareCheck : Square" :size="20" aria-hidden="true" />
         <span class="trainer-option-body">
           <span class="option-text" :lang="/\p{Script=Greek}/u.test(option.text) && !/\p{Script=Cyrillic}/u.test(option.text) ? 'el' : undefined">{{ option.text }}</span>
           <TrainerAnswerMark v-if="checked && missedOptionIds.includes(option.id)" state="missed" />
           <TrainerAnswerMark v-else-if="checked && incorrectOptionIds.includes(option.id)" state="wrong" />
           <TrainerAnswerMark v-else-if="checked && selectedOptionIds.includes(option.id)" state="correct" />
-          <TrainerAnswerMark v-else-if="selectedOptionIds.includes(option.id)" state="selected" />
         </span>
       </Button>
     </div>
@@ -71,6 +75,12 @@ defineExpose({ focusQuestion })
     <template v-else>
       <TrainerFeedback :tone="isCorrect ? 'success' : partial ? 'partial' : 'error'"
         :title="isCorrect ? 'Всё верно!' : partial ? 'Часть ответа верна' : 'Есть ошибка в выборе'">
+        <p v-if="missedOptionIds.length">
+          Пропущено: <strong>{{ optionLabels(missedOptionIds) }}</strong>
+        </p>
+        <p v-if="incorrectOptionIds.length">
+          Лишнее: {{ optionLabels(incorrectOptionIds) }}
+        </p>
         <p>{{ question.explanation }}</p>
       </TrainerFeedback>
       <Button class="trainer-action" variant="primary" type="button" @click="emit('advance')">

@@ -84,8 +84,13 @@ async function checkWidths(page: Page) {
   for (const scale of ['', '200%']) {
     await page.evaluate(value => { document.documentElement.style.fontSize = value }, scale)
     for (const width of widths) {
-      await page.setViewportSize({ width, height: 844 })
+      await page.setViewportSize({ width, height: width === 360 ? 740 : 844 })
       await assertFits(page)
+      if (width === 360) {
+        const action = await active(page).locator('.trainer-action').boundingBox()
+        const nav = await page.locator('.app-mobile-nav').boundingBox()
+        assert.ok(action && nav && action.y >= 0 && action.y + action.height <= nav.y, 'T11 action above navigation')
+      }
     }
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })

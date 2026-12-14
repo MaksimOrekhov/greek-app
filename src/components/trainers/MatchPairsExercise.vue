@@ -28,7 +28,7 @@ const selectedLeftId = shallowRef<string | null>(null)
 const selectedRightId = shallowRef<string | null>(null)
 const errorLeftId = shallowRef<string | null>(null)
 const errorRightId = shallowRef<string | null>(null)
-const liveMessage = shallowRef('Нажмите кнопку слева, затем подходящую кнопку справа.')
+const liveMessage = shallowRef('')
 const svgSize = shallowRef({ width: 0, height: 0 })
 const connectionPoints = shallowRef<Record<string, PointPair>>({})
 let resizeObserver: ResizeObserver | undefined
@@ -259,13 +259,13 @@ onBeforeUnmount(() => {
 <style scoped>
 .match-exercise { display: grid; min-width: 0; gap: var(--ui-space-3); }
 .match-instructions, .match-live-message { color: var(--muted-foreground); font-size: .9375rem; }
-.match-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 4vw, 52px); position: relative; isolation: isolate; }
+.match-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 3vw, 36px); position: relative; isolation: isolate; }
 .match-overlay { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .match-connector { stroke: var(--success); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .match-column { display: grid; min-width: 0; align-content: start; gap: var(--ui-space-2); }
 .match-column-title { color: var(--muted-foreground); text-align: center; }
 .match-options { display: grid; gap: var(--ui-space-2); }
 .match-exercise .match-option { width: 100%; flex-direction: column; padding: var(--ui-space-2) var(--ui-space-1); text-align: center; }
-.match-option-label { display: block; min-width: 0; max-width: 100%; text-wrap: balance; }
+.match-option-label { display: block; min-width: 0; max-width: 100%; text-wrap: balance; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
 .match-option-greek .match-option-label { font-weight: 650; }
 </style>
