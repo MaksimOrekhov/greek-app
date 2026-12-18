@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, inject, onScopeDispose, shallowRef } from 'vue'
+import { computed, inject, shallowRef } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { ArrowRight, RotateCcw } from '@lucide/vue'
 import { trainerScopeKey } from '../../composables/trainerScope.ts'
@@ -27,8 +28,7 @@ function refresh(event: StorageEvent) {
   confirm.value = false
   preview.value = read()
 }
-window.addEventListener('storage', refresh)
-onScopeDispose(() => window.removeEventListener('storage', refresh))
+useEventListener('storage', refresh)
 
 function restart() {
   confirm.value = false

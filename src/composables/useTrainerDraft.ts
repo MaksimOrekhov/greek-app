@@ -1,4 +1,5 @@
-import { inject, onScopeDispose, provide, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
+import { inject, provide, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { formats, openDraft } from '../lib/trainers/draftStorage.ts'
 import type { DraftUI, Format, Sessions } from '../lib/trainers/draftValidation.ts'
@@ -60,6 +61,5 @@ export function useTrainerDraft<K extends Format>(format: K, session: Readonly<R
     else sync()
   }, { flush: 'sync' })
   watch([half, expanded], sync, { flush: 'sync' })
-  window.addEventListener('storage', changed)
-  onScopeDispose(() => window.removeEventListener('storage', changed))
+  useEventListener('storage', changed)
 }

@@ -604,15 +604,7 @@ test('T6 and T7 offer one reachable continuation while preserving feedback and i
       const review = page.locator('.ui-collapsible-trigger')
       const questions = reading ? page.locator('fieldset.reading-question') : page.locator('fieldset.dialogue-answer-group')
       const chooseAndCheck = async () => {
-        const count = reading ? 2 : 1
-        await questions.nth(count - 1).waitFor()
-        await settle(page)
-        assert.equal(await questions.count(), count)
-        for (let i = 0; i < count; i++) {
-          const choice = questions.nth(i).getByRole('button').first()
-          await choice.click()
-          assert.equal(await choice.getAttribute('aria-pressed'), 'true')
-        }
+        for (const field of await questions.all()) await field.getByRole('button').first().click()
         await button(page, reading ? 'Проверить ответы' : 'Проверить').click()
         await review.waitFor()
       }

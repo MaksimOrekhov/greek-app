@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { draftControls } from '../../composables/useTrainerDraft.ts'
 import { inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
-import { useMutationObserver, useResizeObserver } from '@vueuse/core'
+import { useEventListener, useMutationObserver, useResizeObserver } from '@vueuse/core'
 import { ArrowLeft } from '@lucide/vue'
 import Badge from '../ui/Badge.vue'
 import Card from '../ui/Card.vue'
@@ -20,6 +20,11 @@ const { notice, guard } = inject(draftControls)!
 function reload() { window.location.reload() }
 const session = useTemplateRef<HTMLElement>('session')
 const action = shallowRef<HTMLElement | null>(null)
+
+// Native capture leaves Vue's event timestamp untouched, even when the clock is fixed.
+useEventListener(session, ['click', 'keydown'], event => {
+  if (notice.value !== 'conflict') guard(event)
+}, { capture: true })
 
 // Exercises replace the button between steps. Reserve its rendered height, including wrapped labels.
 function findAction() {
@@ -42,8 +47,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--trainer-a
 </script>
 
 <template>
-  <section ref="session" @click.capture="notice !== 'conflict' && guard($event)"
-    @keydown.capture="notice !== 'conflict' && guard($event)" class="study-area trainer-page trainer-session" :class="{ 'trainer-active': progress }">
+  <section ref="session" class="study-area trainer-page trainer-session" :class="{ 'trainer-active': progress }">
     <Button as-child :size="progress ? 'icon' : 'default'" variant="ghost" class="trainer-back">
       <RouterLink :to="{ name: 'trainers' }" aria-label="К тренажёрам" title="К тренажёрам">
         <ArrowLeft :size="20" aria-hidden="true" /><span v-if="!progress">К тренажёрам</span>
