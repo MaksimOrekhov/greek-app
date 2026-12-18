@@ -99,7 +99,7 @@ async function resizeMatrix(page: Page, required: boolean) {
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
   await page.setViewportSize({ width: 360, height: 740 })
-  await settleTrainerLayout(page)
+  await assertTrainerViewport(page, required, 'restored 360×740 at 100%')
 }
 
 for (const kind of Object.keys(routes) as Kind[]) {
@@ -109,8 +109,8 @@ for (const kind of Object.keys(routes) as Kind[]) {
     t.after(() => page.close())
     await start(page, kind, mode)
     const action = page.locator('.trainer-action')
-    await resizeMatrix(page, !automatic.has(kind))
     const before = await optionGeometry(page)
+    await resizeMatrix(page, !automatic.has(kind))
     await choose(page, kind)
     assert.deepEqual(await optionGeometry(page), before, 'choosing an answer moved or resized an option')
     if (!automatic.has(kind)) await action.click()
