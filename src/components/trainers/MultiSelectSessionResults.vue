@@ -10,7 +10,6 @@ defineEmits<{ restart: []; catalog: [] }>()
   <TrainerResultSummary
     :metrics="[
       { label: 'Правильных заданий', value: `${results.correctAnswers} из ${results.totalQuestions}` },
-      { label: 'Заданий с ошибками', value: results.questionsWithErrors },
       { label: 'Пропущено правильных вариантов', value: results.missedCorrectOptions },
       { label: 'Выбрано неправильных вариантов', value: results.incorrectlySelectedOptions },
       { label: 'Завершено раундов', value: `${results.completedRounds} из ${results.totalRounds}` },

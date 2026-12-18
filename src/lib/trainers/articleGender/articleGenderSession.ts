@@ -223,7 +223,7 @@ export function advanceArticleGenderQuestion(session: ArticleGenderSession): Art
   if (session.completed) return { session, outcome: 'session-completed' }
   const current = currentArticleGenderQuestion(session)
   if (!current?.answered) return { session, outcome: 'not-answered' }
-  if (session.currentQuestionIndex === ARTICLE_GENDER_SESSION_SIZE - 1) {
+  if (session.currentQuestionIndex === session.rounds.reduce((n, r) => n + r.questions.length, 0) - 1) {
     return { session: { ...session, completed: true }, outcome: 'session-completed' }
   }
   return { session: { ...session, currentQuestionIndex: session.currentQuestionIndex + 1 }, outcome: 'answered' }

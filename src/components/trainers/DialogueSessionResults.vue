@@ -10,8 +10,6 @@ defineEmits<{ restart: []; catalog: [] }>()
   <TrainerResultSummary
     :metrics="[
       { label: 'Правильные ответы', value: `${results.correctAnswers} из ${results.totalQuestions}` },
-      { label: 'Точность', value: `${results.accuracyPercent}%` },
-      { label: 'Ошибки', value: results.errors },
       { label: 'Завершено раундов', value: `${results.completedRounds} из ${results.totalRounds}` },
     ]"
     @restart="$emit('restart')"

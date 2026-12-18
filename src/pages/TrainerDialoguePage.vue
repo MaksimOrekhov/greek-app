@@ -16,7 +16,7 @@ const exercise = useTemplateRef<InstanceType<typeof DialogueQuestionPanel>>('exe
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-useTrainerDraft('t6', session, restore, () => start())
+const { reviewLabel } = useTrainerDraft('t6', session, restore, () => start())
 
 function handleAdvance(checkedQuestion: DialogueQuestionState) {
   if (!checkedQuestion.checked || checkedQuestion !== currentQuestion.value) return
@@ -39,7 +39,7 @@ function returnToCatalog() {
     <DialogueSessionResults v-if="session?.completed && results" :results="results" @restart="handleRestart" @catalog="returnToCatalog" />
     <Card v-else-if="currentQuestion" class="trainer-panel">
       <DialogueQuestionPanel
-        ref="exercise" :key="currentQuestion.question.id" :question-state="currentQuestion" :continue-label="continueLabel"
+        ref="exercise" :key="currentQuestion.question.id" :question-state="currentQuestion" :continue-label="reviewLabel || continueLabel"
         @select="selectOption" @check="checkAnswer" @advance="handleAdvance"
       />
     </Card>

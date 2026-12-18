@@ -17,10 +17,11 @@ const warning = shallowRef('')
 function read() {
   const store = openDraft(profile.value, formats[props.route]!, props.topic)
   const draft = store.restore()
-  return { store, progress: draft && draftProgress(draft.session) }
+  return { store, review: draft && 'review' in draft.session, progress: draft && draftProgress(draft.session) }
 }
 const preview = shallowRef(read())
-const label = computed(() => 'Продолжить · ' + preview.value.progress?.join(' из '))
+const label = computed(() => (preview.value.review ? 'Продолжить работу над ошибками' : 'Продолжить')
+  + ' · ' + preview.value.progress?.join(' из '))
 
 function refresh(event: StorageEvent) {
   if (!preview.value.store.owns(event.key)) return

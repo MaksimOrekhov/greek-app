@@ -20,9 +20,9 @@ function checksum(value: string) {
 }
 
 export function draftProgress(state: Sessions[Format]) {
-  if ('settings' in state) return [state.round * 2 + state.index + 1, 10]
-  if (!('currentRoundIndex' in state)) return [state.currentQuestionIndex + 1, 20]
-  if ('currentQuestionIndex' in state) return [state.currentRoundIndex * 2 + state.currentQuestionIndex + 1, 10]
+  if ('settings' in state) return [state.round * 2 + state.index + 1, state.rounds.flat().length]
+  if (!('currentRoundIndex' in state)) return [state.currentQuestionIndex + 1, state.rounds.reduce((n, r) => n + r.questions.length, 0)]
+  if ('currentQuestionIndex' in state) return [state.currentRoundIndex * 2 + state.currentQuestionIndex + 1, state.rounds.reduce((n, r) => n + r.questions.length, 0)]
   return [state.currentRoundIndex + 1, state.rounds.length]
 }
 
@@ -34,7 +34,7 @@ export function readDraft(storage: Storage | undefined, key: string) {
 // Only the exact transition which could be replayed must skip its history write.
 const unsafeResults = new WeakSet<object>()
 export function canRecordResult(session: object) {
-  return !unsafeResults.has(session)
+  return !('review' in session) && !unsafeResults.has(session)
 }
 
 function replace(storage: Storage, key: string, value: string | null) {
@@ -64,7 +64,7 @@ export function openDraft<K extends Format>(scope: string | null, format: K, top
     if (!baseline || baseline.length > 500_000) return null
     try {
       const { digest, ...body } = JSON.parse(baseline)
-      if (body.version !== 1 || body.key !== key || body.revision !== revision
+      if (body.version !== (body.session?.review ? 2 : 1) || body.key !== key || body.revision !== revision
         || checksum(JSON.stringify(body)) !== digest || !validDraft(format, topic, body.session, body.ui)) return null
       return { session: body.session, ui: body.ui }
     } catch { return null }
@@ -84,7 +84,7 @@ export function openDraft<K extends Format>(scope: string | null, format: K, top
     }
     let next: string | null = null
     if (session && !session.completed) {
-      const body = { version: 1, key, revision, session, ui }
+      const body = { version: 'review' in session ? 2 : 1, key, revision, session, ui }
       next = JSON.stringify({ ...body, digest: checksum(JSON.stringify(body)) })
     }
 

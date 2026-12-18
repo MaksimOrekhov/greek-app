@@ -75,6 +75,8 @@ defineExpose({ focusQuestion })
     <template v-else>
       <TrainerFeedback :tone="isCorrect ? 'success' : partial ? 'partial' : 'error'"
         :title="isCorrect ? 'Всё верно!' : partial ? 'Часть ответа верна' : 'Есть ошибка в выборе'">
+        <p v-if="!isCorrect">Твой выбор — {{ optionLabels(selectedOptionIds) }}</p>
+        <p v-if="!isCorrect">Верный набор — {{ optionLabels(question.options.filter(o => o.correct).map(o => o.id)) }}</p>
         <p v-if="missedOptionIds.length">
           Пропущено: <strong>{{ optionLabels(missedOptionIds) }}</strong>
         </p>

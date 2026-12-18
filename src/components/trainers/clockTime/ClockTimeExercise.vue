@@ -92,6 +92,7 @@ function changeClockPart(part: 'hour' | 'minute', direction: number) {
     <TrainerFeedback v-if="checked" :tone="item.correct ? 'success' : 'error'"
       :title="item.correct ? 'Верно!' : 'Пока неверно'">
       <p v-if="question.mechanic === 'set'">Твоё время — {{ formatClockTime(clockShown) }}.</p>
+      <p v-else-if="!item.correct">Твой ответ — {{ options.find(option => option.value === item.selected)?.label }}</p>
       <p>Правильное время — <strong>{{ correctTime }}</strong>.</p>
       <template v-if="question.mechanic === 'event'">
         <p>{{ question.translation }}</p>

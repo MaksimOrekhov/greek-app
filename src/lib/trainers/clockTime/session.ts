@@ -57,7 +57,7 @@ export function checkClockAnswer(session: ClockSession): ClockSession {
 export function advanceClockSession(session: ClockSession): ClockSession {
   const item = currentClockItem(session)
   if (!item || session.completed || item.correct === null) return session
-  if (session.index + 1 < CLOCK_PER_ROUND) return { ...session, index: session.index + 1 }
+  if (session.index + 1 < session.rounds[session.round]!.length) return { ...session, index: session.index + 1 }
   if (session.round + 1 < session.rounds.length) return { ...session, round: session.round + 1, index: 0 }
   return { ...session, completed: true }
 }

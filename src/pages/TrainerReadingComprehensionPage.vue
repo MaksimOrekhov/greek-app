@@ -16,7 +16,7 @@ const progress = computed(() => {
   if (!session.value || session.value.completed || !currentRound.value) return undefined
   const value = currentRound.value.number
   const max = session.value.rounds.length
-  return { label: `Текст ${value} из ${max}`, value, max, detail: 'Ответь на оба вопроса' }
+  return { label: `Текст ${value} из ${max}`, value, max, detail: currentRound.value.questions.length === 1 ? 'Один вопрос' : 'Два вопроса' }
 })
 
 useTrainerDraft('t7', session, restore, () => start())

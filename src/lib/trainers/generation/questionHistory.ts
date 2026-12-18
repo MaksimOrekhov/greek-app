@@ -1,3 +1,4 @@
+import type { MultiSelectSession } from '../multiSelectSession.ts'
 import type { MultiSelectQuestion } from '../../../data/trainers/multiSelectQuestions.ts'
 
 export const MULTI_SELECT_HISTORY_VERSION = 1
@@ -40,6 +41,13 @@ export function multiSelectQuestionSignature(question: MultiSelectQuestion): str
     prompt: normalize(question.prompt),
     options,
   })
+}
+
+export function multiSelectOrderSignature(session: MultiSelectSession): string {
+  return session.rounds.map((round) => round.questions
+    .map((item) => `${multiSelectQuestionSignature(item.question)}:${item.optionOrder.join(',')}`)
+    .join('|'))
+    .join(';')
 }
 
 function parseStoredHistory(raw: string | null): StoredHistory {

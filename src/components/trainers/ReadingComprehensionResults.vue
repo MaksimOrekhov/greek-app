@@ -9,11 +9,8 @@ defineEmits<{ restart: []; catalog: [] }>()
 <template>
   <TrainerResultSummary
     :metrics="[
-      { label: 'Прочитано текстов', value: `${results.textsRead} из ${results.totalTexts}` },
       { label: 'Правильные ответы', value: `${results.correctAnswers} из ${results.totalQuestions}` },
-      { label: 'Ошибки', value: results.errors },
-      { label: 'Точность', value: `${results.accuracyPercent}%` },
-      { label: 'Завершено раундов', value: `${results.completedRounds} из ${results.totalRounds}` },
+      { label: 'Прочитано текстов', value: results.textsRead },
     ]"
     @restart="$emit('restart')"
     @catalog="$emit('catalog')"

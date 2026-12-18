@@ -21,7 +21,7 @@ const exercise = useTemplateRef<InstanceType<typeof OrderItemsExercise>>('exerci
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-useTrainerDraft('t4', session, restore, () => start(topicId.value))
+const { reviewLabel } = useTrainerDraft('t4', session, restore, () => start(topicId.value))
 
 function handleAdvance() {
   advance()
@@ -46,7 +46,7 @@ function returnToCatalog() {
       <OrderItemsExercise
         ref="exercise"
         :key="questionKey"
-        :continue-label="continueLabel"
+        :continue-label="reviewLabel || continueLabel"
         :question="currentQuestion.question"
         :selected-order="currentQuestion.selectedOrder"
         :card-order="currentQuestion.cardOrder"
