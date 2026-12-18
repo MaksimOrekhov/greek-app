@@ -118,6 +118,8 @@ test('simulated account load, pending synchronization, offline cache and account
   const { page } = desktop
   await page.setViewportSize({ width: 1440, height: 980 })
   await goal(page, 40)
+  await button(page, 'Новые').click()
+  await page.locator('.flashcard').waitFor()
   let release!: () => void
   const uploading = new Promise<void>(resolve => { release = resolve })
   await page.route('**/rpc/merge_word_introductions', async route => {

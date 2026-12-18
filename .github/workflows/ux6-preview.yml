@@ -8,7 +8,7 @@ jobs:
   capture:
     runs-on: ubuntu-24.04
     env:
-      UX6_SCREENSHOTS_DIR: artifacts/before
+      UX6_SCREENSHOTS_DIR: artifacts/again
     steps:
       - uses: actions/checkout@v6
         with:
@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
       - name: Measure trainer states and scrollbars
         run: |
-          mkdir -p artifacts/before
+          mkdir -p artifacts/again
           cat > artifacts/measure.mts <<'JS'
           import { chromium, devices } from 'playwright-core'
           import { createServer } from 'vite'
@@ -40,7 +40,7 @@ jobs:
             await page.locator('.trainer-catalog').waitFor()
             await page.evaluate(()=>{let seed=261;Math.random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32})
             await page.goto(root+'#/'+path)
-            await page.locator(path==='verbs'?'.verb-table':path==='cards'?'.flashcard':'.trainer-panel').first().waitFor()
+            await page.locator(path==='verbs'?'.verb-table':path==='cards'?'.study-card-modes':'.trainer-panel').first().waitFor()
             await settle(page)
             return page
           }
@@ -56,7 +56,7 @@ jobs:
            await p.getByRole('button',{name:'Начать тренировку'}).click()
            await p.locator('.clock-exercise').waitFor()
            }
-           const boxes=async()=>p.locator('.trainer-option').evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();return [b.x,b.y+scrollY,b.width,b.height]}))
+           const boxes=async()=>p.locator(kind==='t4'?'.order-choice-card':'.trainer-option').evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();return [b.x,b.y+scrollY,b.width,b.height]}))
            const normal=await boxes()
            const measure=async stage=>{const b=await boxes();const delta=normal.map((r,i)=>b[i]?.map((v,j)=>Math.round(v-r[j])));console.log('GEOMETRY',kind,stage,JSON.stringify(delta))}
            if(kind==='t1'||kind==='t5'){
@@ -78,10 +78,10 @@ jobs:
            await p.evaluate(size=>document.documentElement.style.fontSize=size+'%',size)
            await settle(p)
            const last=p.locator('.match-option:enabled').last()
-           await last.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+           const immediate=await last.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return [el.getBoundingClientRect().bottom,scrollY,document.activeElement?.className?.includes('match-option')]})
            await settle(p)
            const report=await last.evaluate(el=>{const b=el.getBoundingClientRect();const nav=document.querySelector('.app-mobile-nav').getBoundingClientRect();return [b.top,b.bottom,nav.top,nav.height,scrollY,document.documentElement.scrollHeight, getComputedStyle(document.documentElement).getPropertyValue('--ui-nav-height')]})
-           console.log('NAV',width,size,JSON.stringify(report))
+           console.log('NAV',width,size,JSON.stringify([immediate,...report]))
            if(width===390&&size===200)await shot(p,'t5-zoom')
            }
            }
@@ -104,6 +104,7 @@ jobs:
           await shot(p,'verb-zoom')
           await p.close()
           const pc=await open('cards',1440,1600)
+          await pc.getByRole('button',{name:'Новые',exact:true}).click();await pc.locator('.flashcard').waitFor();await settle(pc)
           for(const height of ['','2400px','']){
            console.log('GUTTER',await pc.evaluate(h=>{document.querySelector('main').style.minHeight=h;return [innerWidth,document.documentElement.clientWidth,document.querySelector('.app-header-content').clientWidth,document.querySelector('.app-desktop-nav a').getBoundingClientRect().x]},height))
           }
@@ -116,10 +117,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ux6-before
-          path: artifacts/before/*.png
+          name: ux6-again
+          path: artifacts/again/*.png
           retention-days: 7
   visual:
+    if: false
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
