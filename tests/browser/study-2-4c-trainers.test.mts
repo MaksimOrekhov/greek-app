@@ -155,6 +155,18 @@ async function storageSnapshot(page: Page) {
   return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map(key => [key, localStorage.getItem(key)])))
 }
 
+async function reloadDraft(page: Page) {
+  const panel = page.locator('.trainer-session .trainer-panel')
+  const before = await storageSnapshot(page)
+  const visibleState = () => panel.locator('.trainer-option, .trainer-feedback, .trainer-action, .order-answer-card')
+    .evaluateAll(nodes => nodes.map(node => [node.textContent, node.getAttribute('aria-pressed'), node.matches(':disabled')]))
+  const content = await visibleState()
+  await page.reload()
+  await panel.waitFor()
+  assert.deepEqual(await visibleState(), content)
+  assert.deepEqual(await storageSnapshot(page), before)
+}
+
 async function assertIsolation(page: Page, before: Record<string, string | null>, ownKey?: string) {
   const after = await storageSnapshot(page)
   const independent = (entries: Record<string, string | null>) => Object.fromEntries(
@@ -250,7 +262,7 @@ test('trainer catalog preserves query, multiple sections, scroll, and only links
   await page.setViewportSize({ width: 320, height: 570 })
   for (const topic of trainerTopics) {
     const card = page.locator('.trainer-topic-card').filter({ has: page.getByRole('heading', { name: topic.title, exact: true }) })
-    const trigger = card.getByRole('button')
+    const trigger = card.locator('.ui-collapsible-trigger')
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.press('Enter')
     const expected = topic.availableExercises.map(kind => '#/trainers/' + topic.id + (kind === 'match-pairs' ? '' : '/' + kind))
     const links = await card.getByRole('link').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).hash))
@@ -342,6 +354,12 @@ for (const kind of ['t1', 't5'] as const) {
           await assertMatchLine(page)
           await page.evaluate(() => { document.documentElement.style.fontSize = '' })
           await page.setViewportSize({ width: 390, height: 844 })
+          const next = page.locator('.match-column').last().locator('.match-option:not(:disabled)').first()
+          await next.click()
+          const selected = await next.innerText()
+          await reloadDraft(page)
+          assert.equal(await page.locator('.match-option[aria-pressed=true]').innerText(), selected)
+          await assertMatchLine(page)
         }
         await verifyProgress(page, 'Найдено пар: ' + (index + 1) + ' из ' + pairs, index + 1, pairs)
         if (dictionary) assert.deepEqual(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds, [])
@@ -356,6 +374,7 @@ for (const kind of ['t1', 't5'] as const) {
     await page.getByText('Одна ошибочная попытка затрагивает обе пары, из которых были выбраны элементы.', { exact: true }).waitFor()
     await snapshot(page, dictionary ? 't5-results-390' : 'results-390')
     if (dictionary) assert.equal(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds.length, totalPairs)
+    assert.ok(!Object.keys(await storageSnapshot(page)).some(key => key.includes('trainer-draft:')))
     await assertIsolation(page, before, dictionary ? VOCABULARY_MATCH_HISTORY_KEY : undefined)
     await finishAndRestart(page, initialPrompt)
     assert.deepEqual(errors, [])
@@ -458,6 +477,8 @@ test('T3 completes a session, preserves sentence boundaries and the Russian hint
     if (index === 0) {
       await selectedCopy(page, '.gap-option [lang=el]', correct.text).click()
       assert.equal(await sentence.textContent(), completeFillGapSentence(question))
+      await reloadDraft(page)
+      assert.equal(await page.locator('.gap-option[aria-pressed=true]').count(), 1)
     }
     const option = index === 0 ? wrong : correct
     await selectedCopy(page, '.gap-option [lang=el]', option.text).click()
@@ -529,6 +550,7 @@ test('T4 completes a session with 44 px controls, removal focus, reset, no numer
     }
     const chosenOrder = index === 0 ? [...correctOrder].reverse() : correctOrder
     for (const item of chosenOrder) await orderOption(page, item.greek).click()
+    if (index === 0) await reloadDraft(page)
     assert.deepEqual(await page.locator('.order-answer-card .order-card-greek').allTextContents(), chosenOrder.map(item => item.greek))
     assert.equal(await page.locator('.order-card-value').count(), 0)
     assert.doesNotMatch((await page.locator('.order-answer-slots').ariaSnapshot()), /евро|центов|\d{2,}/)
@@ -581,6 +603,7 @@ test('T6 completes a session, uses the reply speaker, and reveals all translatio
     const correct = item.options.find(o => o.id === item.correctOptionId)!
     assert.equal(await page.locator('.dialogue-answer-line .dialogue-greek').textContent(), correct.greek)
     await page.locator('.ui-collapsible-trigger').press('Enter')
+    if (index === 0) await reloadDraft(page)
     const breakdown = page.locator('.dialogue-translations li')
     assert.equal(await breakdown.count(), item.options.length)
     for (const option of item.options) {
@@ -627,6 +650,7 @@ test('T7 checks both questions together and records an entire text only after ch
       selectedQuestions.push(question)
       const option = question.options.find(o => (o.id === question.correctOptionId) === (index !== 0 || questionIndex !== 0))!
       await selectedCopy(field, '.reading-option-copy', option.textRu).click()
+      if (index === 0 && questionIndex === 0) await reloadDraft(page)
       if (questionIndex === 0) assert.ok(await check.isDisabled())
       await assertNoAnswerLeak(page)
       assert.equal(await page.locator('.reading-translation, .reading-evidence, .reading-option-feedback').count(), 0)
@@ -637,6 +661,7 @@ test('T7 checks both questions together and records an entire text only after ch
     await check.evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
     await assertFocused(page.locator('.reading-feedback h3'))
     await page.locator('.ui-collapsible-trigger').press('Enter')
+    if (index === 0) await reloadDraft(page)
     assert.deepEqual(await page.locator('.reading-translation p').allTextContents(), text.translationRu.split(/\n\s*\n/))
     assert.deepEqual(await page.locator('.reading-evidence q').allTextContents(), selectedQuestions.flatMap(q => q.evidenceEl))
     assert.equal(await page.locator('.reading-option-feedback').count(), selectedQuestions.reduce((total, q) => total + q.options.length, 0))
@@ -680,7 +705,11 @@ test('T10 checks immediately, preserves the correct phrase and completes with a 
     assert.ok((await storageSnapshot(page))[ARTICLE_GENDER_HISTORY_KEY])
     const advance = button(page, nextWord)
     await assertFocused(advance)
-    if (index === 0) await snapshot(page, 't10-feedback-390', page.locator('.article-gender-prompt'))
+    if (index === 0) {
+      await snapshot(page, 't10-feedback-390', page.locator('.article-gender-prompt'))
+      await reloadDraft(page)
+    }
+    assert.equal(JSON.parse((await storageSnapshot(page))[ARTICLE_GENDER_HISTORY_KEY]!).sessionCount, 1)
     await advance.press('Enter')
   }
   await results(page, { 'Слов обработано': 20, 'Правильные ответы': 19, 'Ошибки': 1, 'Точность': '95%' })
@@ -1049,5 +1078,113 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
   }
   assert.ok(newNouns.size > 0)
   await results(page, { 'Слов обработано': 20, 'Правильные ответы': 20, 'Ошибки': 0, 'Точность': '100%' })
+  assert.deepEqual(errors, [])
+})
+
+test('UX 2.0 catalog resumes the selected answer and requires confirmation to restart', async t => {
+  const { page, context, errors } = await setup(routes.t6)
+  t.after(() => context.close())
+  for (let i = 0; i < 3; i++) {
+    await page.locator('.dialogue-option').first().click()
+    await button(page, checkLabel).click()
+    await button(page, nextQuestion).click()
+  }
+  await page.locator('.dialogue-option').last().click()
+  const selected = page.locator('.dialogue-option[aria-pressed=true]')
+  const answer = await selected.textContent()
+  const before = await storageSnapshot(page)
+  await page.locator('.trainer-back').click()
+  const card = page.locator('.trainer-standalone-card').filter({ hasText: 'Продолжи диалог' })
+  const resume = card.getByRole('link', { name: /Продолжить · 4 из 10/ })
+  const reset = button(card, /Начать заново/)
+  await resume.waitFor()
+  await hitTarget(resume)
+  await hitTarget(reset)
+  if (process.env.TRAINER_SCREENSHOTS_DIR) {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await snapshot(page, 'draft-' + width, width === 390 ? card : undefined)
+    }
+  }
+  const dialog = page.getByRole('dialog')
+  await reset.press('Enter')
+  await button(dialog, 'Отмена').click()
+  await dialog.waitFor({ state: 'hidden' })
+  await resume.press('Enter')
+  await verifyProgress(page, 'Задание 4 из 10', 4, 10)
+  assert.equal(await selected.textContent(), answer)
+  assert.deepEqual(await storageSnapshot(page), before)
+  await page.locator('.trainer-back').click()
+  await reset.click()
+  await button(dialog, 'Начать заново').click()
+  await verifyProgress(page, 'Задание 1 из 10', 1, 10)
+  assert.equal(await selected.count(), 0)
+  assert.equal((await storageSnapshot(page))[DIALOGUE_HISTORY_KEY], before[DIALOGUE_HISTORY_KEY])
+  assert.deepEqual(errors, [])
+})
+
+test('UX 2.0 T2 keeps separate topics and rejects a corrupt draft', async t => {
+  const { page, context, errors } = await setup(routes.t2)
+  t.after(() => context.close())
+  const options = page.locator('.option-button')
+  const selected = page.locator('.option-button[aria-pressed=true]')
+  await options.first().click()
+  await options.last().click()
+  const choices = await selected.allTextContents()
+  assert.equal(choices.length, 2)
+  await reloadDraft(page)
+  await open(page, '/trainers', false)
+  await open(page, '/trainers/verb-eimai/multi-select')
+  assert.equal(await selected.count(), 0)
+  await options.first().click()
+  const before = await storageSnapshot(page)
+  await open(page, '/trainers', false)
+  await open(page, routes.t2)
+  assert.deepEqual(await selected.allTextContents(), choices)
+  assert.deepEqual(await storageSnapshot(page), before)
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(key => key.endsWith('trainer-draft:v1:t2:numbers'))!
+    localStorage.setItem(key, '{')
+  })
+  await page.reload()
+  await page.locator('.trainer-storage-note').waitFor()
+  assert.equal(await selected.count(), 0)
+  await options.first().click()
+  assert.equal(await selected.count(), 1)
+  assert.deepEqual(errors, [])
+})
+
+test('UX 2.0 stale tabs cannot overwrite another answer', async t => {
+  const { page, context } = await setup(routes.t6)
+  t.after(() => context.close())
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await other.locator('.dialogue-option').first().waitFor()
+  await page.locator('.dialogue-option').last().click()
+  const latest = await storageSnapshot(page)
+  await button(other.getByRole('alert'), 'Обновить').click()
+  await other.locator('.dialogue-option[aria-pressed=true]').waitFor()
+  assert.equal(await other.locator('.dialogue-option').last().getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await storageSnapshot(other), latest)
+})
+
+test('UX 2.0 storage failure leaves training usable with a warning', async t => {
+  const { page, context, errors } = await setup()
+  t.after(() => context.close())
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key.includes('trainer-draft:')) throw new DOMException('Full', 'QuotaExceededError')
+      write.call(this, key, value)
+    }
+  })
+  await open(page, routes.t6)
+  await page.locator('.trainer-storage-note').waitFor()
+  await page.locator('.dialogue-option').first().click()
+  await button(page, checkLabel).click()
+  await page.locator('.trainer-feedback').waitFor()
+  await page.locator('.trainer-back').click()
+  await page.locator('.trainer-catalog').waitFor()
+  assert.equal(await page.locator('.trainer-draft').count(), 0)
   assert.deepEqual(errors, [])
 })

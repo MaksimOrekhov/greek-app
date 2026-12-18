@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import ReadingComprehensionExercise from '../components/trainers/ReadingComprehensionExercise.vue'
@@ -9,7 +10,7 @@ import { useReadingComprehensionSession } from '../composables/useReadingCompreh
 import type { ReadingRound } from '../lib/trainers/readingComprehension/readingSession.ts'
 
 const router = useRouter()
-const { session, currentRound, results, start, selectOption, checkRound, advance } = useReadingComprehensionSession()
+const { restore, session, currentRound, results, start, selectOption, checkRound, advance } = useReadingComprehensionSession()
 const exercise = useTemplateRef<InstanceType<typeof ReadingComprehensionExercise>>('exercise')
 const progress = computed(() => {
   if (!session.value || session.value.completed || !currentRound.value) return undefined
@@ -18,7 +19,7 @@ const progress = computed(() => {
   return { label: `Текст ${value} из ${max}`, value, max, detail: 'Ответь на оба вопроса' }
 })
 
-start()
+useTrainerDraft('t7', session, restore, () => start())
 
 function handleAdvance(checkedRound: ReadingRound) {
   if (!checkedRound.checked || checkedRound !== currentRound.value) return

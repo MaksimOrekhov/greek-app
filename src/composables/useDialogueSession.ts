@@ -56,5 +56,9 @@ export function useDialogueSession(options: { storage?: DialogueHistoryStorage; 
     if (state.value) state.value = advanceDialogueSession(state.value).session
   }
 
-  return { session, currentRound, currentQuestion, results, start, selectOption, checkAnswer, advance }
+  function restore(snapshot: DialogueSession) {
+    state.value = snapshot
+  }
+
+  return { restore, session, currentRound, currentQuestion, results, start, selectOption, checkAnswer, advance }
 }

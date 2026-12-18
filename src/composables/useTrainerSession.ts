@@ -49,5 +49,9 @@ export function useTrainerSession() {
     return session.value ? start(session.value.topicId) : false
   }
 
-  return { session, currentRound, results, roundKey, start, attempt, advance, restart }
+  function restore(snapshot: TrainerSession) {
+    session.value = snapshot
+  }
+
+  return { restore, session, currentRound, results, roundKey, start, attempt, advance, restart }
 }

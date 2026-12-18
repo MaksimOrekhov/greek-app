@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FillGapExercise from '../components/trainers/FillGapExercise.vue'
 import FillGapSessionResults from '../components/trainers/FillGapSessionResults.vue'
@@ -15,12 +16,12 @@ const topicId = computed(() => String(route.params.topicId ?? ''))
 const topic = computed(() => getTrainerTopic(topicId.value))
 const available = computed(() => topic.value?.availableExercises.includes('fill-gaps') ?? false)
 const title = computed(() => !topic.value ? 'Тема не найдена' : available.value ? 'Заполни пропуски' : 'Упражнение недоступно')
-const { session, currentQuestion, results, questionKey, start, selectOption, checkAnswer, advance, restart } = useFillGapSession()
+const { restore, session, currentQuestion, results, questionKey, start, selectOption, checkAnswer, advance, restart } = useFillGapSession()
 const exercise = useTemplateRef<InstanceType<typeof FillGapExercise>>('exercise')
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-watch(topicId, (id) => start(id), { immediate: true })
+useTrainerDraft('t3', session, restore, () => start(topicId.value))
 
 function handleAdvance() {
   advance()

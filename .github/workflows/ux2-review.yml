@@ -1,0 +1,26 @@
+name: UX 2.0 review screenshots
+on:
+  push:
+    branches: ['codex/ux-2-0-session-persistence']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Capture the guest catalog
+        run: TRAINER_SCREENSHOTS_DIR=artifacts/ux-2 node --experimental-strip-types --test --test-name-pattern='^UX 2.0' tests/browser/study-2-4c-trainers.test.mts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ux2-review
+          path: artifacts/ux-2/draft-*.png
+          retention-days: 7

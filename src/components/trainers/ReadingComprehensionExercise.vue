@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { draftControls } from '../../composables/useTrainerDraft.ts'
+import { computed, inject, shallowRef, useTemplateRef } from 'vue'
 import { ArrowRight, ArrowUp } from '@lucide/vue'
 import Badge from '../ui/Badge.vue'
 import CollapsiblePanel from '../ui/CollapsiblePanel.vue'
@@ -10,7 +11,7 @@ import { readingGenreLabels } from '../../data/trainers/readingTexts.ts'
 import type { ReadingQuestionState, ReadingRound } from '../../lib/trainers/readingComprehension/readingSession.ts'
 import { readingCorrectOption } from '../../lib/trainers/readingComprehension/readingSession.ts'
 
-const expanded = shallowRef(false)
+const expanded = inject(draftControls, null)?.expanded ?? shallowRef(false)
 const props = defineProps<{ round: ReadingRound; totalRounds: number }>()
 
 const emit = defineEmits<{

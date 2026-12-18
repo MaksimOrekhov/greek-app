@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { draftControls } from '../../composables/useTrainerDraft.ts'
+import { computed, inject, shallowRef, useTemplateRef } from 'vue'
 import { ArrowRight } from '@lucide/vue'
 import CollapsiblePanel from '../ui/CollapsiblePanel.vue'
 import Button from '../ui/button/Button.vue'
@@ -7,7 +8,7 @@ import TrainerAnswerMark from './TrainerAnswerMark.vue'
 import TrainerFeedback from './TrainerFeedback.vue'
 import { dialogueQuestionCorrectOption, type DialogueQuestionState } from '../../lib/trainers/dialogue/dialogueSession.ts'
 
-const expanded = shallowRef(false)
+const expanded = inject(draftControls, null)?.expanded ?? shallowRef(false)
 const props = defineProps<{
   questionState: DialogueQuestionState
   continueLabel: string

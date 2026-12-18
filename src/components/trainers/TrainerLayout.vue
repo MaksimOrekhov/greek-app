@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { draftControls } from '../../composables/useTrainerDraft.ts'
+import { inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useMutationObserver, useResizeObserver } from '@vueuse/core'
 import { ArrowLeft } from '@lucide/vue'
 import Badge from '../ui/Badge.vue'
@@ -15,6 +16,8 @@ defineProps<{
   progress?: { label: string; value: number; max: number; round?: string; detail?: string }
 }>()
 
+const { notice, guard } = inject(draftControls)!
+function reload() { window.location.reload() }
 const session = useTemplateRef<HTMLElement>('session')
 const action = shallowRef<HTMLElement | null>(null)
 
@@ -39,7 +42,8 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--trainer-a
 </script>
 
 <template>
-  <section ref="session" class="study-area trainer-page trainer-session" :class="{ 'trainer-active': progress }">
+  <section ref="session" @click.capture="notice !== 'conflict' && guard($event)"
+    @keydown.capture="notice !== 'conflict' && guard($event)" class="study-area trainer-page trainer-session" :class="{ 'trainer-active': progress }">
     <Button as-child :size="progress ? 'icon' : 'default'" variant="ghost" class="trainer-back">
       <RouterLink :to="{ name: 'trainers' }" aria-label="К тренажёрам" title="К тренажёрам">
         <ArrowLeft :size="20" aria-hidden="true" /><span v-if="!progress">К тренажёрам</span>
@@ -58,6 +62,16 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--trainer-a
       <Progress :value="progress.value" :max="progress.max" :label="progress.label" />
     </div>
     <Card v-if="message" class="trainer-panel"><p>{{ message }}</p></Card>
-    <slot v-else />
+    <Card v-else-if="notice === 'conflict'" class="trainer-panel" role="alert">
+      <p>Тренировка изменилась в другой вкладке. Откройте актуальную версию.</p>
+      <Button type="button" variant="outline" @click="reload">Обновить</Button>
+    </Card>
+    <template v-else>
+      <p v-if="notice" role="status" class="trainer-storage-note">
+        {{ notice === 'corrupt' ? 'Прежняя тренировка недоступна. Начните заново.'
+          : 'Не удалось сохранить тренировку на устройстве. После выхода прогресс может потеряться.' }}
+      </p>
+      <slot />
+    </template>
   </section>
 </template>

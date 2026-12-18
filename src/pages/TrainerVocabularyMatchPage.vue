@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import TrainerSessionResults from '../components/trainers/TrainerSessionResults.vue'
@@ -8,11 +9,11 @@ import TrainerMatchRound from '../components/trainers/TrainerMatchRound.vue'
 import { matchProgress } from '../lib/trainers/matchPresentation.ts'
 
 const router = useRouter()
-const { session, currentRound, results, roundKey, start, attempt, advance, restart } = useVocabularyMatchSession()
+const { restore, session, currentRound, results, roundKey, start, attempt, advance, restart } = useVocabularyMatchSession()
 const exercise = useTemplateRef<InstanceType<typeof TrainerMatchRound>>('exercise')
 const progress = computed(() => matchProgress(session.value, currentRound.value))
 
-start()
+useTrainerDraft('t5', session, restore, () => start())
 
 function handleRestart(): void {
   restart()

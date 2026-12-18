@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
 import { computed, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from '../components/ui/Card.vue'
@@ -11,7 +12,9 @@ import { CLOCK_PER_ROUND, CLOCK_ROUNDS, CLOCK_SESSION_SIZE, type ClockSettings }
 
 const router = useRouter()
 const settings = shallowRef<ClockSettings>({ mode: 'mixed', level: 'full' })
-const { session, current, results, start, select, check, advance, openSettings } = useClockTimeSession()
+const { restore, session, current, results, start, select, check, advance, openSettings } = useClockTimeSession()
+useTrainerDraft('t11', session, restore)
+if (session.value) settings.value = session.value.settings
 const progress = computed(() => {
   const state = session.value
   if (!state || state.completed) return undefined

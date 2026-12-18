@@ -70,5 +70,10 @@ export function useArticleGenderSession(options: { storage?: ArticleGenderStorag
     if (state.value) state.value = advanceArticleGenderQuestion(state.value).session
   }
 
-  return { session, currentQuestion, currentRound, results, start, answer, advance }
+  function restore(snapshot: ArticleGenderSession) {
+    state.value = snapshot
+    hasAnsweredInSession.value = snapshot.currentQuestionIndex > 0 || Boolean(currentQuestion.value?.answered)
+  }
+
+  return { restore, session, currentQuestion, currentRound, results, start, answer, advance }
 }

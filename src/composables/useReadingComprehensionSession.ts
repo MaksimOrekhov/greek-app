@@ -60,5 +60,9 @@ export function useReadingComprehensionSession(
     if (state.value) state.value = advanceReadingSession(state.value).session
   }
 
-  return { session, currentRound, results, start, selectOption, checkRound, advance }
+  function restore(snapshot: ReadingSession) {
+    state.value = snapshot
+  }
+
+  return { restore, session, currentRound, results, start, selectOption, checkRound, advance }
 }

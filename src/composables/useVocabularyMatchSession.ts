@@ -82,5 +82,10 @@ export function useVocabularyMatchSession() {
     start(new Set(activePairIds.value))
   }
 
-  return { session, currentRound, results, roundKey, start, attempt, advance, restart }
+  function restore(snapshot: TrainerSession) {
+    session.value = snapshot
+    activePairIds.value = [...new Set(snapshot.rounds.flatMap(round => round.pairs.map(pair => pair.id)))]
+  }
+
+  return { restore, session, currentRound, results, roundKey, start, attempt, advance, restart }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MultiSelectExercise from '../components/trainers/MultiSelectExercise.vue'
 import MultiSelectSessionResults from '../components/trainers/MultiSelectSessionResults.vue'
@@ -15,12 +16,12 @@ const topicId = computed(() => String(route.params.topicId ?? ''))
 const topic = computed(() => getTrainerTopic(topicId.value))
 const available = computed(() => topic.value?.availableExercises.includes('multi-select') ?? false)
 const title = computed(() => !topic.value ? 'Тема не найдена' : available.value ? 'Найди все правильные варианты' : 'Упражнение недоступно')
-const { session, currentQuestion, results, questionKey, start, toggleOption, checkAnswer, advance, restart } = useMultiSelectSession()
+const { restore, session, currentQuestion, results, questionKey, start, toggleOption, checkAnswer, advance, restart } = useMultiSelectSession()
 const exercise = useTemplateRef<InstanceType<typeof MultiSelectExercise>>('exercise')
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-watch(topicId, (id) => start(id), { immediate: true })
+useTrainerDraft('t2', session, restore, () => start(topicId.value))
 
 function handleAdvance() {
   advance()

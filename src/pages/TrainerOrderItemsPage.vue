@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import OrderItemsExercise from '../components/trainers/OrderItemsExercise.vue'
 import OrderItemsSessionResults from '../components/trainers/OrderItemsSessionResults.vue'
@@ -15,12 +16,12 @@ const topicId = computed(() => String(route.params.topicId ?? ''))
 const topic = computed(() => getTrainerTopic(topicId.value))
 const available = computed(() => topic.value?.availableExercises.includes('order-items') ?? false)
 const title = computed(() => !topic.value ? 'Тема не найдена' : available.value ? 'Расставь по порядку' : 'Упражнение недоступно')
-const { session, currentQuestion, results, questionKey, start, selectCard, removeCard, resetAnswer, checkAnswer, advance, restart } = useOrderItemsSession()
+const { restore, session, currentQuestion, results, questionKey, start, selectCard, removeCard, resetAnswer, checkAnswer, advance, restart } = useOrderItemsSession()
 const exercise = useTemplateRef<InstanceType<typeof OrderItemsExercise>>('exercise')
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-watch(topicId, (id) => start(id), { immediate: true })
+useTrainerDraft('t4', session, restore, () => start(topicId.value))
 
 function handleAdvance() {
   advance()

@@ -47,5 +47,9 @@ export function useClockTimeSession() {
     if (session.value?.completed) session.value = null
   }
 
-  return { session, current, results, start, select, check, advance, openSettings }
+  function restore(snapshot: ClockSession) {
+    session.value = snapshot
+  }
+
+  return { restore, session, current, results, start, select, check, advance, openSettings }
 }

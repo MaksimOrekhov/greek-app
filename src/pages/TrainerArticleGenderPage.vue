@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import ArticleGenderExercise from '../components/trainers/ArticleGenderExercise.vue'
@@ -8,7 +9,7 @@ import Card from '../components/ui/Card.vue'
 import { useArticleGenderSession } from '../composables/useArticleGenderSession.ts'
 
 const router = useRouter()
-const { session, currentQuestion, currentRound, results, start, answer, advance } = useArticleGenderSession()
+const { restore, session, currentQuestion, currentRound, results, start, answer, advance } = useArticleGenderSession()
 const exercise = useTemplateRef<InstanceType<typeof ArticleGenderExercise>>('exercise')
 const progress = computed(() => {
   if (!session.value || session.value.completed || !currentRound.value) return undefined
@@ -21,7 +22,7 @@ const continueLabel = computed(() => {
   return currentRound.value?.questions.at(-1) === currentQuestion.value ? 'Следующий раунд' : 'Следующее слово'
 })
 
-start()
+useTrainerDraft('t10', session, restore, () => start())
 
 function handleAdvance() {
   advance()

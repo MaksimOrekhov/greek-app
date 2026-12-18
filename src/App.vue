@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, provide, shallowRef, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import AccountPanel from './components/AccountPanel.vue'
 import AppHeader from './components/layout/AppHeader.vue'
 import Alert from './components/ui/Alert.vue'
 import { Button } from './components/ui/button'
-import { planSyncPending } from './composables/studyPlanState'
+import { trainerScopeKey } from './composables/trainerScope'
+import { planStorageScope, planSyncPending } from './composables/studyPlanState'
 import { collectionSyncMessage } from './composables/studyCollectionState'
 import { wordPreferenceSyncMessage } from './composables/wordPreferenceState'
 import { useCloudProgressSync } from './composables/useCloudProgressSync'
@@ -26,6 +27,8 @@ const {
   syncWordPreferences,
   syncStudyCollections,
 } = useCloudProgressSync()
+const trainerScope = computed(() => profileStatus.value === 'ready' || cloudUser.value ? planStorageScope.value : null)
+provide(trainerScopeKey, trainerScope)
 const accountEmail = computed(() => cloudUser.value?.email ?? null)
 const cloudPending = computed(() => planSyncPending.value || Boolean(collectionSyncMessage.value || wordPreferenceSyncMessage.value))
 const router = useRouter()
@@ -94,6 +97,10 @@ function reloadSection() {
             ...(route.name !== 'topic-practice' && { syncStudyCollections }),
           }"
         />
+        <template v-else-if="String(route.name).startsWith('trainer')">
+          <p v-if="!trainerScope && profileStatus === 'loading'" role="status">Загружаем профиль…</p>
+          <component v-else :is="Component" :key="trainerScope + ':' + route.path" />
+        </template>
         <component :is="Component" v-else />
       </RouterView>
     </main>
