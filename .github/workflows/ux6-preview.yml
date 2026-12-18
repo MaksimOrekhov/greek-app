@@ -8,7 +8,7 @@ jobs:
   capture:
     runs-on: ubuntu-24.04
     env:
-      UX6_SCREENSHOTS_DIR: artifacts/after
+      UX6_SCREENSHOTS_DIR: artifacts/final
     steps:
       - uses: actions/checkout@v6
         with:
@@ -20,8 +20,9 @@ jobs:
       - run: npm ci
       - name: Measure trainer states and scrollbars
         run: |
-          mkdir -p artifacts/after
+          mkdir -p artifacts/final
           cat > artifacts/measure.mts <<'JS'
+          import { assertTrainerViewport } from '../tests/browser/trainerViewport.ts'
           import { chromium, devices } from 'playwright-core'
           import { createServer } from 'vite'
           import { words } from '../src/data/words.ts'
@@ -78,6 +79,7 @@ jobs:
            await p.evaluate(size=>document.documentElement.style.fontSize=size+'%',size)
            await settle(p)
            const last=p.locator('.match-option:enabled').last()
+           await assertTrainerViewport(p,false,'T5 '+width+' '+size)
            const pre=await last.evaluate(el=>[getComputedStyle(document.documentElement).fontSize,el.getBoundingClientRect().bottom+scrollY,document.documentElement.scrollHeight])
            const immediate=await last.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return [el.getBoundingClientRect().bottom,scrollY,document.activeElement?.className?.includes('match-option')]})
            await settle(p)
@@ -115,23 +117,12 @@ jobs:
       - name: Compare menu coordinates with a simulated account
         if: always()
         run: node --experimental-strip-types --test tests/browser/study-2-4d-cloud.test.mts
+      - name: Check matching, retries and results
+        if: always()
+        run: TRAINER_SCREENSHOTS_DIR=artifacts/final node --experimental-strip-types --test --test-name-pattern='^T(1|3|5) completes' tests/browser/study-2-4c-trainers.test.mts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ux6-after
-          path: artifacts/after/*.png
+          name: ux6-final
+          path: artifacts/final/*.png
           retention-days: 7
-  visual:
-    if: true
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Run existing visual profile
-        run: npm run test:browser:visual

@@ -305,7 +305,16 @@ test('trainer catalog preserves query, multiple sections, scroll, and only links
 const pairsForTheme = trainerPairSets['directions-and-movement'].pairs
 const pairsForDictionary = adaptWordsToTrainerPairs(words)
 
-async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fromRight = false, themePairs = pairsForTheme) {
+// Document coordinates separate layout shifts from scrolling a focused option into view.
+async function matchGeometry(page: Page) {
+  return page.locator('.match-column, .match-option, .match-option-label').evaluateAll(nodes =>
+    nodes.map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return [x + scrollX, y + scrollY, width, height]
+    }))
+}
+
+async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fromRight = false, themePairs = pairsForTheme, measure = tryWrong) {
   const available = page.locator('.match-column').first().locator('.match-option:not(:disabled) .match-option-label')
   const prompt = (await available.first().textContent())!
   const right = page.locator('.match-column').last().locator('.match-option:not(:disabled) .match-option-label')
@@ -315,20 +324,31 @@ async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fro
   const answer = matching[0]!.answer
   const promptButton = available.first().locator('..')
   const answerButton = byText(right, answer).locator('..')
+  const geometry = measure ? await matchGeometry(page) : null
   if (tryWrong) {
     await promptButton.press('Space')
+    assert.deepEqual(await matchGeometry(page), geometry, 'selecting the left half moved the board')
     assert.equal(await promptButton.getAttribute('aria-pressed'), 'true')
     await assertNoAnswerLeak(page)
     await byText(right, choices.find(choice => choice !== answer)!).locator('..').click()
     await page.getByText('Эти элементы не образуют пару. Попробуйте ещё раз.').waitFor()
-    assert.equal(await page.locator('.match-option.is-error').count(), 2)
+    const errors = page.locator('.match-option.is-error')
+    assert.equal(await errors.count(), 2)
+    assert.deepEqual(await matchGeometry(page), geometry, 'error markers moved the board')
+    await errors.first().waitFor({ state: 'detached' })
+    assert.deepEqual(await matchGeometry(page), geometry, 'clearing error markers moved the board')
   }
   if (fromRight) {
     await answerButton.click()
+    if (measure) assert.deepEqual(await matchGeometry(page), geometry, 'selecting the right half moved the board')
     await promptButton.click()
   } else {
     await promptButton.click()
     await answerButton.click()
+  }
+  if (measure) {
+    await assertMatchLine(page)
+    assert.deepEqual(await matchGeometry(page), geometry, 'connecting a pair moved the board')
   }
 }
 
@@ -364,7 +384,6 @@ for (const kind of ['t1', 't5'] as const) {
         await matchPair(page, dictionary, round === 1 && index === 0, index % 2 === 1)
         if (round === 1 && index === 0) {
           await assertFocused(initialPrompt)
-          await assertMatchLine(page)
           await page.setViewportSize({ width: 320, height: 610 })
           await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
           await assertMatchLine(page)
@@ -401,7 +420,10 @@ for (const kind of ['t1', 't5'] as const) {
     if (dictionary) await reloadDraft(page)
     assert.equal(await page.locator('.match-option.is-matched').count(), 0)
     const size = await page.locator('.match-column').first().locator('.match-option').count()
-    for (let i = 0; i < size; i++) await matchPair(page, dictionary, false)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await settleTrainerLayout(page)
+    await matchPair(page, dictionary, false, true, pairsForTheme, true)
+    for (let i = 1; i < size; i++) await matchPair(page, dictionary, false)
     await button(page, 'Показать результат').click()
     await page.getByRole('heading', { name: 'Все ошибки исправлены!' }).waitFor()
     assert.deepEqual(await storageSnapshot(page), completed)
