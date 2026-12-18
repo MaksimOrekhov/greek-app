@@ -55,6 +55,7 @@ export function useTrainerDraft<K extends Format>(format: K, session: Readonly<R
     if (session.value) sync()
   }
   watch(session, () => {
+    if (notice.value === 'corrupt') notice.value = null
     if (expanded.value) expanded.value = false
     else sync()
   }, { flush: 'sync' })

@@ -125,11 +125,14 @@ test('draft ownership, optimistic conflict checks, malformed data and failed wri
   first.save(t.session.value)
   assert.equal(other.save(null), 'conflict')
   assert.equal(openDraft(studyScopeKey('other'), 't6', '', storage).restore(), null)
+  assert.equal(openDraft(null, 't6', '', storage).save(t.session.value), 'unavailable')
   const body = JSON.parse(storage.getItem(first.key)!)
   for (const raw of ['{', 'null', JSON.stringify({ ...body, version: 99 }), JSON.stringify({ ...body, session: {} })]) {
     storage.setItem(first.key, raw)
     assert.equal(openDraft(scope, 't6', '', storage).restore(), null)
   }
+  storage.setItem(first.key, JSON.stringify(body))
+  assert.equal(openDraft(scope, 't6', '', storage).restore()!.session.completed, false)
   storage.setItem = () => { throw Error('quota') }
   assert.equal(openDraft(scope, 't6', '', storage).save(t.session.value), 'unavailable')
   storage.getItem = () => { throw Error('blocked') }

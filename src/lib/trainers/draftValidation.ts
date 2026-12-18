@@ -27,7 +27,7 @@ export type DraftUI = { half: { side: 'left' | 'right'; id: string } | null; exp
 
 const exercises = { t1: 'match-pairs', t2: 'multi-select', t3: 'fill-gaps', t4: 'order-items' } as const
 const at = (index: number, size: number) => Number.isInteger(index) && index >= 0 && index < size
-const id = (value: string) => typeof value === 'string' && value.trim().length > 0
+const id = (value: unknown) => typeof value === 'string' && value.trim().length > 0
 const distinct = (ids: string[]) => ids.every(id) && new Set(ids).size === ids.length
 const subset = (a: string[], b: readonly string[]) => distinct(a) && a.every(key => b.includes(key))
 const permutation = (a: string[], b: readonly string[]) => a.length === b.length && subset(a, b)
@@ -66,7 +66,8 @@ function validChoice(item: Choice, future: boolean) {
     const correct = item.question.options.filter(o => o.correct).map(o => o.id)
     const missed = item.checked ? correct.filter(key => !chosen.includes(key)) : []
     const wrong = item.checked ? chosen.filter(key => !correct.includes(key)) : []
-    return correct.length >= 2 && correct.length < ids.length && same(item.missedOptionIds, missed)
+    return item.question.options.every(o => typeof o.correct === 'boolean' && id(o.text))
+      && correct.length >= 2 && correct.length < ids.length && same(item.missedOptionIds, missed)
       && same(item.incorrectOptionIds, wrong) && item.isCorrect === (item.checked ? !missed.length && !wrong.length : null)
   }
   const answer = item.selectedOptionId
@@ -77,7 +78,9 @@ function validChoice(item: Choice, future: boolean) {
 
 function validOrder(item: OrderItemsQuestionState, future: boolean) {
   const ids = item.question.items.map(card => card.id)
-  return ids.length === 4 && permutation(item.cardOrder, ids) && subset(item.selectedOrder, ids)
+  return ids.length === 4 && ['ascending', 'descending'].includes(item.question.direction)
+    && item.question.items.every(card => id(card.greek) && Number.isSafeInteger(card.value))
+    && permutation(item.cardOrder, ids) && subset(item.selectedOrder, ids)
     && (!future || item.selectedOrder.length === 0) && (!item.checked || item.selectedOrder.length === ids.length)
     && item.isCorrect === (item.checked ? isOrderItemsOrderCorrect(item.question, item.selectedOrder) : null)
 }
@@ -88,16 +91,24 @@ function validQuestions(kind: Format, s: MultiSelectSession | FillGapSession | O
   if (!at(pos, 5) || !at(index, 2) || (kind === 't7') !== !('currentQuestionIndex' in s)) return false
   if (ui.expanded && (!(kind === 't6' || kind === 't7') || !s.rounds[pos]!.questions[index]!.checked)) return false
   const seen = new Set<string>()
+  const texts = new Set<string>()
   return s.rounds.every((round, i) => {
     if (round.number !== i + 1 || round.questions.length !== 2 || round.completed !== (i < pos)) return false
-    if (kind === 't7' && (!('text' in round) || !id(round.text.id))) return false
+    if (kind === 't7') {
+      if (!('text' in round) || !id(round.text.id) || texts.has(round.text.id)
+        || !id(round.text.greek) || !id(round.text.translationRu)) return false
+      texts.add(round.text.id)
+    }
     return round.questions.every((item, j) => {
       const q = item.question
       const offset = (i - pos) * 2 + (kind === 't7' ? 0 : j - index)
       if (!id(q.id) || seen.has(q.id) || typeof item.checked !== 'boolean'
         || (offset !== 0 && item.checked !== (offset < 0))) return false
       seen.add(q.id)
-      if ('text' in round && (round.checked !== item.checked || !round.text.questions.some(x => x.id === q.id))) return false
+      if ('text' in round && (round.checked !== item.checked || !round.text.questions.some(x => x.id === q.id)
+        || !('evidenceEl' in q) || !q.evidenceEl.every(id) || !id(q.promptRu))) return false
+      if (kind === 't6' && (!('context' in q) || !id(q.replySpeaker) || !q.context.length
+        || !q.context.every(line => id(line.greek) && id(line.translation)))) return false
       if (kind === 't2' || kind === 't3') {
         if (!('topicId' in s) || !('topicId' in q) || q.topicId !== s.topicId || q.type !== exercises[kind]) return false
       }
@@ -114,7 +125,8 @@ function validArticles(s: ArticleGenderSession) {
       && round.questions.every((item, j) => {
         const offset = i * 4 + j - pos
         const answer = item.selectedArticle
-        return permutation(item.optionOrder, NOMINATIVE_ARTICLES) && NOMINATIVE_ARTICLES.includes(item.noun.article)
+        return id(item.noun.greek) && id(item.noun.russian)
+          && permutation(item.optionOrder, NOMINATIVE_ARTICLES) && NOMINATIVE_ARTICLES.includes(item.noun.article)
           && (answer === null ? offset >= 0 : offset <= 0 && item.optionOrder.includes(answer))
           && item.answered === (answer !== null) && item.isCorrect === (item.answered ? answer === item.noun.article : null)
       }))
@@ -125,10 +137,15 @@ function validClock(s: ClockSession) {
   if (!at(s.round, 5) || !at(s.index, 2) || !['basic', 'full'].includes(level)) return false
   const counts = { read: 0, set: 0, event: 0 }
   const time = (v: number, day = false) => at(v, day ? 1440 : 720) && v % 5 === 0
+  const contexts = new Set<string>()
   const valid = s.rounds.every((round, i) => round.length === 2 && round.every(({ question: q, selected, correct }, j) => {
     const offset = (i - s.round) * 2 + j - s.index
     if (!CLOCK_MECHANICS.includes(q.mechanic) || (mode !== 'mixed' && mode !== q.mechanic)
       || !id(q.signature) || !time(q.minute, q.mechanic === 'event') || (level === 'basic' && q.minute % 60 > 30)) return false
+    if (!id(q.context) || contexts.has(q.context)) return false
+    contexts.add(q.context)
+    if (q.mechanic === 'event' && (!id(q.templateId) || !id(q.text) || !id(q.prompt) || q.dayClock !== true
+      || (level === 'full' && (q.otherMinute === undefined || q.otherMinute === q.minute || !q.options.includes(q.otherMinute))))) return false
     counts[q.mechanic]++
     if (q.mechanic === 'set') {
       if (!time(q.initial) || q.initial === q.minute || selected === null || !time(selected)

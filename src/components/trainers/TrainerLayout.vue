@@ -68,7 +68,7 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--trainer-a
     </Card>
     <template v-else>
       <p v-if="notice" role="status" class="trainer-storage-note">
-        {{ notice === 'corrupt' ? 'Прежняя тренировка недоступна. Начните заново.'
+        {{ notice === 'corrupt' ? 'Не удалось восстановить предыдущую тренировку.'
           : 'Не удалось сохранить тренировку на устройстве. После выхода прогресс может потеряться.' }}
       </p>
       <slot />
