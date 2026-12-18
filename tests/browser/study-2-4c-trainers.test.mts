@@ -306,13 +306,15 @@ const pairsForTheme = trainerPairSets['directions-and-movement'].pairs
 const pairsForDictionary = adaptWordsToTrainerPairs(words)
 
 // Document coordinates separate layout shifts from scrolling a focused option into view.
-async function matchGeometry(page: Page) {
-  return page.locator('.match-column, .match-option, .match-option-label').evaluateAll(nodes =>
+async function documentGeometry(page: Page, selector: string) {
+  return page.locator(selector).evaluateAll(nodes =>
     nodes.map(el => {
       const { x, y, width, height } = el.getBoundingClientRect()
       return [x + scrollX, y + scrollY, width, height]
     }))
 }
+
+const matchGeometry = (page: Page) => documentGeometry(page, '.match-column, .match-option, .match-option-label')
 
 async function matchPair(page: Page, dictionary: boolean, tryWrong: boolean, fromRight = false, themePairs = pairsForTheme, measure = tryWrong) {
   const available = page.locator('.match-column').first().locator('.match-option:not(:disabled) .match-option-label')
@@ -386,11 +388,26 @@ for (const kind of ['t1', 't5'] as const) {
           await assertFocused(initialPrompt)
           await page.setViewportSize({ width: 320, height: 610 })
           await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+          await assertTrainerViewport(page, false, kind + ' narrow columns at 200%')
           await assertMatchLine(page)
-          await page.evaluate(() => { document.documentElement.style.fontSize = '' })
-          await page.setViewportSize({ width: 390, height: 844 })
+          const narrow = await matchGeometry(page)
           const next = page.locator('.match-column').last().locator('.match-option:not(:disabled)').first()
-          await next.click()
+          await next.press('Space')
+          assert.deepEqual(await matchGeometry(page), narrow, 'selecting at 200% moved the board')
+          const badLabels = await page.locator('.match-option').evaluateAll(options => options.filter(option => {
+            const label = option.querySelector('.match-option-label')!
+            const text = label.getBoundingClientRect()
+            const icon = option.querySelector('svg')?.getBoundingClientRect()
+            return getComputedStyle(label).fontSize !== '32px'
+              || text.width < option.getBoundingClientRect().width - 10
+              || label.scrollWidth > label.clientWidth
+              || (icon && icon.top < text.bottom)
+          }).map(option => option.textContent))
+          assert.deepEqual(badLabels, [], 'narrow labels must keep both 4px insets and clear the icons')
+          if (dictionary) await snapshot(page, 't5-pairs-320-200', page.locator('.match-board'))
+          await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+          await settleTrainerLayout(page)
+          await page.setViewportSize({ width: 390, height: 844 })
           const selected = await next.innerText()
           await reloadDraft(page)
           assert.equal(await page.locator('.match-option[aria-pressed=true]').innerText(), selected)
@@ -477,8 +494,11 @@ test('T2 completes a session, distinguishes missed and incorrectly selected choi
     }
     await assertNoAnswerLeak(page)
     await verifyProgress(page, 'Задание ' + (index + 1) + ' из 10', index + 1, 10)
+    const options = '.option-list, .option-button, .option-text'
+    const selected = await documentGeometry(page, options)
     await check.evaluate(el => { (el as HTMLElement).click(); (el as HTMLElement).click() })
     await assertFocused(page.locator('.trainer-feedback h3'))
+    assert.deepEqual(await documentGeometry(page, options), selected, 'checking T2 moved choices or labels')
     assert.equal(await page.locator('.option-button:disabled').count(), question.options.length)
     assert.equal(await page.locator('.option-button.is-missed').count(), index === 0 ? missedCount : 0)
     assert.equal(await page.locator('.option-button.is-incorrect').count(), index === 0 ? 1 : 0)
@@ -624,24 +644,33 @@ test('T4 completes a session with 44 px controls, removal focus, reset, no numer
   const reset = button(page, 'Сбросить')
   await assertBankRevision(page, 't4', 'orderItemsQuestions', 'orderItemsContent', 'generation/verifiedContent')
   const heading = page.locator('#order-items-instruction')
+  const choices = () => documentGeometry(page, '.order-available-area, .order-available-cards, .order-choice-card')
   for (let index = 0; index < 10; index += 1) {
     const question = await orderQuestion(page)
     const correctOrder = expectedOrder(question)
     assert.equal(await heading.textContent(), question.instruction)
     assert.ok(await check.isDisabled())
+    const initial = await choices()
+    assert.equal(initial.length, 6)
     if (index === 0) {
       await orderOption(page, correctOrder[0]!.greek).press('Space')
+      assert.deepEqual(await choices(), initial, 'selecting moved the available choices')
       const removed = page.locator('.order-answer-card')
       await removed.press('Enter')
       await assertFocused(orderOption(page, correctOrder[0]!.greek))
+      assert.deepEqual(await choices(), initial, 'removing moved the available choices')
       assert.equal(await removed.count(), 0)
       await orderOption(page, correctOrder[0]!.greek).click()
       await hitTarget(reset)
       await reset.press('Enter')
+      assert.deepEqual(await choices(), initial, 'resetting moved the available choices')
       assert.equal(await removed.count(), 0)
     }
     const chosenOrder = index === 0 ? [...correctOrder].reverse() : correctOrder
-    for (const item of chosenOrder) await orderOption(page, item.greek).click()
+    for (const item of chosenOrder) {
+      await orderOption(page, item.greek).click()
+      assert.deepEqual(await choices(), initial, 'placing ' + item.greek + ' moved the available choices')
+    }
     if (index === 0) await reloadDraft(page)
     assert.deepEqual(await page.locator('.order-answer-card .order-card-greek').allTextContents(), chosenOrder.map(item => item.greek))
     assert.equal(await page.locator('.order-card-value').count(), 0)

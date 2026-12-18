@@ -1,0 +1,29 @@
+name: UX 6.0 narrow trainer check
+on:
+  push:
+    branches: ['codex/ux-6-0-visual-stability']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check matching, multiple selection and ordering
+        env:
+          TRAINER_SCREENSHOTS_DIR: artifacts/ux6
+        run: node --experimental-strip-types --test --test-name-pattern='^T(1|2|4|5) completes' tests/browser/study-2-4c-trainers.test.mts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: T5-320px-200pct
+          path: artifacts/ux6/t5-pairs-320-200.png
+          if-no-files-found: error
+          retention-days: 7

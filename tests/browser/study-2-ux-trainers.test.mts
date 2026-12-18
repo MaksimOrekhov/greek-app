@@ -119,6 +119,11 @@ for (const kind of Object.keys(routes) as Kind[]) {
     if (!automatic.has(kind)) await action.click()
     await page.locator('.trainer-feedback').waitFor()
     await settleTrainerLayout(page)
+    // T4 replaces the available cards with the completed sequence. T6 expands
+    // the transcript above its options, so compare within each option group.
+    if (kind !== 't4') {
+      assert.deepEqual(await optionGeometry(page), before, 'checking the answer changed the option layout')
+    }
     const heading = await page.locator('.trainer-feedback h3').boundingBox()
     assert.ok(await action.isEnabled(), 'continuation must be enabled')
     const primary = await action.boundingBox()

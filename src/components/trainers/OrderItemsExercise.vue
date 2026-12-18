@@ -153,19 +153,19 @@ function setChoiceButton(itemId: string, element: unknown): void {
 .order-answer-slots, .order-available-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--ui-space-2); }
 .order-answer-slots { grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
 .order-answer-slot { min-width: 0; min-height: var(--ui-control); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: var(--ui-space-1); }
+.order-slot-number { font-variant-numeric: tabular-nums; }
 .order-slot-number, .order-empty-slot { display: grid; place-items: center; padding: var(--ui-space-1); border-radius: var(--ui-radius-control); background: var(--muted); color: var(--muted-foreground); }
 .order-empty-slot { border: 1px dashed var(--control-border); font-size: .875rem; }
 .order-answer-slot > :not(.order-slot-number) { grid-area: 1 / 2; }
 .order-slot-size {
-  display: grid;
   visibility: hidden;
   padding: var(--ui-space-2) var(--ui-space-3);
   border: 1px solid transparent;
   font-weight: 600;
   line-height: 1.375;
 }
-.order-slot-size > span { grid-area: 1 / 1; padding-inline-end: var(--ui-space-5); text-wrap: balance; }
-.order-items-exercise :is(.order-choice-card, .order-answer-card) {
+.order-slot-size > span { grid-area: 1 / 1; min-width: 0; text-wrap: balance; }
+.order-items-exercise :is(.order-slot-size, .order-choice-card, .order-answer-card) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16px;
   gap: var(--ui-space-2);

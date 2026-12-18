@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
 .match-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 3vw, 36px); position: relative; isolation: isolate; }
 .match-overlay { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .match-connector { stroke: var(--success); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.match-column { display: grid; min-width: 0; align-content: start; gap: var(--ui-space-2); }
+.match-column { display: grid; min-width: 0; align-content: start; gap: var(--ui-space-2); container-type: inline-size; }
 .match-column-title { color: var(--muted-foreground); text-align: center; }
 .match-options { display: grid; gap: var(--ui-space-2); }
 .match-exercise .match-option {
@@ -268,6 +268,14 @@ onBeforeUnmount(() => {
   scroll-margin-block: var(--ui-space-2);
 }
 .match-option > svg { position: absolute; inset-inline-end: var(--ui-space-1); }
+/* On narrow columns, keep the full line for the word and place the mark below it. */
+@container (max-width: 8rem) {
+  .match-exercise .match-option {
+    padding: var(--ui-space-1) var(--ui-space-1) calc(16px + var(--ui-space-1));
+  }
+  .match-option-label { width: 100%; }
+  .match-option > svg { inset-block-end: 2px; }
+}
 .match-option-label { display: block; min-width: 0; max-width: 100%; text-wrap: balance; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
 .match-option-greek .match-option-label { font-weight: 650; }
 </style>
