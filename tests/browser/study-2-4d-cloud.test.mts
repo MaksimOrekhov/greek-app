@@ -36,7 +36,7 @@ test('simulated account load, pending synchronization, offline cache and account
   t.after(() => server.close())
   const root = server.resolvedUrls!.local[0]!
   const executablePath = process.env.STUDY_CHROME_PATH
-  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' })
+  const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), ignoreDefaultArgs: ['--hide-scrollbars'] })
   t.after(() => browser.close())
 
   const settings = new Map([
@@ -113,6 +113,67 @@ test('simulated account load, pending synchronization, offline cache and account
     return { context, page }
   }
 
+  // Hold a real first-reveal upload in the fixture until its header has been measured.
+  const desktop = await openFixture(accountA)
+  const { page } = desktop
+  await page.setViewportSize({ width: 1440, height: 980 })
+  await goal(page, 40)
+  await button(page, 'Новые').click()
+  await page.locator('.flashcard').waitFor()
+  let release!: () => void
+  const uploading = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/rpc/merge_word_introductions', async route => {
+    await uploading
+    await route.fulfill({ status: 400, json: { message: 'Fixture upload failure' },
+      headers: { 'access-control-allow-origin': '*' } })
+  })
+  let frame = 0
+  async function header(state: string) {
+    await button(page, 'Аккаунт · ' + state).waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const snapshot = await page.evaluate(() => {
+      const account = document.querySelector('.account-trigger')!
+      const icon = account.querySelector('svg')!.getBoundingClientRect()
+      const boxes = [...document.querySelectorAll('.app-desktop-nav a, .account-trigger')].map(el => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return [x, y + scrollY, width, height]
+      })
+      return { label: account.textContent!.trim(), size: [icon.width, icon.height], boxes }
+    })
+    if (process.env.UX6_SCREENSHOTS_DIR) {
+      await page.evaluate(() => scrollTo(0, 0))
+      await page.screenshot({ path: process.env.UX6_SCREENSHOTS_DIR + '/header-' + (++frame) + '-' + state + '.png' })
+    }
+    return snapshot
+  }
+  const initial = await header('Синхронизировано')
+  await page.locator('main').evaluate(el => { el.style.minHeight = '200vh' })
+  const tall = await header('Синхронизировано')
+  await page.locator('main').evaluate(el => { el.style.minHeight = '' })
+  await page.locator('.account-trigger').click()
+  await page.getByRole('dialog').waitFor()
+  const modalMenu = await page.locator('.app-desktop-nav a').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().x))
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  const word = page.locator('.flashcard .card-face:not([inert]) .word-text')
+  const firstWord = await word.textContent()
+  await page.locator('.card-flip').click()
+  const syncing = await header('Синхронизация')
+  await button(page, 'Дальше').click()
+  await page.locator('.flashcard .card-front:not([inert])').waitFor()
+  assert.notEqual(await word.textContent(), firstWord)
+  const next = await header('Синхронизация')
+  release()
+  const error = await header('Ошибка')
+  await desktop.context.setOffline(true)
+  const offline = await header('Офлайн')
+  await desktop.context.close()
+  assert.equal(initial.boxes.length, 7)
+  assert.deepEqual(modalMenu, initial.boxes.slice(0, 6).map(box => box[0]))
+  assert.deepEqual(initial.size, [18, 18])
+  assert.equal(initial.label, 'Аккаунт')
+  for (const state of [tall, syncing, next, error, offline]) assert.deepEqual(state, initial)
+
   const first = await openFixture()
   await metrics(first.page).waitFor()
   await button(first.page, 'Аккаунт · Гость').click()
@@ -136,7 +197,7 @@ test('simulated account load, pending synchronization, offline cache and account
 
   await signIn(first.page, accountA)
   await goal(first.page, 40)
-  await button(first.page, 'Аккаунт · Аккаунт').waitFor()
+  await button(first.page, 'Аккаунт · Синхронизировано').waitFor()
   failedWrite = true
   await button(first.page, 'Настройки').click()
   assert.equal(await button(first.page, 'Ελληνικά').getAttribute('aria-pressed'), 'true')
@@ -175,7 +236,7 @@ test('simulated account load, pending synchronization, offline cache and account
   await button(emptyCache.page, 'Повторить загрузку').click()
   await goal(emptyCache.page, 20)
 
-  await button(first.page, 'Аккаунт · Аккаунт').click()
+  await button(first.page, 'Аккаунт · Синхронизировано').click()
   await button(first.page, 'Выйти').click()
   await first.page.getByLabel('Электронная почта').waitFor()
   await first.page.keyboard.press('Escape')

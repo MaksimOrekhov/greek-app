@@ -9,9 +9,8 @@ defineProps<{ state: 'selected' | 'correct' | 'wrong' | 'missed' }>()
     <X v-if="state === 'wrong'" :size="16" aria-hidden="true" />
     <Minus v-else-if="state === 'missed'" :size="16" aria-hidden="true" />
     <Check v-else :size="16" aria-hidden="true" />
-    <span v-if="state === 'correct'">Правильно</span>
-    <span v-else-if="state === 'wrong'">Ошибка</span>
-    <span v-else-if="state === 'missed'">Пропущен правильный ответ</span>
-    <span v-else aria-hidden="true">Выбрано</span>
+    <span v-if="state === 'correct'" class="visually-hidden">Правильно</span>
+    <span v-else-if="state === 'wrong'" class="visually-hidden">Ошибка</span>
+    <span v-else-if="state === 'missed'" class="visually-hidden">Пропущен правильный ответ</span>
   </span>
 </template>

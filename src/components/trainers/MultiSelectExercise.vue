@@ -60,12 +60,14 @@ defineExpose({ focusQuestion })
         :disabled="checked"
         @click="emit('toggleOption', option.id)"
       >
-        <component v-if="!checked" :is="selectedOptionIds.includes(option.id) ? SquareCheck : Square" :size="20" aria-hidden="true" />
+        <span class="option-indicator">
+          <component v-if="!checked" :is="selectedOptionIds.includes(option.id) ? SquareCheck : Square" :size="20" aria-hidden="true" />
+          <TrainerAnswerMark v-else-if="missedOptionIds.includes(option.id)" state="missed" />
+          <TrainerAnswerMark v-else-if="incorrectOptionIds.includes(option.id)" state="wrong" />
+          <TrainerAnswerMark v-else-if="selectedOptionIds.includes(option.id)" state="correct" />
+        </span>
         <span class="trainer-option-body">
           <span class="option-text" :lang="/\p{Script=Greek}/u.test(option.text) && !/\p{Script=Cyrillic}/u.test(option.text) ? 'el' : undefined">{{ option.text }}</span>
-          <TrainerAnswerMark v-if="checked && missedOptionIds.includes(option.id)" state="missed" />
-          <TrainerAnswerMark v-else-if="checked && incorrectOptionIds.includes(option.id)" state="wrong" />
-          <TrainerAnswerMark v-else-if="checked && selectedOptionIds.includes(option.id)" state="correct" />
         </span>
       </Button>
     </div>
@@ -91,3 +93,7 @@ defineExpose({ focusQuestion })
     </template>
   </section>
 </template>
+
+<style scoped>
+.option-indicator { display: grid; place-items: center; flex: 0 0 20px; height: 20px; }
+</style>

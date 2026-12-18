@@ -11,6 +11,14 @@
 }
 
 * { box-sizing: border-box; }
+@media (min-width: 980px) {
+  html { scrollbar-gutter: stable; }
+  @supports (scrollbar-gutter: stable) {
+    /* Reka compensates for the scrollbar with inline padding when locking the body.
+       The root already reserves this space, even with the dialog open. */
+    body:has(.ui-dialog-overlay) { padding-right: 0 !important; }
+  }
+}
 body { margin: 0; min-height: 100vh; }
 button:not([data-slot]), a:not([data-slot]) { font: inherit; }
 button:not([data-slot]) { color: inherit; }

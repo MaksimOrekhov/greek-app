@@ -76,6 +76,10 @@ function setChoiceButton(itemId: string, element: unknown): void {
       <ol class="order-answer-slots" aria-label="Позиции ответа">
         <li v-for="slot in slots" :key="slot" class="order-answer-slot">
           <span class="order-slot-number" aria-hidden="true">{{ slot }}</span>
+          <!-- One hidden stack sizes all rows to the longest possible answer at this width. -->
+          <span v-if="slot === 1 && !checked" aria-hidden="true" class="order-slot-size" lang="el">
+            <span v-for="item in choiceItems" :key="item.id">{{ item.greek }}</span>
+          </span>
           <Button
             v-if="selectedItems[slot - 1]"
             class="trainer-option order-answer-card" variant="outline"
@@ -114,9 +118,7 @@ function setChoiceButton(itemId: string, element: unknown): void {
           @click="toggleChoice(item.id)"
         >
           <span class="order-option-text" lang="el">{{ item.greek }}</span>
-          <span v-if="selectedIds.has(item.id)" class="trainer-option-line trainer-option-status" aria-hidden="true">
-            <Check :size="16" /> В ответе
-          </span>
+          <Check v-if="selectedIds.has(item.id)" :size="16" aria-hidden="true" />
         </Button>
       </div>
     </section>
@@ -149,11 +151,32 @@ function setChoiceButton(itemId: string, element: unknown): void {
 .order-answer-area, .order-available-area { display: grid; min-width: 0; gap: var(--ui-space-2); }
 .order-area-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
 .order-answer-slots, .order-available-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--ui-space-2); }
-.order-answer-slots { margin: 0; padding: 0; list-style: none; }
-.order-answer-slot { min-width: 0; min-height: var(--ui-control); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: var(--ui-space-1); }
+.order-answer-slots { grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
+/* All slots must give the text the same width, even with proportional digits. */
+.order-answer-slot {
+  min-width: 0;
+  min-height: var(--ui-control);
+  display: grid;
+  grid-template-columns: calc(1ch + 2 * var(--ui-space-1)) minmax(0, 1fr);
+  gap: var(--ui-space-1);
+}
 .order-slot-number, .order-empty-slot { display: grid; place-items: center; padding: var(--ui-space-1); border-radius: var(--ui-radius-control); background: var(--muted); color: var(--muted-foreground); }
 .order-empty-slot { border: 1px dashed var(--control-border); font-size: .875rem; }
-.order-items-exercise .order-choice-card, .order-items-exercise .order-answer-card { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-2); justify-content: flex-start; }
+.order-answer-slot > :not(.order-slot-number) { grid-area: 1 / 2; }
+.order-slot-size {
+  visibility: hidden;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid transparent;
+  font-weight: 600;
+  line-height: 1.375;
+}
+.order-slot-size > span { grid-area: 1 / 1; min-width: 0; text-wrap: balance; }
+.order-items-exercise :is(.order-slot-size, .order-choice-card, .order-answer-card) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: var(--ui-space-2);
+}
+.order-answer-card:disabled { grid-template-columns: minmax(0, 1fr); }
 .order-card-greek, .order-option-text { min-width: 0; text-wrap: balance; }
 .order-card-value, .order-helper { color: var(--muted-foreground); font-size: .9375rem; }
 .order-card-value { font-weight: 650; }

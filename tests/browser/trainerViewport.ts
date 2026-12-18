@@ -15,6 +15,13 @@ export async function assertTrainerViewport(page: Page, expectAction: boolean, l
     const action = document.querySelector<HTMLElement>('.trainer-active .trainer-action')
     const style = getComputedStyle(document.documentElement)
     const minimum = parseFloat(getComputedStyle(nav).minHeight)
+    const match = document.querySelector('.match-option')
+    if (match && getComputedStyle(match).fontSize !== style.fontSize) return false
+    // The root variable can be current before the fixed button has applied the new inset.
+    if (action && nav.offsetHeight) {
+      const inset = nav.offsetHeight + parseFloat(style.getPropertyValue('--ui-space-2'))
+      if (parseFloat(getComputedStyle(action).bottom) !== inset) return false
+    }
     return (getComputedStyle(nav).display === 'none' || nav.offsetHeight >= Math.floor(minimum))
       && parseFloat(style.getPropertyValue('--ui-nav-height')) === nav.offsetHeight
       && (!action || parseFloat(style.getPropertyValue('--trainer-action-height')) === action.offsetHeight)
@@ -40,6 +47,9 @@ export async function assertTrainerViewport(page: Page, expectAction: boolean, l
       if (control === action || !control.getClientRects().length) continue
       control.scrollIntoView({ block: 'center', behavior: 'instant' })
       const box = control.getBoundingClientRect()
+      if (control.matches('.match-option') && box.height <= limit && (box.top < -1 || box.bottom > limit + 1)) {
+        errors.push('partly hidden match option: ' + control.textContent?.trim())
+      }
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
       if (!control.contains(hit)) errors.push('covered control: ' + control.outerHTML.slice(0, 100))
     }

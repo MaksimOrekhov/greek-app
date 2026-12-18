@@ -77,20 +77,32 @@ async function choose(page: Page, kind: Kind) {
 
 const automatic = new Set<Kind>(['t1', 't5', 't10'])
 
+async function optionGeometry(page: Page) {
+  return page.locator('.trainer-option:not(.order-answer-card)').evaluateAll(options =>
+    options.map(option => {
+      const box = option.getBoundingClientRect()
+      const group = option.parentElement!.getBoundingClientRect()
+      return [box.x - group.x, box.y - group.y, box.width, box.height]
+    }))
+}
+
 async function resizeMatrix(page: Page, required: boolean) {
-  for (const percent of [100, 200]) {
-    await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, percent)
+  async function setTextZoom(zoom: string) {
+    await page.evaluate(size => { document.documentElement.style.fontSize = size }, zoom)
     // Let zoom reflow the current orientation before changing viewport dimensions.
     await settleTrainerLayout(page)
-    await assertTrainerViewport(page, required, 'text zoom to ' + percent + '%')
+    await assertTrainerViewport(page, required, 'text zoom to ' + (zoom || 'default'))
+  }
+  for (const percent of [100, 200]) {
+    await setTextZoom(percent + '%')
     for (const [width, height] of [...sizes, [740, 360], [568, 320]] as const) {
       await page.setViewportSize({ width, height })
       await assertTrainerViewport(page, required, width + '×' + height + ' at ' + percent + '%')
     }
   }
-  await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+  await setTextZoom('')
   await page.setViewportSize({ width: 360, height: 740 })
-  await settleTrainerLayout(page)
+  await assertTrainerViewport(page, required, 'restored 360×740 at 100%')
 }
 
 for (const kind of Object.keys(routes) as Kind[]) {
@@ -100,11 +112,18 @@ for (const kind of Object.keys(routes) as Kind[]) {
     t.after(() => page.close())
     await start(page, kind, mode)
     const action = page.locator('.trainer-action')
+    const before = await optionGeometry(page)
     await resizeMatrix(page, !automatic.has(kind))
     await choose(page, kind)
+    assert.deepEqual(await optionGeometry(page), before, 'choosing an answer moved or resized an option')
     if (!automatic.has(kind)) await action.click()
     await page.locator('.trainer-feedback').waitFor()
     await settleTrainerLayout(page)
+    // T4 replaces the available cards with the completed sequence. T6 expands
+    // the transcript above its options, so compare within each option group.
+    if (kind !== 't4') {
+      assert.deepEqual(await optionGeometry(page), before, 'checking the answer changed the option layout')
+    }
     const heading = await page.locator('.trainer-feedback h3').boundingBox()
     assert.ok(await action.isEnabled(), 'continuation must be enabled')
     const primary = await action.boundingBox()
