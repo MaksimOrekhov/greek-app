@@ -152,8 +152,14 @@ function setChoiceButton(itemId: string, element: unknown): void {
 .order-area-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
 .order-answer-slots, .order-available-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--ui-space-2); }
 .order-answer-slots { grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
-.order-answer-slot { min-width: 0; min-height: var(--ui-control); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: var(--ui-space-1); }
-.order-slot-number { font-variant-numeric: tabular-nums; }
+/* All slots must give the text the same width, even with proportional digits. */
+.order-answer-slot {
+  min-width: 0;
+  min-height: var(--ui-control);
+  display: grid;
+  grid-template-columns: calc(1ch + 2 * var(--ui-space-1)) minmax(0, 1fr);
+  gap: var(--ui-space-1);
+}
 .order-slot-number, .order-empty-slot { display: grid; place-items: center; padding: var(--ui-space-1); border-radius: var(--ui-radius-control); background: var(--muted); color: var(--muted-foreground); }
 .order-empty-slot { border: 1px dashed var(--control-border); font-size: .875rem; }
 .order-answer-slot > :not(.order-slot-number) { grid-area: 1 / 2; }

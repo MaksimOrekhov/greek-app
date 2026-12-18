@@ -387,7 +387,9 @@ for (const kind of ['t1', 't5'] as const) {
         if (round === 1 && index === 0) {
           await assertFocused(initialPrompt)
           await page.setViewportSize({ width: 320, height: 610 })
+          await settleTrainerLayout(page)
           await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+          await page.waitForFunction(() => getComputedStyle(document.querySelector('.match-option-label')!).fontSize === '32px')
           await assertTrainerViewport(page, false, kind + ' narrow columns at 200%')
           await assertMatchLine(page)
           const narrow = await matchGeometry(page)
