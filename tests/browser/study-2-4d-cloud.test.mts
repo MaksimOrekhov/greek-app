@@ -36,7 +36,7 @@ test('simulated account load, pending synchronization, offline cache and account
   t.after(() => server.close())
   const root = server.resolvedUrls!.local[0]!
   const executablePath = process.env.STUDY_CHROME_PATH
-  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' })
+  const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), ignoreDefaultArgs: ['--hide-scrollbars'] })
   t.after(() => browser.close())
 
   const settings = new Map([
@@ -112,6 +112,54 @@ test('simulated account load, pending synchronization, offline cache and account
     await page.goto(root + '#/cards')
     return { context, page }
   }
+
+  // Hold a real first-reveal upload in the fixture until its header has been measured.
+  const desktop = await openFixture(accountA)
+  const { page } = desktop
+  await page.setViewportSize({ width: 1440, height: 980 })
+  await goal(page, 40)
+  let release!: () => void
+  const uploading = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/rpc/merge_word_introductions', async route => {
+    await uploading
+    await route.fulfill({ status: 400, json: { message: 'Fixture upload failure' },
+      headers: { 'access-control-allow-origin': '*' } })
+  })
+  async function header(state: string) {
+    await button(page, 'Аккаунт · ' + state).waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const snapshot = await page.evaluate(() => {
+      const account = document.querySelector('.account-trigger')!
+      const icon = account.querySelector('svg')!.getBoundingClientRect()
+      const boxes = [...document.querySelectorAll('.app-desktop-nav a, .account-trigger')].map(el => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return [x, y + scrollY, width, height]
+      })
+      return { label: account.textContent!.trim(), size: [icon.width, icon.height], boxes }
+    })
+    if (process.env.UX6_SCREENSHOTS_DIR) {
+      console.log('HEADER', state, JSON.stringify(snapshot))
+      await page.evaluate(() => scrollTo(0, 0))
+      await page.screenshot({ path: process.env.UX6_SCREENSHOTS_DIR + '/header-' + state + '.png' })
+    }
+    return snapshot
+  }
+  const initial = await header('Аккаунт')
+  const word = page.locator('.flashcard .card-face:not([inert]) .word-text')
+  const firstWord = await word.textContent()
+  await page.locator('.card-flip').click()
+  const syncing = await header('Синхронизация')
+  await button(page, 'Дальше').click()
+  assert.notEqual(await word.textContent(), firstWord)
+  const next = await header('Синхронизация')
+  release()
+  const error = await header('Ошибка')
+  await desktop.context.setOffline(true)
+  const offline = await header('Офлайн')
+  await desktop.context.close()
+  assert.equal(initial.boxes.length, 7)
+  assert.equal(initial.label, 'Аккаунт')
+  for (const state of [syncing, next, error, offline]) assert.deepEqual(state, initial)
 
   const first = await openFixture()
   await metrics(first.page).waitFor()
