@@ -452,7 +452,8 @@ test('T10 route, catalog entry, and button-only accessible UI are registered', a
   assert.ok(resultView.includes(`${question.noun.article} ${question.noun.greek}`))
   assert.ok(resultView.includes(question.noun.russian))
   assert.ok(resultView.includes(wrong))
-  assert.ok(resultView.includes('95%'))
+  assert.ok(resultView.includes('19 из 20'))
+  assert.ok(resultView.includes('Новая тренировка'))
 })
 
 test('article choice names separate Russian from Greek and focus moves to the available next action', async () => {

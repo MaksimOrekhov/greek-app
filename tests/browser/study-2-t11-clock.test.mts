@@ -258,10 +258,25 @@ test('T11 catalog, theory and deep link open one accessible mixed session, resto
   }
   await page.getByRole('heading', { name: 'Тренировка завершена' }).waitFor()
   assert.deepEqual(counts, { read: 4, set: 3, event: 3 })
-  assert.deepEqual(await page.locator('.trainer-result-metrics dd').allTextContents(), ['7 из 10', '3', '70%', '5 из 5', '3 из 4', '2 из 3', '2 из 3'])
+  assert.deepEqual(await page.locator('.trainer-result-metrics dd').allTextContents(), ['7 из 10', '3 из 4', '2 из 3', '2 из 3'])
   await capture(page, 'results')
   const saved = await history(page)
-  await button(page, 'Повторить тренировку').click()
+  await button(page, 'Разобрать ошибки · 3').click()
+  for (let i = 0; i < 3; i++) {
+    await active(page).locator('.trainer-feedback').waitFor()
+    await button(page, i === 2 ? 'Повторить задания' : 'Дальше').click()
+  }
+  const retried = new Set<ClockMechanic>()
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('progressbar', { name: 'Задание ' + (i + 1) + ' из 3' }).waitFor()
+    retried.add(await solve(page, true))
+    await button(page, i === 2 ? 'Показать результат' : i === 1 ? 'Следующий раунд' : 'Следующее задание').click()
+  }
+  await page.getByRole('heading', { name: 'Все ошибки исправлены!' }).waitFor()
+  assert.equal(retried.size, 3)
+  assert.deepEqual(await history(page), saved)
+  assert.deepEqual(await page.locator('.trainer-result-metrics dd').allTextContents(), ['3 из 3', '7 из 10'])
+  await button(page, 'Новая тренировка').click()
   await page.getByRole('progressbar', { name: 'Задание 1 из 10' }).waitFor()
   assert.deepEqual(await history(page), saved)
   await page.getByRole('link', { name: 'К тренажёрам', exact: true }).click()
@@ -303,9 +318,10 @@ for (const mode of ['mixed', 'read', 'set', 'event'] as const) {
       await button(page, index === 9 ? 'Показать результат' : index % 2 ? 'Следующий раунд' : 'Следующее задание').click()
     }
     const metrics = await page.locator('.trainer-result-metrics dd').allTextContents()
-    assert.deepEqual(metrics.slice(0, 4), ['9 из 10', '1', '90%', '5 из 5'])
+    assert.equal(metrics[0], '9 из 10')
+    await button(page, 'Разобрать ошибки · 1').waitFor()
     if (mode === 'mixed') assert.deepEqual(counts, { read: 4, set: 3, event: 3 })
-    else assert.equal(metrics.length, 4)
+    else assert.deepEqual(metrics, ['9 из 10'])
     await button(page, 'Изменить настройки').click()
     assert.match((await selector(page, 'Режим').textContent())!, new RegExp(modeLabels[mode], 'u'))
     assert.deepEqual(errors, [])

@@ -8,7 +8,7 @@ const heading = useTemplateRef<HTMLHeadingElement>('heading')
 
 onMounted(() => {
   const target = heading.value
-  if (!target || typeof document === 'undefined') return
+  if (!target || typeof document === 'undefined' || target.closest('.trainer-review')) return
   const alert = target.closest('.trainer-feedback')!
   const rect = alert.getBoundingClientRect()
   // Include the in-flow desktop action when deciding whether to reveal the review.

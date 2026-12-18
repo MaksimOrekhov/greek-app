@@ -22,7 +22,7 @@ const continueLabel = computed(() => {
   return currentRound.value?.questions.at(-1) === currentQuestion.value ? 'Следующий раунд' : 'Следующее слово'
 })
 
-useTrainerDraft('t10', session, restore, () => start())
+const { reviewLabel } = useTrainerDraft('t10', session, restore, () => start())
 
 function handleAdvance() {
   advance()
@@ -44,7 +44,7 @@ function returnToCatalog() {
     <ArticleGenderResults v-if="session?.completed && results" :results="results" @restart="handleRestart" @catalog="returnToCatalog" />
     <Card v-else-if="currentQuestion" class="trainer-panel">
       <ArticleGenderExercise
-        ref="exercise" :key="currentQuestion.noun.wordId" :question="currentQuestion" :continue-label="continueLabel"
+        ref="exercise" :key="currentQuestion.noun.wordId" :question="currentQuestion" :continue-label="reviewLabel || continueLabel"
         @answer="answer" @advance="handleAdvance"
       />
     </Card>

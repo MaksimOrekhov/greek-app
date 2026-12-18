@@ -21,7 +21,7 @@ const exercise = useTemplateRef<InstanceType<typeof FillGapExercise>>('exercise'
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-useTrainerDraft('t3', session, restore, () => start(topicId.value))
+const { reviewLabel } = useTrainerDraft('t3', session, restore, () => start(topicId.value))
 
 function handleAdvance() {
   advance()
@@ -46,7 +46,7 @@ function returnToCatalog() {
       <FillGapExercise
         ref="exercise"
         :key="questionKey"
-        :continue-label="continueLabel"
+        :continue-label="reviewLabel || continueLabel"
         :question="currentQuestion.question"
         :option-order="currentQuestion.optionOrder"
         :selected-option-id="currentQuestion.selectedOptionId"

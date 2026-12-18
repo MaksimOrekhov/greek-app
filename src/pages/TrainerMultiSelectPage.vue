@@ -21,7 +21,7 @@ const exercise = useTemplateRef<InstanceType<typeof MultiSelectExercise>>('exerc
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-useTrainerDraft('t2', session, restore, () => start(topicId.value))
+const { reviewLabel } = useTrainerDraft('t2', session, restore, () => start(topicId.value))
 
 function handleAdvance() {
   advance()
@@ -46,7 +46,7 @@ function returnToCatalog() {
       <MultiSelectExercise
         ref="exercise"
         :key="questionKey"
-        :continue-label="continueLabel"
+        :continue-label="reviewLabel || continueLabel"
         :question="currentQuestion.question"
         :option-order="currentQuestion.optionOrder"
         :selected-option-ids="currentQuestion.selectedOptionIds"

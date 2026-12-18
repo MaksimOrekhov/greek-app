@@ -83,7 +83,8 @@ defineExpose({ focusQuestion })
     <TrainerFeedback v-if="questionState.checked" class="dialogue-feedback" :tone="questionState.isCorrect ? 'success' : 'error'"
       :title="questionState.isCorrect ? 'Правильно!' : 'Ответ не подходит'">
       <template v-if="!questionState.isCorrect && correctOption">
-        <p><strong lang="el">{{ correctOption.greek }}</strong> — {{ correctOption.translation }}</p>
+        <p v-if="selectedOption">Твой ответ — <span lang="el">{{ selectedOption.greek }}</span></p>
+        <p>Верная реплика — <strong lang="el">{{ correctOption.greek }}</strong> — {{ correctOption.translation }}</p>
         <p>{{ selectedOption?.explanation }}</p>
       </template>
       <p class="dialogue-explanation">{{ questionState.question.explanation }}</p>

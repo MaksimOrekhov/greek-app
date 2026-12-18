@@ -1,3 +1,5 @@
+import { reviewOf } from './reviewState.ts'
+
 interface QuestionSession {
   rounds: readonly { questions: readonly unknown[] }[]
   currentRoundIndex: number
@@ -14,7 +16,7 @@ export function questionProgress(session: QuestionSession | null) {
     label: `Задание ${value} из ${max}`,
     value,
     max,
-    round: `Раунд ${session.currentRoundIndex + 1} из ${session.rounds.length}`,
+    round: reviewOf(session) ? undefined : `Раунд ${session.currentRoundIndex + 1} из ${session.rounds.length}`,
   }
 }
 

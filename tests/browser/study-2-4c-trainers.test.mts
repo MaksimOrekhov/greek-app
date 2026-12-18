@@ -191,7 +191,7 @@ async function assertFocused(target: Locator) {
   })
 }
 
-async function results(page: Page, expected: Record<string, string | number>) {
+async function results(page: Page, expected: Record<string, string | number>, mistakes = 1) {
   const title = page.getByRole('heading', { name: 'Тренировка завершена', exact: true })
   await title.waitFor()
   await assertFocused(title)
@@ -199,6 +199,12 @@ async function results(page: Page, expected: Record<string, string | number>) {
     Object.fromEntries(nodes.map(el => [el.querySelector('dt')!.textContent, el.querySelector('dd')!.textContent])),
   )
   assert.deepEqual(measured, Object.fromEntries(Object.entries(expected).map(([key, value]) => [key, String(value)])))
+  const primary = page.locator('.trainer-results button[data-variant=primary]')
+  assert.equal((await primary.innerText()).trim(), mistakes ? 'Разобрать ошибки · ' + mistakes : 'Новая тренировка')
+  if (!mistakes) {
+    assert.equal(await button(page, /Разобрать ошибки/).count(), 0)
+    await page.locator('.trainer-perfect').waitFor()
+  }
 }
 
 async function verifyProgress(page: Page, name: string, value: number, max: number) {
@@ -213,7 +219,7 @@ async function assertNoAnswerLeak(page: Page) {
 }
 
 async function finishAndRestart(page: Page, prompt: Locator) {
-  await button(page, 'Повторить тренировку').press('Enter')
+  await button(page, 'Новая тренировка').press('Enter')
   await prompt.waitFor()
   await assertFocused(prompt)
   const progress = page.getByRole('progressbar')
@@ -379,13 +385,25 @@ for (const kind of ['t1', 't5'] as const) {
       await assertFocused(next)
       await next.press('Enter')
     }
-    await results(page, { 'Найдено пар': totalPairs + ' из ' + totalPairs,
-      'Пары без ошибок': (totalPairs - 2) + ' из ' + totalPairs, 'Ошибочные попытки': 1, 'Завершённые раунды': '5 из 5' })
+    await results(page, { 'Пары без ошибок': (totalPairs - 2) + ' из ' + totalPairs, 'Ошибочные попытки': 1, 'Завершённые раунды': '5 из 5' })
     await page.getByText('Одна ошибочная попытка затрагивает обе пары, из которых были выбраны элементы.', { exact: true }).waitFor()
     await snapshot(page, dictionary ? 't5-results-390' : 'results-390')
     if (dictionary) assert.equal(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds.length, totalPairs)
     assert.ok(!Object.keys(await storageSnapshot(page)).some(key => key.includes('trainer-draft:')))
     await assertIsolation(page, before, dictionary ? VOCABULARY_MATCH_HISTORY_KEY : undefined)
+    const completed = await storageSnapshot(page)
+    await button(page, 'Разобрать ошибки · 1').click()
+    await page.locator('.review-pairs').waitFor()
+    assert.equal(await page.locator('.review-pairs li').count(), 2)
+    assert.equal(await page.locator('.match-board').count(), 0)
+    await button(page, 'Повторить задания').click()
+    await initialPrompt.waitFor()
+    assert.equal(await page.locator('.match-option.is-matched').count(), 0)
+    const size = await page.locator('.match-column').first().locator('.match-option').count()
+    for (let i = 0; i < size; i++) await matchPair(page, dictionary, false)
+    await button(page, 'Показать результат').click()
+    await page.getByRole('heading', { name: 'Все ошибки исправлены!' }).waitFor()
+    assert.deepEqual(await storageSnapshot(page), completed)
     await finishAndRestart(page, initialPrompt)
     assert.deepEqual(errors, [])
     assert.deepEqual(externalRequests, [])
@@ -457,7 +475,7 @@ test('T2 completes a session, distinguishes missed and incorrectly selected choi
     } else await button(page, nextQuestion).press('Enter')
     if (index < questions.length - 1) await assertFocused(heading)
   }
-  await results(page, { 'Правильных заданий': '9 из 10', 'Заданий с ошибками': 1,
+  await results(page, { 'Правильных заданий': '9 из 10',
     'Пропущено правильных вариантов': missedCount, 'Выбрано неправильных вариантов': 1, 'Завершено раундов': '5 из 5' })
   await assertIsolation(page, before, trainerHistories.t2)
   assert.ok((await storageSnapshot(page))[trainerHistories.t2])
@@ -505,8 +523,48 @@ test('T3 completes a session, preserves sentence boundaries and the Russian hint
     }
     await button(page, nextQuestion).click()
   }
-  await results(page, { 'Правильных ответов': '9 из 10', 'Ошибок': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
+  await results(page, { 'Правильных ответов': '9 из 10', 'Завершено раундов': '5 из 5' })
   await assertIsolation(page, before, trainerHistories.t3)
+  const completed = await storageSnapshot(page)
+  await captureMistakes(page, 'result')
+  await button(page, 'Разобрать ошибки · 1').press('Enter')
+  const review = page.getByRole('heading', { name: 'Разбор ошибок', exact: true })
+  await review.waitFor()
+  await assertFocused(review)
+  const original = await gapQuestion(page)
+  assert.equal(await page.locator('.correct-sentence strong').textContent(), completeFillGapSentence(original))
+  const previous = await page.locator('.gap-option.is-incorrect [lang=el]').textContent()
+  const wrong = original.options.find(o => o.id !== original.correctOptionId)!
+  assert.equal(previous, wrong.text)
+  await captureMistakes(page, 'review')
+  await reloadDraft(page)
+  await button(page, 'Повторить задания').press('Enter')
+  await verifyProgress(page, 'Задание 1 из 1', 1, 1)
+  await assertFocused(prompt)
+  await assertNoAnswerLeak(page)
+  assert.equal((await gapQuestion(page)).id, original.id)
+  await selectedCopy(page, '.gap-option [lang=el]', wrong.text).click()
+  await reloadDraft(page)
+  await button(page, checkLabel).click()
+  await button(page, 'Показать результат').click()
+  await page.getByRole('heading', { name: 'Работа над ошибками', exact: true }).waitFor()
+  assert.deepEqual(await page.locator('.trainer-result-metrics dd').allTextContents(), ['0 из 1', '9 из 10', '1'])
+  await button(page, 'Повторить оставшиеся').press('Enter')
+  await verifyProgress(page, 'Задание 1 из 1', 1, 1)
+  await assertNoAnswerLeak(page)
+  assert.equal(await page.locator('.gap-option[aria-pressed=true]').count(), 0)
+  const answer = original.options.find(o => o.id === original.correctOptionId)!
+  await selectedCopy(page, '.gap-option [lang=el]', answer.text).click()
+  await button(page, checkLabel).click()
+  await reloadDraft(page)
+  await button(page, 'Показать результат').click()
+  const success = page.getByRole('heading', { name: 'Все ошибки исправлены!' })
+  await success.waitFor()
+  await assertFocused(success)
+  assert.deepEqual(await page.locator('.trainer-result-metrics dd').allTextContents(), ['1 из 1', '9 из 10'])
+  assert.equal(await button(page, /Повторить оставшиеся/).count(), 0)
+  await captureMistakes(page, 'corrected')
+  assert.deepEqual(await storageSnapshot(page), completed)
   await finishAndRestart(page, prompt)
   assert.deepEqual(errors, [])
 })
@@ -578,7 +636,7 @@ test('T4 completes a session with 44 px controls, removal focus, reset, no numer
     await page.locator('.trainer-feedback').getByText(question.explanation, { exact: true }).waitFor()
     await button(page, nextQuestion).click()
   }
-  await results(page, { 'Заданий': 10, 'Правильных ответов': '9 из 10', 'Ошибок': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
+  await results(page, { 'Правильных ответов': '9 из 10', 'Завершено раундов': '5 из 5' })
   await assertIsolation(page, before, trainerHistories.t4)
   assert.ok((await storageSnapshot(page))[trainerHistories.t4])
   await finishAndRestart(page, heading)
@@ -626,7 +684,7 @@ test('T6 completes a session, uses the reply speaker, and reveals all translatio
     if (index === 0) await snapshot(page, 't6-feedback-390', page.locator('.dialogue-feedback'))
     await page.locator('.trainer-action').and(button(page, nextQuestion)).press('Enter')
   }
-  await results(page, { 'Правильные ответы': '9 из 10', 'Точность': '90%', 'Ошибки': 1, 'Завершено раундов': '5 из 5' })
+  await results(page, { 'Правильные ответы': '9 из 10', 'Завершено раундов': '5 из 5' })
   await assertIsolation(page, before, DIALOGUE_HISTORY_KEY)
   await finishAndRestart(page, heading)
   assert.deepEqual(errors, [])
@@ -682,9 +740,27 @@ test('T7 checks both questions together and records an entire text only after ch
     if (index === 0) await snapshot(page, 't7-feedback-390', page.locator('.reading-feedback'))
     await page.locator('.trainer-action').and(button(page, index === 4 ? 'Показать результаты' : 'Следующий текст')).press('Enter')
   }
-  await results(page, { 'Прочитано текстов': '5 из 5', 'Правильные ответы': '9 из 10',
-    'Ошибки': 1, 'Точность': '90%', 'Завершено раундов': '5 из 5' })
+  await results(page, { 'Правильные ответы': '9 из 10', 'Прочитано текстов': 5 })
   await assertIsolation(page, before, READING_HISTORY_KEY)
+  const completed = await storageSnapshot(page)
+  await button(page, 'Разобрать ошибки · 1').click()
+  await page.locator('.reading-feedback').waitFor()
+  const passage = await readingFixture(page)
+  assert.equal(await page.locator('.reading-question').count(), 1)
+  await button(page, 'Повторить задания').click()
+  await page.locator('.trainer-back').click()
+  await page.getByRole('link', { name: /Продолжить работу над ошибками · 1 из 1.*Прочитай и пойми/ }).click()
+  await verifyProgress(page, 'Текст 1 из 1', 1, 1)
+  assert.equal((await readingFixture(page)).id, passage.id)
+  const prompt = await page.locator('.reading-question legend').textContent()
+  const question = passage.questions.find(q => q.promptRu === prompt)!
+  const answer = question.options.find(o => o.id === question.correctOptionId)!
+  await assertNoAnswerLeak(page)
+  await selectedCopy(page, '.reading-option-copy', answer.textRu).click()
+  await button(page, 'Проверить ответ').click()
+  await button(page, 'Показать результаты').click()
+  await page.getByRole('heading', { name: 'Все ошибки исправлены!' }).waitFor()
+  assert.deepEqual(await storageSnapshot(page), completed)
   await finishAndRestart(page, heading)
   assert.deepEqual(errors, [])
 })
@@ -723,14 +799,33 @@ test('T10 checks immediately, preserves the correct phrase and completes with a 
     assert.equal(JSON.parse((await storageSnapshot(page))[ARTICLE_GENDER_HISTORY_KEY]!).sessionCount, 1)
     await advance.press('Enter')
   }
-  await results(page, { 'Слов обработано': 20, 'Правильные ответы': 19, 'Ошибки': 1, 'Точность': '95%' })
+  await results(page, { 'Правильные ответы': '19 из 20' })
   assert.equal(await page.locator('.article-gender-mistakes li').count(), 1)
   assert.equal(await page.locator('.article-gender-mistake-word').textContent(), missed!.article + ' ' + missed!.greek)
   await snapshot(page, 't10-results-390', page.locator('.trainer-results'))
   await assertIsolation(page, before, ARTICLE_GENDER_HISTORY_KEY)
+  const completed = await storageSnapshot(page)
+  await button(page, 'Разобрать ошибки · 1').click()
+  await button(page, 'Повторить задания').click()
+  await verifyProgress(page, 'Слово 1 из 1', 1, 1)
+  await assertNoAnswerLeak(page)
+  await button(page, 'Артикль ' + missed!.article).press('Space')
+  await button(page, 'Посмотреть результат').click()
+  await page.getByRole('heading', { name: 'Все ошибки исправлены!' }).waitFor()
+  assert.deepEqual(await storageSnapshot(page), completed)
   await finishAndRestart(page, heading)
   assert.deepEqual(errors, [])
 })
+
+async function captureMistakes(page: Page, name: string) {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+    await settleTrainerLayout(page)
+    await assertGeometry(page)
+    await snapshot(page, 'ux3-' + name + '-' + width)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+}
 
 async function hitTarget(control: Locator) {
   const bounds = await control.boundingBox()
@@ -945,8 +1040,8 @@ test('P81/W35 and P84/W39 complete T1 and T3 sessions on every added or expanded
       await button(page, round === 5 ? 'Показать результат' : 'Следующий раунд').press('Enter')
     }
     for (const answer of required) assert.ok(seenAnswers.has(answer), answer)
-    await results(page, { 'Найдено пар': '20 из 20', 'Пары без ошибок': '20 из 20',
-      'Ошибочные попытки': 0, 'Завершённые раунды': '5 из 5' })
+    await results(page, { 'Пары без ошибок': '20 из 20',
+      'Ошибочные попытки': 0, 'Завершённые раунды': '5 из 5' }, 0)
   }
   for (const id of [
     'basic-prepositions', 'time-frequency-and-reason', 'noun-genitive',
@@ -990,7 +1085,7 @@ test('P81/W35 and P84/W39 complete T1 and T3 sessions on every added or expanded
     }
     assert.ok(newQuestions > 0, id)
     assert.equal(required.size, 0, id)
-    await results(page, { 'Правильных ответов': '10 из 10', 'Ошибок': 0, 'Точность': '100%', 'Завершено раундов': '5 из 5' })
+    await results(page, { 'Правильных ответов': '10 из 10', 'Завершено раундов': '5 из 5' }, 0)
   }
   await assertIsolation(page, before, trainerHistories.t3)
   assert.deepEqual(errors, [])
@@ -1048,7 +1143,7 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
     await page.locator('.trainer-action').and(button(page, nextQuestion)).press('Enter')
   }
   assert.equal(newDialogues.size, 8)
-  await results(page, { 'Правильные ответы': '10 из 10', 'Точность': '100%', 'Ошибки': 0, 'Завершено раундов': '5 из 5' })
+  await results(page, { 'Правильные ответы': '10 из 10', 'Завершено раундов': '5 из 5' }, 0)
 
   await open(page, routes.t7)
   const newTexts = new Set<string>()
@@ -1073,8 +1168,7 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
     await page.locator('.trainer-action').and(button(page, i === 4 ? 'Показать результаты' : 'Следующий текст')).press('Enter')
   }
   assert.deepEqual([...newTexts].sort(), readingTexts.slice(25, 30).map(({ id }) => id).sort())
-  await results(page, { 'Прочитано текстов': '5 из 5', 'Правильные ответы': '10 из 10',
-    'Точность': '100%', 'Ошибки': 0, 'Завершено раундов': '5 из 5' })
+  await results(page, { 'Правильные ответы': '10 из 10', 'Прочитано текстов': 5 }, 0)
 
   await open(page, routes.t10)
   const newNouns = new Set<string>()
@@ -1088,7 +1182,7 @@ test('P81/W35 rotates new dialogues, readings and nouns into sessions with the o
     await button(page, nextWord).press('Enter')
   }
   assert.ok(newNouns.size > 0)
-  await results(page, { 'Слов обработано': 20, 'Правильные ответы': 20, 'Ошибки': 0, 'Точность': '100%' })
+  await results(page, { 'Правильные ответы': '20 из 20' }, 0)
   assert.deepEqual(errors, [])
 })
 
