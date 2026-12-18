@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue'
+import { canRecordResult } from '../lib/trainers/draftStorage.ts'
 import { readingTexts } from '../data/trainers/readingTexts.ts'
 import {
   loadReadingHistory,
@@ -46,7 +47,7 @@ export function useReadingComprehensionSession(
     const round = currentRound.value
     const result = checkReadingRound(state.value)
     state.value = result.session
-    if (result.outcome === 'checked' && round) {
+    if (result.outcome === 'checked' && round && canRecordResult(result.session)) {
       const history = loadReadingHistory(readingTexts, storage)
       saveReadingHistory(rememberReadingRound(
         history,

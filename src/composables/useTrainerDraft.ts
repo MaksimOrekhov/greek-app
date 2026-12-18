@@ -46,7 +46,7 @@ export function useTrainerDraft<K extends Format>(format: K, session: Readonly<R
     else if (notice.value === 'unavailable') notice.value = null
   }
   function changed(event: StorageEvent) {
-    if (event.key === null || event.key === store.key) check()
+    if (store.owns(event.key)) check()
   }
 
   provide(draftControls, { half, expanded, notice, guard })

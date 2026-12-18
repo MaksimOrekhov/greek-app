@@ -41,10 +41,10 @@ function trainerRevision(...sources: string[]) {
 export default defineConfig({
   define: {
     __TRAINER_REVISIONS__: JSON.stringify({
-      t1: trainerRevision('trainers/pairSets'),
+      t1: trainerRevision('trainers/pairSets', 'trainers/topicRegistry'),
       t2: trainerRevision('trainers/multiSelectQuestions', 'trainers/generation/verifiedContent'),
       t3: trainerRevision('trainers/fillGapQuestions', 'trainers/generation/verifiedContent', 'trainers/generation/fillGapContent'),
-      t4: trainerRevision('trainers/orderItemsQuestions', 'trainers/orderItemsContent'),
+      t4: trainerRevision('trainers/orderItemsQuestions', 'trainers/orderItemsContent', 'trainers/generation/verifiedContent'),
       t5: trainerRevision('words'),
       t6: trainerRevision('trainers/dialogueQuestions'),
       t7: trainerRevision('trainers/readingTexts'),

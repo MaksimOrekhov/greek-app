@@ -23,7 +23,7 @@ const preview = shallowRef(read())
 const label = computed(() => 'Продолжить · ' + preview.value.progress?.join(' из '))
 
 function refresh(event: StorageEvent) {
-  if (event.key !== null && event.key !== preview.value.store.key) return
+  if (!preview.value.store.owns(event.key)) return
   if (confirm.value) warning.value = 'Тренировка изменилась в другой вкладке.'
   confirm.value = false
   preview.value = read()

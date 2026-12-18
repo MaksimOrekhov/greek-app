@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue'
+import { canRecordResult } from '../lib/trainers/draftStorage.ts'
 import { loadClockHistory, rememberClockQuestion, saveClockHistory } from '../lib/trainers/clockTime/history.ts'
 import {
   advanceClockSession, checkClockAnswer, clockResults, currentClockItem, selectClockAnswer, startClockSession,
@@ -14,8 +15,7 @@ function browserStorage(): Storage | undefined {
   }
 }
 
-export function useClockTimeSession() {
-  const storage = browserStorage()
+export function useClockTimeSession(storage = browserStorage()) {
   let history = loadClockHistory(storage)
   const session = shallowRef<ClockSession | null>(null)
   const current = computed(() => session.value && currentClockItem(session.value))
@@ -35,6 +35,7 @@ export function useClockTimeSession() {
     const checked = checkClockAnswer(previous)
     if (checked === previous) return
     session.value = checked
+    if (!canRecordResult(checked)) return
     history = rememberClockQuestion(history, currentClockItem(checked)!.question)
     saveClockHistory(history, storage)
   }

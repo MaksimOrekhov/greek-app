@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import type { Browser, Locator, Page } from 'playwright-core'
@@ -153,6 +154,14 @@ async function snapshot(page: Page, name: string, target?: Locator) {
 
 async function storageSnapshot(page: Page) {
   return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map(key => [key, localStorage.getItem(key)])))
+}
+
+async function assertBankRevision(page: Page, format: string, ...sources: string[]) {
+  const snapshot = await storageSnapshot(page)
+  const key = Object.keys(snapshot).find(key => key.includes('trainer-draft:v1:' + format + ':'))!
+  const hash = createHash('sha256')
+  for (const file of sources) hash.update(await readFile(new URL('../../src/data/trainers/' + file + '.ts', import.meta.url)))
+  assert.equal(JSON.parse(snapshot[key]!).revision, hash.digest('hex').slice(0, 20))
 }
 
 async function reloadDraft(page: Page) {
@@ -336,6 +345,7 @@ for (const kind of ['t1', 't5'] as const) {
     const { context, page, before, errors, externalRequests } = await setup(routes[kind])
     t.after(() => context.close())
     const dictionary = kind === 't5'
+    if (!dictionary) await assertBankRevision(page, 't1', 'pairSets', 'topicRegistry')
     if (dictionary) assert.deepEqual(JSON.parse((await storageSnapshot(page))[VOCABULARY_MATCH_HISTORY_KEY]!).completedIds, [])
     let totalPairs = 0
     const initialPrompt = page.locator('.match-column').first().locator('.match-option:not(:disabled)').first()
@@ -531,6 +541,7 @@ test('T4 completes a session with 44 px controls, removal focus, reset, no numer
   t.after(() => context.close())
   const check = button(page, checkLabel)
   const reset = button(page, 'Сбросить')
+  await assertBankRevision(page, 't4', 'orderItemsQuestions', 'orderItemsContent', 'generation/verifiedContent')
   const heading = page.locator('#order-items-instruction')
   for (let index = 0; index < 10; index += 1) {
     const question = await orderQuestion(page)
@@ -1186,5 +1197,31 @@ test('UX 2.0 storage failure leaves training usable with a warning', async t => 
   await page.locator('.trainer-back').click()
   await page.locator('.trainer-catalog').waitFor()
   assert.equal(await page.locator('.trainer-draft').count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('UX 2.0 T10 counts one session across a failed first draft write and reload', async t => {
+  const { context, page, errors } = await setup(routes.t10)
+  t.after(() => context.close())
+  const word = page.locator('#article-gender-word')
+  const first = await word.textContent()
+  const count = async () => JSON.parse((await storageSnapshot(page))[ARTICLE_GENDER_HISTORY_KEY]!).sessionCount
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key.endsWith('trainer-draft:v1:t10:')) throw new DOMException('Full', 'QuotaExceededError')
+      write.call(this, key, value)
+    }
+  })
+  const choice = page.locator('.article-gender-option').first()
+  await choice.click()
+  assert.equal(await count(), 1)
+  await page.reload()
+  assert.equal(await word.textContent(), first)
+  assert.equal(await choice.getAttribute('aria-pressed'), 'true')
+  assert.ok(await choice.isDisabled())
+  await button(page, nextWord).click()
+  await choice.click()
+  assert.equal(await count(), 1)
   assert.deepEqual(errors, [])
 })

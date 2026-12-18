@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue'
+import { canRecordResult } from '../lib/trainers/draftStorage.ts'
 import { dialogueQuestions } from '../data/trainers/dialogueQuestions.ts'
 import {
   loadDialogueQuestionHistory,
@@ -46,7 +47,7 @@ export function useDialogueSession(options: { storage?: DialogueHistoryStorage; 
     const question = currentQuestion.value?.question
     const result = checkDialogueAnswer(state.value)
     state.value = result.session
-    if (result.outcome === 'checked' && question) {
+    if (result.outcome === 'checked' && question && canRecordResult(result.session)) {
       const history = loadDialogueQuestionHistory(dialogueQuestions, storage)
       saveDialogueQuestionHistory(rememberDialogueQuestions(history, [question]), storage)
     }
