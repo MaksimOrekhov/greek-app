@@ -78,7 +78,11 @@ async function assertFits(locator: Locator) {
 }
 
 async function assertPageFits(page: Page) {
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+  // innerWidth includes a classic scrollbar or its reserved gutter. The body spans the usable width.
+  const [content, available, viewport] = await page.evaluate(() =>
+    [document.documentElement.scrollWidth, document.body.clientWidth, document.documentElement.clientWidth])
+  assert.equal(content, available)
+  assert.ok(available <= viewport)
 }
 
 async function screenshot(page: Page, name: string) {

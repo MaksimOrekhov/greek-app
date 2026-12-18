@@ -141,7 +141,6 @@ test('simulated account load, pending synchronization, offline cache and account
       return { label: account.textContent!.trim(), size: [icon.width, icon.height], boxes }
     })
     if (process.env.UX6_SCREENSHOTS_DIR) {
-      console.log('HEADER', state, JSON.stringify(snapshot))
       await page.evaluate(() => scrollTo(0, 0))
       await page.screenshot({ path: process.env.UX6_SCREENSHOTS_DIR + '/header-' + (++frame) + '-' + state + '.png' })
     }

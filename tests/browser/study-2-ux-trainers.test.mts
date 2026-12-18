@@ -77,6 +77,15 @@ async function choose(page: Page, kind: Kind) {
 
 const automatic = new Set<Kind>(['t1', 't5', 't10'])
 
+async function optionGeometry(page: Page) {
+  return page.locator('.trainer-option:not(.order-answer-card)').evaluateAll(options =>
+    options.map(option => {
+      const box = option.getBoundingClientRect()
+      const group = option.parentElement!.getBoundingClientRect()
+      return [box.x - group.x, box.y - group.y, box.width, box.height]
+    }))
+}
+
 async function resizeMatrix(page: Page, required: boolean) {
   for (const percent of [100, 200]) {
     await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, percent)
@@ -101,7 +110,9 @@ for (const kind of Object.keys(routes) as Kind[]) {
     await start(page, kind, mode)
     const action = page.locator('.trainer-action')
     await resizeMatrix(page, !automatic.has(kind))
+    const before = await optionGeometry(page)
     await choose(page, kind)
+    assert.deepEqual(await optionGeometry(page), before, 'choosing an answer moved or resized an option')
     if (!automatic.has(kind)) await action.click()
     await page.locator('.trainer-feedback').waitFor()
     await settleTrainerLayout(page)
