@@ -3,6 +3,7 @@ import { mistakeReport, pairs, type Review } from './reviewState.ts'
 import type { ClockRoundItem } from './clockTime/session.ts'
 import type { FillGapQuestionState } from './fillGap/fillGapSession.ts'
 import type { MultiSelectQuestionState } from './multiSelectSession.ts'
+import { isOrderItemsOrderCorrect } from './orderItems/orderItems.ts'
 import type { OrderItemsQuestionState } from './orderItems/orderItemsSession.ts'
 import type { DialogueQuestionState } from './dialogue/dialogueSession.ts'
 import type { ReadingQuestionState } from './readingComprehension/readingSession.ts'
@@ -28,7 +29,11 @@ function groups<T>(items: T[], size: number) {
 
 function resetQuestion<T extends Question>(q: T, random: Random) {
   const base = { ...q, checked: false, isCorrect: null }
-  if ('cardOrder' in q) return { ...base, cardOrder: shuffled(q.cardOrder, random), selectedOrder: [] }
+  if ('cardOrder' in q) {
+    const cardOrder = shuffled(q.cardOrder, random)
+    if (isOrderItemsOrderCorrect(q.question, cardOrder)) cardOrder.reverse()
+    return { ...base, cardOrder, selectedOrder: [] }
+  }
   const optionOrder = shuffled(q.optionOrder, random)
   return 'selectedOptionIds' in q
     ? { ...base, optionOrder, selectedOptionIds: [], missedOptionIds: [], incorrectOptionIds: [] }
@@ -49,7 +54,11 @@ function extract(s: Session, retry: boolean, random: Random) {
   if (pairs(s)) {
     const rounds = s.rounds.filter(r => r.errors > 0).map((r, i) => {
       const round = { ...r, number: i + 1, sourceNumber: 'sourceNumber' in r ? r.sourceNumber : r.number }
-      return !retry ? round : { ...round, leftOrder: shuffled(r.leftOrder, random), rightOrder: shuffled(r.rightOrder, random),
+      if (!retry) return round
+      const leftOrder = shuffled(r.leftOrder, random)
+      const rightOrder = shuffled(r.rightOrder, random)
+      if (leftOrder.every((id, i) => rightOrder[i] === id)) rightOrder.reverse()
+      return { ...round, leftOrder, rightOrder,
         foundPairIds: [], errors: 0, mistakesByPair: {}, firstTryCorrect: 0, completed: false }
     })
     return { ...s, rounds, currentRoundIndex: 0 }
