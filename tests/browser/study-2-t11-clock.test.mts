@@ -128,7 +128,7 @@ async function displayedClockTime(page: Page) {
   return hour * 60 + minute
 }
 
-async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
+async function solve(page: Page, correct: boolean, resume = false): Promise<ClockMechanic> {
   const instruction = (await active(page).locator('h2').textContent())!
   if (instruction.startsWith('Установи')) {
     const content = (await page.locator('.clock-phrase').textContent())!
@@ -142,6 +142,10 @@ async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
       const minuteSteps = ((goal % 60 - initial % 60 + 60) % 60) / 5
       const nextMinute = minuteSteps <= 6 ? 'Увеличить минуты' : 'Уменьшить минуты'
       for (let step = 0; step < Math.min(minuteSteps, 12 - minuteSteps); step++) await button(page, nextMinute).press('Space')
+      if (resume) {
+        await page.reload()
+        await active(page).waitFor()
+      }
       assert.equal(await displayedClockTime(page), goal)
       assert.equal(await active(page).locator('output').textContent(), formatClockTime(goal))
       assert.equal(await dial(page).locator('.clock-hour').getAttribute('transform'), 'rotate(' + getClockAngles(goal).hour + ' 96 96)')
@@ -177,6 +181,11 @@ async function solve(page: Page, correct: boolean): Promise<ClockMechanic> {
   assert.equal(await active(page).locator('.trainer-feedback').count(), 0)
   await select(wrong).press('Space')
   if (correct) await select(answer).press('Enter')
+  if (resume) {
+    await page.reload()
+    await active(page).waitFor()
+    assert.deepEqual(await optionLabels(page).allTextContents(), options)
+  }
   assert.equal(await select(correct ? answer : wrong).getAttribute('aria-pressed'), 'true')
   await button(page, 'Проверить').press('Enter')
   assert.ok(await select(answer).isDisabled())
@@ -257,7 +266,11 @@ test('T11 catalog, theory and deep link open one accessible mixed session, resto
   assert.deepEqual(await history(page), saved)
   await page.getByRole('link', { name: 'К тренажёрам', exact: true }).click()
   await page.getByRole('heading', { name: 'Тренажёры', exact: true }).waitFor()
-  await page.goto(root + '#' + route)
+  await page.getByRole('link', { name: /Продолжить · 1 из 10.*Который час/ }).click()
+  await active(page).waitFor()
+  await page.getByRole('link', { name: 'К тренажёрам', exact: true }).click()
+  await page.getByRole('button', { name: /Начать заново.*Который час/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Начать заново' }).click()
   await start(page, 'read', 'basic')
   assert.deepEqual(await history(page), saved)
   await solve(page, true)
@@ -276,7 +289,13 @@ for (const mode of ['mixed', 'read', 'set', 'event'] as const) {
     await start(page, mode, mode === 'mixed' ? 'basic' : 'full')
     const counts = { read: 0, set: 0, event: 0 }
     for (let index = 0; index < 10; index++) {
-      const kind = await solve(page, index !== 0)
+      const kind = await solve(page, index !== 0, index === 1 && mode !== 'mixed')
+      if (index === 1 && mode !== 'mixed') {
+        const saved = await history(page)
+        await page.reload()
+        await active(page).locator('.trainer-feedback').waitFor()
+        assert.deepEqual(await history(page), saved)
+      }
       if (mode !== 'mixed') assert.equal(kind, mode)
       counts[kind]++
       await active(page).getByRole('heading', { name: index === 0 ? 'Пока неверно' : 'Верно!' }).waitFor()

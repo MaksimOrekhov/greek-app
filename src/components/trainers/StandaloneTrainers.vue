@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TrainerDraftActions from './TrainerDraftActions.vue'
 import { ArrowRight, BookOpen, CaseSensitive, Clock, Link2, MessagesSquare } from '@lucide/vue'
 import { CLOCK_ROUNDS, CLOCK_SESSION_SIZE } from '../../lib/trainers/clockTime/types.ts'
 import { readingTrainingSize } from '../../lib/trainers/catalog.ts'
@@ -52,11 +53,13 @@ const standalone = [
           <Badge>{{ trainer.size }}</Badge>
           <span v-if="trainer.amount">{{ trainer.amount }}</span>
         </div>
-        <Button as-child variant="outline">
-          <RouterLink :to="{ name: trainer.route }" :aria-label="`Начать: ${trainer.title}`">
-            Начать <ArrowRight :size="16" aria-hidden="true" />
-          </RouterLink>
-        </Button>
+        <TrainerDraftActions :route="trainer.route" :title="trainer.title">
+          <Button as-child variant="outline">
+            <RouterLink :to="{ name: trainer.route }" :aria-label="`Начать: ${trainer.title}`">
+              Начать <ArrowRight :size="16" aria-hidden="true" />
+            </RouterLink>
+          </Button>
+        </TrainerDraftActions>
       </Card>
     </div>
   </section>

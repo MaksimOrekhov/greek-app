@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue'
+import { canRecordResult } from '../lib/trainers/draftStorage.ts'
 import { articleGenderNouns } from '../data/trainers/verifiedArticleNouns.ts'
 import {
   createArticleGenderHistory,
@@ -53,7 +54,7 @@ export function useArticleGenderSession(options: { storage?: ArticleGenderStorag
     const question = currentQuestion.value
     const result = answerArticleGenderQuestion(state.value, article)
     state.value = result.session
-    if (result.outcome !== 'answered' || !question) return
+    if (result.outcome !== 'answered' || !question || !canRecordResult(result.session)) return
 
     history.value = recordArticleGenderAnswer(
       history.value,
@@ -70,5 +71,10 @@ export function useArticleGenderSession(options: { storage?: ArticleGenderStorag
     if (state.value) state.value = advanceArticleGenderQuestion(state.value).session
   }
 
-  return { session, currentQuestion, currentRound, results, start, answer, advance }
+  function restore(snapshot: ArticleGenderSession) {
+    state.value = snapshot
+    hasAnsweredInSession.value = snapshot.currentQuestionIndex > 0 || Boolean(currentQuestion.value?.answered)
+  }
+
+  return { restore, session, currentQuestion, currentRound, results, start, answer, advance }
 }

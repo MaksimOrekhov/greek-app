@@ -65,7 +65,12 @@ export function useOrderItemsSession(random: () => number = Math.random) {
     if (state.value) start(state.value.topicId)
   }
 
+  function restore(snapshot: OrderItemsSession) {
+    state.value = snapshot
+  }
+
   return {
+    restore,
     session,
     currentRound,
     currentQuestion,

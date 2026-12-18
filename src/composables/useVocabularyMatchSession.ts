@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue'
+import { canRecordResult } from '../lib/trainers/draftStorage.ts'
 import { words } from '../data/words.ts'
 import type { TrainerTopic } from '../data/trainers/types.ts'
 import {
@@ -35,8 +36,7 @@ function getLocalStorage(): Storage | undefined {
   }
 }
 
-export function useVocabularyMatchSession() {
-  const storage = getLocalStorage()
+export function useVocabularyMatchSession(storage = getLocalStorage()) {
   const history = shallowRef<VocabularyMatchHistory>(loadVocabularyMatchHistory(dictionaryPairIds, Math.random, storage))
   const session = shallowRef<TrainerSession | null>(null)
   const sessionVersion = shallowRef(0)
@@ -68,7 +68,7 @@ export function useVocabularyMatchSession() {
     if (!current) return
     const next = advanceTrainerSession(current)
     session.value = next
-    if (!current.completed && next.completed) {
+    if (!current.completed && next.completed && canRecordResult(next)) {
       history.value = completeVocabularyMatchCycleItems(
         history.value,
         activePairIds.value,
@@ -82,5 +82,10 @@ export function useVocabularyMatchSession() {
     start(new Set(activePairIds.value))
   }
 
-  return { session, currentRound, results, roundKey, start, attempt, advance, restart }
+  function restore(snapshot: TrainerSession) {
+    session.value = snapshot
+    activePairIds.value = [...new Set(snapshot.rounds.flatMap(round => round.pairs.map(pair => pair.id)))]
+  }
+
+  return { restore, session, currentRound, results, roundKey, start, attempt, advance, restart }
 }

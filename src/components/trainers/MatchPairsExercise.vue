@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { draftControls } from '../../composables/useTrainerDraft.ts'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { Check, CircleDot, X } from '@lucide/vue'
 import Button from '../ui/button/Button.vue'
 import { trainerButtonElement } from '../../lib/trainers/buttonElement.ts'
@@ -24,8 +25,9 @@ type PointPair = { left: { x: number; y: number }; right: { x: number; y: number
 const board = useTemplateRef<HTMLDivElement>('board')
 const leftButtons = new Map<string, HTMLButtonElement>()
 const rightButtons = new Map<string, HTMLButtonElement>()
-const selectedLeftId = shallowRef<string | null>(null)
-const selectedRightId = shallowRef<string | null>(null)
+const half = inject(draftControls, null)?.half ?? shallowRef<{ side: Side; id: string } | null>(null)
+const selectedLeftId = computed(() => half.value?.side === 'left' ? half.value.id : null)
+const selectedRightId = computed(() => half.value?.side === 'right' ? half.value.id : null)
 const errorLeftId = shallowRef<string | null>(null)
 const errorRightId = shallowRef<string | null>(null)
 const liveMessage = shallowRef('')
@@ -61,8 +63,7 @@ function clearErrorTimer(): void {
 }
 
 function attemptMatch(leftPairId: string, rightPairId: string): void {
-  selectedLeftId.value = null
-  selectedRightId.value = null
+  half.value = null
   clearErrorTimer()
 
   if (leftPairId === rightPairId) {
@@ -98,14 +99,9 @@ function choose(side: Side, pairId: string): void {
   errorLeftId.value = null
   errorRightId.value = null
 
-  if (side === 'left') {
-    selectedLeftId.value = pairId
-    if (selectedRightId.value) attemptMatch(pairId, selectedRightId.value)
-    return
-  }
-
-  selectedRightId.value = pairId
-  if (selectedLeftId.value) attemptMatch(selectedLeftId.value, pairId)
+  if (side === 'left' && selectedRightId.value) attemptMatch(pairId, selectedRightId.value)
+  else if (side === 'right' && selectedLeftId.value) attemptMatch(selectedLeftId.value, pairId)
+  else half.value = { side, id: pairId }
 }
 
 function focusFirstAvailable(): void {

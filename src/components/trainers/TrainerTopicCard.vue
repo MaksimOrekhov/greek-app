@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TrainerDraftActions from './TrainerDraftActions.vue'
 import { ArrowRight, BookOpen } from '@lucide/vue'
 import type { TrainerTopic } from '../../data/trainers/types.ts'
 import { trainerExercises } from '../../lib/trainers/catalog.ts'
@@ -24,12 +25,14 @@ const open = defineModel<boolean>('open', { required: true })
 
       <ul class="trainer-topic-links">
         <li v-for="exercise in topic.availableExercises" :key="exercise">
-          <Button as-child variant="outline">
-            <RouterLink :to="{ name: trainerExercises[exercise].route, params: { topicId: topic.id } }">
-              <span>{{ trainerExercises[exercise].title }}</span>
-              <ArrowRight :size="16" aria-hidden="true" />
-            </RouterLink>
-          </Button>
+          <TrainerDraftActions :route="trainerExercises[exercise].route" :title="trainerExercises[exercise].title" :topic="topic.id">
+            <Button as-child variant="outline">
+              <RouterLink :to="{ name: trainerExercises[exercise].route, params: { topicId: topic.id } }">
+                <span>{{ trainerExercises[exercise].title }}</span>
+                <ArrowRight :size="16" aria-hidden="true" />
+              </RouterLink>
+            </Button>
+          </TrainerDraftActions>
         </li>
       </ul>
     </CollapsiblePanel>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
-import { useMutationObserver, useResizeObserver } from '@vueuse/core'
+import { draftControls } from '../../composables/useTrainerDraft.ts'
+import { inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { useEventListener, useMutationObserver, useResizeObserver } from '@vueuse/core'
 import { ArrowLeft } from '@lucide/vue'
 import Badge from '../ui/Badge.vue'
 import Card from '../ui/Card.vue'
@@ -15,8 +16,15 @@ defineProps<{
   progress?: { label: string; value: number; max: number; round?: string; detail?: string }
 }>()
 
+const { notice, guard } = inject(draftControls)!
+function reload() { window.location.reload() }
 const session = useTemplateRef<HTMLElement>('session')
 const action = shallowRef<HTMLElement | null>(null)
+
+// Native capture leaves Vue's event timestamp untouched, even when the clock is fixed.
+useEventListener(session, ['click', 'keydown'], event => {
+  if (notice.value !== 'conflict') guard(event)
+}, { capture: true })
 
 // Exercises replace the button between steps. Reserve its rendered height, including wrapped labels.
 function findAction() {
@@ -58,6 +66,16 @@ onBeforeUnmount(() => document.documentElement.style.removeProperty('--trainer-a
       <Progress :value="progress.value" :max="progress.max" :label="progress.label" />
     </div>
     <Card v-if="message" class="trainer-panel"><p>{{ message }}</p></Card>
-    <slot v-else />
+    <Card v-else-if="notice === 'conflict'" class="trainer-panel" role="alert">
+      <p>Тренировка изменилась в другой вкладке. Откройте актуальную версию.</p>
+      <Button type="button" variant="outline" @click="reload">Обновить</Button>
+    </Card>
+    <template v-else>
+      <p v-if="notice" role="status" class="trainer-storage-note">
+        {{ notice === 'corrupt' ? 'Не удалось восстановить предыдущую тренировку.'
+          : 'Не удалось сохранить тренировку на устройстве. После выхода прогресс может потеряться.' }}
+      </p>
+      <slot />
+    </template>
   </section>
 </template>

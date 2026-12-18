@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TrainerSessionResults from '../components/trainers/TrainerSessionResults.vue'
 import { getTrainerTopic } from '../data/trainers/topics.ts'
@@ -12,11 +13,11 @@ const route = useRoute()
 const router = useRouter()
 const topicId = computed(() => String(route.params.topicId ?? ''))
 const topic = computed(() => getTrainerTopic(topicId.value))
-const { session, currentRound, results, roundKey, start, attempt, advance, restart } = useTrainerSession()
+const { restore, session, currentRound, results, roundKey, start, attempt, advance, restart } = useTrainerSession()
 const exercise = useTemplateRef<InstanceType<typeof TrainerMatchRound>>('exercise')
 const progress = computed(() => matchProgress(session.value, currentRound.value))
 
-watch(topicId, (id) => start(id), { immediate: true })
+useTrainerDraft('t1', session, restore, () => start(topicId.value))
 
 function handleRestart(): void {
   restart()

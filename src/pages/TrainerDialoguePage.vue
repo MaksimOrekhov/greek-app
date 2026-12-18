@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTrainerDraft } from '../composables/useTrainerDraft.ts'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import DialogueQuestionPanel from '../components/trainers/DialogueQuestionPanel.vue'
@@ -10,12 +11,12 @@ import { questionContinueLabel, questionProgress } from '../lib/trainers/questio
 import type { DialogueQuestionState } from '../lib/trainers/dialogue/dialogueSession.ts'
 
 const router = useRouter()
-const { session, currentQuestion, results, start, selectOption, checkAnswer, advance } = useDialogueSession()
+const { restore, session, currentQuestion, results, start, selectOption, checkAnswer, advance } = useDialogueSession()
 const exercise = useTemplateRef<InstanceType<typeof DialogueQuestionPanel>>('exercise')
 const progress = computed(() => questionProgress(session.value))
 const continueLabel = computed(() => questionContinueLabel(session.value))
 
-start()
+useTrainerDraft('t6', session, restore, () => start())
 
 function handleAdvance(checkedQuestion: DialogueQuestionState) {
   if (!checkedQuestion.checked || checkedQuestion !== currentQuestion.value) return

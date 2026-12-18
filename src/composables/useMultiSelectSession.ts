@@ -64,5 +64,9 @@ export function useMultiSelectSession() {
     return session.value ? start(session.value.topicId) : false
   }
 
-  return { session, currentRound, currentQuestion, results, questionKey, start, toggleOption, checkAnswer, advance, restart }
+  function restore(snapshot: MultiSelectSession) {
+    session.value = snapshot
+  }
+
+  return { restore, session, currentRound, currentQuestion, results, questionKey, start, toggleOption, checkAnswer, advance, restart }
 }

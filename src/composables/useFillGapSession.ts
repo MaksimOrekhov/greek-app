@@ -63,7 +63,12 @@ export function useFillGapSession() {
     if (state.value) start(state.value.topicId)
   }
 
+  function restore(snapshot: FillGapSession) {
+    state.value = snapshot
+  }
+
   return {
+    restore,
     session,
     currentRound,
     currentQuestion,
