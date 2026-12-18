@@ -1,3 +1,4 @@
+import { reviewOf } from './reviewState.ts'
 import type { TrainerPair } from '../../data/trainers/types.ts'
 
 export const TRAINER_ROUND_COUNT = 5
@@ -102,8 +103,8 @@ function selectRoundPairs(
 }
 
 function sessionOrderSignature(session: TrainerSession): string {
-  return session.rounds
-    .map((round) => `${round.leftOrder.join(',')}|${round.rightOrder.join(',')}`)
+  const rounds = reviewOf(session)?.pairOrder ?? session.rounds
+  return rounds.map((round) => `${round.leftOrder.join(',')}|${round.rightOrder.join(',')}`)
     .join(';')
 }
 

@@ -1,8 +1,9 @@
 import type { Format, Sessions } from './draftValidation.ts'
-import { mistakeReport, pairs, type Review } from './reviewState.ts'
+import { mistakeReport, pairs, reviewOf, type Review } from './reviewState.ts'
 import type { ClockRoundItem } from './clockTime/session.ts'
 import type { FillGapQuestionState } from './fillGap/fillGapSession.ts'
-import type { MultiSelectQuestionState } from './multiSelectSession.ts'
+import { multiSelectOrderSignature } from './generation/questionHistory.ts'
+import type { MultiSelectQuestionState, MultiSelectSession } from './multiSelectSession.ts'
 import { isOrderItemsOrderCorrect } from './orderItems/orderItems.ts'
 import type { OrderItemsQuestionState } from './orderItems/orderItemsSession.ts'
 import type { DialogueQuestionState } from './dialogue/dialogueSession.ts'
@@ -87,11 +88,22 @@ function extract(s: Session, retry: boolean, random: Random) {
   return { ...s, rounds, currentRoundIndex: 0, currentQuestionIndex: 0 }
 }
 
+function isMultiSelect(s: Session): s is MultiSelectSession {
+  return 'questions' in s.rounds[0]! && 'selectedOptionIds' in s.rounds[0].questions[0]!
+}
+
 export function mistakeSession<S extends Session>(source: S, stage: Review['stage'], random?: Random): (S & { review: Review }) | null
 export function mistakeSession(source: Session, stage: Review['stage'], random: Random = Math.random) {
   if (!source.completed) return null
   const report = mistakeReport(source)
   if (!report.remaining) return null
-  const review: Review = { stage, original: report.original }
+  // Carry the full restart context through every narrower pass, including after reload.
+  const prior = reviewOf(source)
+  const review: Review = { ...prior, stage, original: report.original }
+  if (!prior && pairs(source)) {
+    review.pairOrder = source.rounds.map(({ leftOrder, rightOrder }) => ({ leftOrder, rightOrder }))
+  } else if (!prior && isMultiSelect(source)) {
+    review.multiSelectOrder = multiSelectOrderSignature(source)
+  }
   return { ...extract(source, stage === 'retry', random), completed: false, review }
 }

@@ -1,5 +1,6 @@
+import { reviewOf } from './reviewState.ts'
 import type { MultiSelectQuestion } from '../../data/trainers/multiSelectQuestions.ts'
-import { multiSelectQuestionSignature } from './generation/questionHistory.ts'
+import { multiSelectOrderSignature } from './generation/questionHistory.ts'
 import {
   BANK_QUESTIONS_PER_SESSION,
   GENERATED_QUESTIONS_PER_SESSION,
@@ -63,15 +64,10 @@ function currentQuestion(session: MultiSelectSession): MultiSelectQuestionState 
   return session.rounds[session.currentRoundIndex]?.questions[session.currentQuestionIndex]
 }
 
-function questionOrderSignature(session: MultiSelectSession): string {
-  return session.rounds.map((round) => round.questions
-    .map((item) => `${multiSelectQuestionSignature(item.question)}:${item.optionOrder.join(',')}`)
-    .join('|'))
-    .join(';')
-}
-
 function guaranteeRestartVariation(session: MultiSelectSession, previous: MultiSelectSession | undefined): MultiSelectSession {
-  if (!previous || questionOrderSignature(session) !== questionOrderSignature(previous)) return session
+  if (!previous) return session
+  const previousOrder = reviewOf(previous)?.multiSelectOrder ?? multiSelectOrderSignature(previous)
+  if (multiSelectOrderSignature(session) !== previousOrder) return session
 
   const firstRound = session.rounds[0]
   const firstQuestion = firstRound?.questions[0]

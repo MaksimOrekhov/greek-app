@@ -398,6 +398,7 @@ for (const kind of ['t1', 't5'] as const) {
     assert.equal(await page.locator('.match-board').count(), 0)
     await button(page, 'Повторить задания').click()
     await initialPrompt.waitFor()
+    if (dictionary) await reloadDraft(page)
     assert.equal(await page.locator('.match-option.is-matched').count(), 0)
     const size = await page.locator('.match-column').first().locator('.match-option').count()
     for (let i = 0; i < size; i++) await matchPair(page, dictionary, false)

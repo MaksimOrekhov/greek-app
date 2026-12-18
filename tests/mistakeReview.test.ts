@@ -9,10 +9,13 @@ import { useDialogueSession } from '../src/composables/useDialogueSession.ts'
 import { useReadingComprehensionSession } from '../src/composables/useReadingComprehensionSession.ts'
 import { useArticleGenderSession } from '../src/composables/useArticleGenderSession.ts'
 import { useClockTimeSession } from '../src/composables/useClockTimeSession.ts'
+import { words } from '../src/data/words.ts'
+import { adaptWordsToTrainerPairs } from '../src/lib/trainers/vocabularyMatch.ts'
+import { createVocabularyMatchHistory, VOCABULARY_MATCH_HISTORY_KEY } from '../src/lib/trainers/vocabularyMatchHistory.ts'
 import { openDraft } from '../src/lib/trainers/draftStorage.ts'
 import type { Format, Sessions } from '../src/lib/trainers/draftValidation.ts'
 import { mistakeSession } from '../src/lib/trainers/mistakeReview.ts'
-import { mistakeReport } from '../src/lib/trainers/reviewState.ts'
+import { mistakeReport, reviewOf } from '../src/lib/trainers/reviewState.ts'
 import { getOrderItemsCorrectOrder, isOrderItemsOrderCorrect } from '../src/lib/trainers/orderItems/orderItems.ts'
 import { supportedClockMinutes } from '../src/lib/trainers/clockTime/generator.ts'
 
@@ -49,9 +52,18 @@ function passes<K extends Format>(kind: K, source: Sessions[K], count: number) {
   return { review, retry }
 }
 
-for (const kind of ['t1', 't5'] as const) test(kind + ' counts one failed connection and retries the whole affected round', () => {
+for (const kind of ['t1', 't5'] as const) test(kind + ' counts one failed connection and retries the whole affected round', ctx => {
+  // Identical draws force restart variation to rely on the previous full order.
+  ctx.mock.method(Math, 'random', () => 0.999999)
   const { storage, writes } = memory()
-  const t = kind === 't1' ? useTrainerSession() : useVocabularyMatchSession(storage)
+  if (kind === 't5') {
+    // Finish the dictionary cycle so completedIds cannot conceal missing exclusions.
+    const history = createVocabularyMatchHistory(adaptWordsToTrainerPairs(words).map(p => p.id))
+    history.completedIds = history.order.slice(1)
+    storage.setItem(VOCABULARY_MATCH_HISTORY_KEY, JSON.stringify(history))
+  }
+  const create = () => kind === 't1' ? useTrainerSession() : useVocabularyMatchSession(storage)
+  const t = create()
   if (kind === 't1') (t as ReturnType<typeof useTrainerSession>).start('numbers')
   else (t as ReturnType<typeof useVocabularyMatchSession>).start()
   for (let i = 0; i < 5; i++) {
@@ -68,15 +80,29 @@ for (const kind of ['t1', 't5'] as const) test(kind + ' counts one failed connec
   assert.deepEqual(retry.rounds[0]!.pairs, done.rounds[2]!.pairs)
   assert.deepEqual(retry.rounds[0]!.foundPairIds, [])
   assert.deepEqual(retry.rounds[0]!.mistakesByPair, {})
-  t.restore(retry)
-  for (const id of t.currentRound.value!.leftOrder) t.attempt(id, id)
-  t.advance()
-  assert.ok(t.session.value!.completed)
-  assert.equal(mistakeReport(t.session.value!).remaining, 0)
+  const resumed = create()
+  resumed.restore(retry)
+  for (const id of resumed.currentRound.value!.leftOrder) resumed.attempt(id, id)
+  resumed.advance()
+  assert.ok(resumed.session.value!.completed)
+  assert.equal(mistakeReport(resumed.session.value!).remaining, 0)
   assert.equal(writes(), recorded)
+  resumed.restart()
+  const next = resumed.session.value!
+  assert.equal(next.rounds.length, 5)
+  if (kind === 't5') {
+    const excluded = new Set(done.rounds.flatMap(r => r.leftOrder))
+    assert.equal(excluded.size, 20)
+    assert.deepEqual(new Set(reviewOf(retry)!.pairOrder!.flatMap(r => r.leftOrder)), excluded)
+    assert.equal(JSON.parse(storage.getItem(VOCABULARY_MATCH_HISTORY_KEY)!).cycle, 1)
+    assert.deepEqual(next.rounds.flatMap(r => r.leftOrder).filter(id => excluded.has(id)), [])
+  } else {
+    assert.notDeepEqual(next.rounds[0]!.rightOrder, done.rounds[0]!.rightOrder)
+  }
 })
 
-test('T2 keeps omissions and false choices together, then clears both', () => {
+test('T2 keeps omissions and false choices together, then clears both', ctx => {
+  ctx.mock.method(Math, 'random', () => 0.999999)
   const t = useMultiSelectSession()
   t.start('numbers')
   for (let i = 0; i < 10; i++) {
@@ -86,7 +112,8 @@ test('T2 keeps omissions and false choices together, then clears both', () => {
     t.checkAnswer()
     t.advance()
   }
-  const { review, retry } = passes('t2', t.session.value!, 1)
+  const full = t.session.value!
+  const { review, retry } = passes('t2', full, 1)
   const before = review.rounds[0]!.questions[0]!
   assert.ok(before.missedOptionIds.length)
   assert.equal(before.incorrectOptionIds.length, 1)
@@ -94,6 +121,17 @@ test('T2 keeps omissions and false choices together, then clears both', () => {
   assert.deepEqual(after.question, before.question)
   assert.notDeepEqual(after.optionOrder, before.optionOrder)
   assert.deepEqual([...after.selectedOptionIds, ...after.missedOptionIds, ...after.incorrectOptionIds], [])
+  t.restore(retry)
+  for (const option of after.question.options) if (option.correct) t.toggleOption(option.id)
+  assert.equal(t.checkAnswer(), 'checked')
+  assert.equal(t.currentQuestion.value!.isCorrect, true)
+  t.advance()
+  assert.ok(t.session.value!.completed)
+  assert.equal(t.results.value!.totalQuestions, 1)
+  assert.equal(t.results.value!.correctAnswers, 1)
+  assert.deepEqual(mistakeReport(t.session.value!).original, { correct: 9, total: 10 })
+  t.restart()
+  assert.notDeepEqual(t.currentQuestion.value!.optionOrder, full.rounds[0]!.questions[0]!.optionOrder)
 })
 
 test('T4 preserves the task and clears the sequence without presenting a solved order', () => {
@@ -110,6 +148,15 @@ test('T4 preserves the task and clears the sequence without presenting a solved 
   assert.deepEqual(item.question, review.rounds[0]!.questions[0]!.question)
   assert.deepEqual(item.selectedOrder, [])
   assert.equal(isOrderItemsOrderCorrect(item.question, item.cardOrder), false)
+  t.restore(retry)
+  for (const card of getOrderItemsCorrectOrder(item.question)) t.selectCard(card.id)
+  t.checkAnswer()
+  assert.equal(t.currentQuestion.value!.isCorrect, true)
+  t.advance()
+  assert.ok(t.session.value!.completed)
+  assert.equal(t.results.value!.totalQuestions, 1)
+  assert.equal(t.results.value!.correctAnswers, 1)
+  assert.deepEqual(mistakeReport(t.session.value!).original, { correct: 9, total: 10 })
 })
 
 test('T3 narrows three mistakes to one, then finishes without changing the original score', () => {

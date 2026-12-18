@@ -36,7 +36,14 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, 
 
 function validPairs(s: TrainerSession, ui: DraftUI) {
   const pos = s.currentRoundIndex
-  const reading = reviewOf(s)?.stage === 'review'
+  const review = reviewOf(s)
+  const reading = review?.stage === 'review'
+  if (review) {
+    const order = review.pairOrder
+    if (!Array.isArray(order) || order.length !== 5 || order.some(({ leftOrder, rightOrder }) =>
+      !Array.isArray(rightOrder) || !at(leftOrder.length - 1, 4) || !permutation(leftOrder, rightOrder))
+      || order.flatMap(r => r.leftOrder).length !== review.original.total) return false
+  }
   if (!at(pos, s.rounds.length)) return false
   if (ui.half !== null) {
     const { side, id } = ui.half
@@ -50,7 +57,8 @@ function validPairs(s: TrainerSession, ui: DraftUI) {
       && round.pairs.every(pair => id(pair.prompt) && id(pair.answer))
       && permutation(round.leftOrder, ids) && permutation(round.rightOrder, ids)
       && subset(round.foundPairIds, ids) && round.completed === (round.foundPairIds.length === ids.length)
-      && (!reviewOf(s) || ('sourceNumber' in round && at(Number(round.sourceNumber) - 1, 5)))
+      && (!review || ('sourceNumber' in round && typeof round.sourceNumber === 'number' && at(round.sourceNumber - 1, 5)
+        && permutation(ids, review.pairOrder![round.sourceNumber - 1]!.leftOrder)))
       && (reading ? round.completed && round.errors > 0
         : (i >= pos || round.completed) && (i <= pos || (!round.errors && !round.foundPairIds.length)))
       && Number.isSafeInteger(round.errors) && round.errors >= 0
@@ -181,6 +189,7 @@ export function validDraft<K extends Format>(kind: K, topic: string, value: unkn
     const review = reviewOf(s)
     if ('review' in s) {
       if (!review || !['review', 'retry'].includes(review.stage) || !at(s.rounds.length - 1, 5)) return false
+      if (kind === 't2' && !id(review.multiSelectOrder)) return false
       const { total, correct } = review.original
       const matching = kind === 't1' || kind === 't5'
       if (!at(correct, total) || (matching ? !at(total - 1, 20) : total !== (kind === 't10' ? 20 : 10))

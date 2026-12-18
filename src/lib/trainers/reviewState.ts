@@ -1,10 +1,12 @@
 import type { Format, Sessions } from './draftValidation.ts'
-import type { TrainerSession } from './session.ts'
+import type { TrainerRound, TrainerSession } from './session.ts'
 
 type Session = Sessions[Format]
 export interface Review {
   stage: 'review' | 'retry'
   original: { correct: number; total: number }
+  pairOrder?: Pick<TrainerRound, 'leftOrder' | 'rightOrder'>[]
+  multiSelectOrder?: string
 }
 
 export function reviewOf(session: object | null): Review | undefined {
