@@ -22,6 +22,7 @@
 .trainer-topic-heading { font-weight: 650; }
 .trainer-progress { display: grid; gap: var(--ui-space-2); }
 .trainer-progress-meta {
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -85,6 +86,11 @@
 .trainer-option-line svg, .trainer-feedback h3 svg, .trainer-results h2 svg { flex: none; }
 .trainer-option-status { font-size: .875rem; font-weight: 650; }
 .trainer-option-body { display: grid; gap: var(--ui-space-1); min-width: 0; text-align: start; width: 100%; }
+/* A state glyph must not add another row below an answer. */
+.trainer-option:not(.option-button) .trainer-option-body {
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+}
 .trainer-option-body svg { flex: none; }
 .trainer-page .trainer-action { width: fit-content; max-width: 100%; margin-top: var(--ui-space-2); }
 .trainer-page .trainer-feedback {
@@ -168,6 +174,13 @@
   .trainer-active .trainer-panel:has(.match-board) { padding-inline: 0; background: transparent; }
 }
 @media (max-width: 979px) {
+  /* Matching has no action dock until the last pair. Keep the nav inset
+     during text zoom, even before its ResizeObserver publishes the new height. */
+  html:has(.match-board) {
+    --match-nav: max(var(--ui-nav-min-height), var(--ui-nav-height));
+    scroll-padding-bottom: calc(var(--match-nav) + var(--ui-space-3));
+  }
+  .page-shell:has(.match-board) { padding-bottom: var(--match-nav); }
   html:has(.trainer-active .trainer-action) {
     /* The rem-based minimum changes with text zoom before ResizeObserver delivers the new height. */
     --trainer-nav: max(var(--ui-nav-min-height), var(--ui-nav-height));

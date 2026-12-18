@@ -916,6 +916,9 @@ async function matrix(page: Page) {
     for (const text of [100, 200]) {
       await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, text)
       await settleTrainerLayout(page)
+      if (await page.locator('.match-board').count()) {
+        await assertTrainerViewport(page, false, JSON.stringify({ width, text, path: page.url() }))
+      }
       await assertGeometry(page)
       await assertContrast(page)
       if (await page.locator('.trainer-active .trainer-action').count()) {

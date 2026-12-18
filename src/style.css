@@ -11,6 +11,11 @@
 }
 
 * { box-sizing: border-box; }
+/* Keep the desktop header centred when revealing a card adds a scrollbar.
+   Reka supplies its own gutter while a dialog locks body scrolling. */
+@media (min-width: 980px) {
+  html:not(:has(.ui-dialog-overlay)) { scrollbar-gutter: stable; }
+}
 body { margin: 0; min-height: 100vh; }
 button:not([data-slot]), a:not([data-slot]) { font: inherit; }
 button:not([data-slot]) { color: inherit; }

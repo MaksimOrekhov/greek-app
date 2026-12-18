@@ -75,7 +75,13 @@ defineExpose({ focusPrompt })
 .article-gender-prompt h2 { font-size: clamp(1.75rem, 6vw, 2rem); text-wrap: balance; }
 .article-gender-translation { color: var(--muted-foreground); font-size: 1.125rem; }
 .article-gender-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-2); }
-.article-gender-exercise .article-gender-option { flex-direction: column; min-height: 54px; text-align: center; }
+.article-gender-exercise .article-gender-option {
+  position: relative;
+  min-height: 54px;
+  padding-inline: var(--ui-space-1) var(--ui-space-5);
+  text-align: center;
+}
+.article-gender-option > svg { position: absolute; inset-inline-end: var(--ui-space-1); }
 .article-gender-option [lang='el'] { font-size: 1.5rem; }
 .article-gender-answer strong { font-size: 1.125rem; }
 </style>

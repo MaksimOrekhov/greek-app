@@ -116,8 +116,7 @@ function measureConnections(): void {
   if (!element) return
 
   const bounds = element.getBoundingClientRect()
-  const width = Math.round(bounds.width)
-  const height = Math.round(bounds.height)
+  const { width, height } = bounds
   if (!width || !height) return
   if (svgSize.value.width !== width || svgSize.value.height !== height) svgSize.value = { width, height }
 
@@ -261,7 +260,14 @@ onBeforeUnmount(() => {
 .match-column { display: grid; min-width: 0; align-content: start; gap: var(--ui-space-2); }
 .match-column-title { color: var(--muted-foreground); text-align: center; }
 .match-options { display: grid; gap: var(--ui-space-2); }
-.match-exercise .match-option { width: 100%; flex-direction: column; padding: var(--ui-space-2) var(--ui-space-1); text-align: center; }
+.match-exercise .match-option {
+  position: relative;
+  width: 100%;
+  padding: var(--ui-space-2) calc(16px + var(--ui-space-1));
+  text-align: center;
+  scroll-margin-block: var(--ui-space-2);
+}
+.match-option > svg { position: absolute; inset-inline-end: var(--ui-space-1); }
 .match-option-label { display: block; min-width: 0; max-width: 100%; text-wrap: balance; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
 .match-option-greek .match-option-label { font-weight: 650; }
 </style>

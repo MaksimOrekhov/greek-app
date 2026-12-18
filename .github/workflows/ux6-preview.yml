@@ -8,7 +8,7 @@ jobs:
   capture:
     runs-on: ubuntu-24.04
     env:
-      UX6_SCREENSHOTS_DIR: artifacts/again
+      UX6_SCREENSHOTS_DIR: artifacts/after
     steps:
       - uses: actions/checkout@v6
         with:
@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
       - name: Measure trainer states and scrollbars
         run: |
-          mkdir -p artifacts/again
+          mkdir -p artifacts/after
           cat > artifacts/measure.mts <<'JS'
           import { chromium, devices } from 'playwright-core'
           import { createServer } from 'vite'
@@ -78,10 +78,11 @@ jobs:
            await p.evaluate(size=>document.documentElement.style.fontSize=size+'%',size)
            await settle(p)
            const last=p.locator('.match-option:enabled').last()
+           const pre=await last.evaluate(el=>[getComputedStyle(document.documentElement).fontSize,el.getBoundingClientRect().bottom+scrollY,document.documentElement.scrollHeight])
            const immediate=await last.evaluate(el=>{el.scrollIntoView({block:'center',behavior:'instant'});return [el.getBoundingClientRect().bottom,scrollY,document.activeElement?.className?.includes('match-option')]})
            await settle(p)
            const report=await last.evaluate(el=>{const b=el.getBoundingClientRect();const nav=document.querySelector('.app-mobile-nav').getBoundingClientRect();return [b.top,b.bottom,nav.top,nav.height,scrollY,document.documentElement.scrollHeight, getComputedStyle(document.documentElement).getPropertyValue('--ui-nav-height')]})
-           console.log('NAV',width,size,JSON.stringify([immediate,...report]))
+           console.log('NAV',width,size,JSON.stringify([pre,immediate,...report]))
            if(width===390&&size===200)await shot(p,'t5-zoom')
            }
            }
@@ -117,11 +118,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ux6-again
-          path: artifacts/again/*.png
+          name: ux6-after
+          path: artifacts/after/*.png
           retention-days: 7
   visual:
-    if: false
+    if: true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6

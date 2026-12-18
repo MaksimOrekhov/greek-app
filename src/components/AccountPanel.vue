@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleUserRound, CloudAlert, CloudCheck, CloudOff, CloudUpload, LoaderCircle } from '@lucide/vue'
+import { CircleUserRound, CloudAlert, CloudCheck, CloudOff, CloudUpload, Clock3, LoaderCircle } from '@lucide/vue'
 import { useOnline } from '@vueuse/core'
 import { computed, shallowRef } from 'vue'
 import type { CloudStatus } from '../composables/useCloudProgressSync'
@@ -31,11 +31,11 @@ const account = computed(() => {
   if (busy.value) return { icon: LoaderCircle, short: 'Подключение', detail: 'Подключаемся…' }
   if (props.status === 'syncing') return { icon: CloudUpload, short: 'Синхронизация', detail: 'Сохраняем прогресс…' }
   if (props.status === 'error' || props.profileStatus === 'error') return { icon: CloudAlert, short: 'Ошибка', detail: 'Синхронизация недоступна' }
-  if (props.userEmail && props.pending) return { icon: CloudUpload, short: 'Ожидание', detail: 'Изменения ожидают синхронизации' }
+  if (props.userEmail && props.pending) return { icon: Clock3, short: 'Ожидание', detail: 'Изменения ожидают синхронизации' }
   if (props.userEmail && props.status === 'synced' && props.profileStatus === 'ready') {
-    return { icon: CloudCheck, short: 'Аккаунт', detail: 'Прогресс синхронизирован' }
+    return { icon: CloudCheck, short: 'Синхронизировано', detail: 'Прогресс синхронизирован' }
   }
-  if (props.userEmail) return { icon: CircleUserRound, short: 'Аккаунт', detail: 'Прогресс сохранён на устройстве' }
+  if (props.userEmail) return { icon: CircleUserRound, short: 'На устройстве', detail: 'Прогресс сохранён на устройстве' }
   return { icon: CircleUserRound, short: 'Гость', detail: 'Прогресс хранится в этом браузере' }
 })
 
@@ -48,9 +48,9 @@ function submitEmail() {
 <template>
   <ResponsiveDialog title="Аккаунт" close-label="Закрыть аккаунт">
     <template #trigger>
-      <Button class="account-trigger" type="button" variant="outline" :aria-label="'Аккаунт · ' + account.short">
+      <Button class="account-trigger" type="button" variant="outline" :title="account.detail" :aria-label="'Аккаунт · ' + account.short">
         <component :is="account.icon" :size="18" aria-hidden="true" />
-        <span>{{ account.short }}</span>
+        <span>Аккаунт</span>
       </Button>
     </template>
     <p v-if="userEmail" class="account-email">{{ userEmail }}</p>
@@ -73,6 +73,7 @@ function submitEmail() {
       <Alert v-if="status === 'link-sent'">Проверьте почту и откройте ссылку на этом устройстве.</Alert>
     </template>
   </ResponsiveDialog>
+  <span class="visually-hidden" role="status" aria-atomic="true">{{ account.detail }}</span>
 </template>
 
 <style scoped>
