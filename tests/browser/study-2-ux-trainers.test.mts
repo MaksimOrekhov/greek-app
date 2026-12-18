@@ -87,17 +87,20 @@ async function optionGeometry(page: Page) {
 }
 
 async function resizeMatrix(page: Page, required: boolean) {
-  for (const percent of [100, 200]) {
-    await page.evaluate(size => { document.documentElement.style.fontSize = size + '%' }, percent)
+  async function setTextZoom(zoom: string) {
+    await page.evaluate(size => { document.documentElement.style.fontSize = size }, zoom)
     // Let zoom reflow the current orientation before changing viewport dimensions.
     await settleTrainerLayout(page)
-    await assertTrainerViewport(page, required, 'text zoom to ' + percent + '%')
+    await assertTrainerViewport(page, required, 'text zoom to ' + (zoom || 'default'))
+  }
+  for (const percent of [100, 200]) {
+    await setTextZoom(percent + '%')
     for (const [width, height] of [...sizes, [740, 360], [568, 320]] as const) {
       await page.setViewportSize({ width, height })
       await assertTrainerViewport(page, required, width + '×' + height + ' at ' + percent + '%')
     }
   }
-  await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+  await setTextZoom('')
   await page.setViewportSize({ width: 360, height: 740 })
   await assertTrainerViewport(page, required, 'restored 360×740 at 100%')
 }

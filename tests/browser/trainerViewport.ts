@@ -17,6 +17,11 @@ export async function assertTrainerViewport(page: Page, expectAction: boolean, l
     const minimum = parseFloat(getComputedStyle(nav).minHeight)
     const match = document.querySelector('.match-option')
     if (match && getComputedStyle(match).fontSize !== style.fontSize) return false
+    // The root variable can be current before the fixed button has applied the new inset.
+    if (action && nav.offsetHeight) {
+      const inset = nav.offsetHeight + parseFloat(style.getPropertyValue('--ui-space-2'))
+      if (parseFloat(getComputedStyle(action).bottom) !== inset) return false
+    }
     return (getComputedStyle(nav).display === 'none' || nav.offsetHeight >= Math.floor(minimum))
       && parseFloat(style.getPropertyValue('--ui-nav-height')) === nav.offsetHeight
       && (!action || parseFloat(style.getPropertyValue('--trainer-action-height')) === action.offsetHeight)
